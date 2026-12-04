@@ -37,6 +37,7 @@
 }
 body[data-view="selling"]{ --accent:#2563C9; --accent-soft:#E1EAFA; --slab:#112F63; }
 body[data-view="records"]{ --accent:#A3610B; --accent-soft:#F5E8D2; --slab:#3A2A12; }
+body[data-view="saved"]{ --accent:#7A3FB5; --accent-soft:#EDE3F7; --slab:#34194F; }
 
 @media (prefers-color-scheme: dark){
   :root{
@@ -45,6 +46,7 @@ body[data-view="records"]{ --accent:#A3610B; --accent-soft:#F5E8D2; --slab:#3A2A
     --accent:#4CC38A; --accent-soft:#163528; --accent-ink:#06150D; --slab:#134E37;
   }
   body[data-view="selling"]{ --accent:#6EA3FF; --accent-soft:#16264A; --accent-ink:#06122B; --slab:#1B3F85; }
+  body[data-view="saved"]{ --accent:#C79BF2; --accent-soft:#2E1A47; --accent-ink:#1B0C2E; --slab:#5A2F8A; }
   body[data-view="records"]{ --accent:#E9A94A; --accent-soft:#3A2A10; --accent-ink:#241603; --slab:#5A4219; }
 }
 
@@ -85,7 +87,7 @@ button{font-family:inherit}
 
 .nav{
   position:fixed;left:0;right:0;bottom:0;z-index:60;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
   background:var(--sheet);border-top:1px solid var(--line);
   padding:6px 8px calc(6px + env(safe-area-inset-bottom));
 }
@@ -439,6 +441,28 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick input{width:20px;height:20px;flex:none}
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
+.sheet-back{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet-back[hidden]{display:none}
+.sheet{background:var(--sheet);color:var(--ink);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+@media (min-width:760px){.sheet-back{align-items:center}.sheet{border-radius:22px}}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.sheet .sheet-sum{font-size:13px;color:var(--ink2);margin:0 0 12px;line-height:1.4}
+.sheet label.small{display:block;margin:10px 0 4px}
+.sheet input[type=text],input[type=password]{width:100%}
+.sheet-actions{display:flex;gap:10px;margin-top:16px}
+.sheet-actions .btn{flex:1}
+.save-bar{margin-top:16px}
+.q-card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:12px}
+.q-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.q-name{font-weight:700;font-size:16px;min-width:0;overflow-wrap:anywhere}
+.q-date{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.q-big{font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.q-big small{font-size:13px;font-weight:600;color:var(--ink2)}
+.q-meta{font-size:13px;color:var(--ink2);line-height:1.4;margin-top:2px}
+.q-note{font-size:13px;margin-top:6px}
+.q-actions{display:flex;gap:16px;margin-top:10px}
+.q-actions button{padding:4px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)}
+.q-actions .q-del{color:var(--danger)}
 .rv-lot{align-self:flex-start;display:inline-block;margin-top:3px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .saved-record-card .lots{font-size:13px;font-weight:700;color:var(--accent);margin-top:2px}
 @media print{
@@ -544,6 +568,10 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3.2a.7.7 0 0 1 .7-.7h4.6a.7.7 0 0 1 .7.7V4M9 10h6M9 14h6M9 18h3"/></svg>
       Records
     </button>
+    <button class="tab-btn" data-view="savedView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1z"/></svg>
+      Saved
+    </button>
   </nav>
 </header>
 
@@ -644,6 +672,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
       </div>
 
     </div>
+    <button type="button" class="btn btn-primary save-bar" id="saveCostBtn">Save this cost calculation</button>
   </div>
 </main>
 
@@ -715,8 +744,52 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
       </div>
 
     </div>
+    <button type="button" class="btn btn-primary save-bar" id="saveOfferBtn">Save this sales offer</button>
   </div>
 </main>
+
+<!-- ================= SAVED ================= -->
+<main class="view" id="savedView" style="display:none;">
+  <div class="layout">
+    <section class="hero" aria-live="polite">
+      <div class="hero-label">Saved</div>
+      <div class="hero-figure"><span class="amount" id="savedCount">0</span><span class="unit" id="savedCountLabel">sales offers</span></div>
+    </section>
+    <div class="panel">
+      <div class="field-group" style="border-bottom:0">
+        <div class="segmented" id="savedSeg" role="group" aria-label="What to show">
+          <button data-kind="offer" class="active" type="button">Sales offers</button>
+          <button data-kind="cost" type="button">Cost calculations</button>
+        </div>
+        <div class="rec-filters" style="margin-top:12px">
+          <input type="text" id="savedSearch" placeholder="Search buyer, note or date" aria-label="Search saved" autocomplete="off">
+          <div class="rec-filter-row">
+            <select id="savedBuyerFilter" aria-label="Filter by buyer"><option value="">All buyers</option></select>
+            <button type="button" class="link-btn" id="savedClear" hidden>Clear</button>
+          </div>
+          <div class="hint" id="savedCountHint" style="margin:0"></div>
+        </div>
+        <div id="savedList"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="sheet-back" id="saveSheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <h3 id="sheetTitle">Save</h3>
+    <p class="sheet-sum" id="sheetSum"></p>
+    <label class="small" for="sheetName" id="sheetNameLabel">Quoted to</label>
+    <input type="text" id="sheetName" list="sheetBuyers" autocomplete="off" placeholder="Buyer name">
+    <datalist id="sheetBuyers"></datalist>
+    <label class="small" for="sheetNote">Note (optional)</label>
+    <input type="text" id="sheetNote" autocomplete="off" placeholder="e.g. valid until Friday, 20 ft container">
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-secondary" id="sheetCancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="sheetSave">Save</button>
+    </div>
+  </div>
+</div>
 
 <!-- ================= RECORDS ================= -->
 <main class="view" id="recordsView" style="display:none;">
@@ -943,7 +1016,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 6.1</div>
+<div class="foot">Agar Global calculator · version 6.2</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -1066,7 +1139,7 @@ function buyerExpenseLines(){
 function buyerExpenseTotal(){ return buyerExpenseLines().reduce((t,l)=> t + l.amount, 0); }
 const fmtBig = n => (isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '0.00');
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-var SYNC = {db:null, state:'connecting', remote:{}, namesRemote:{products:[], byProducts:[]}, queue:Promise.resolve(), first:false};
+var SYNC = {db:null, state:'connecting', remote:{}, calcsRemote:{}, namesRemote:{products:[], byProducts:[]}, queue:Promise.resolve(), first:false};
 let rowId = 2;
 
 function refreshModeUi(){
@@ -1562,18 +1635,19 @@ renderShipFields();
 recalc();
 
 // ============== TAB NAVIGATION ==============
-const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records'};
+const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records', savedView:'saved'};
 document.getElementById('tabNav').addEventListener('click', e=>{
   const btn = e.target.closest('.tab-btn');
   if(!btn) return;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
   const target = btn.dataset.view;
-  ['calculatorView','sellingView','recordsView'].forEach(v=>{
+  ['calculatorView','sellingView','recordsView','savedView'].forEach(v=>{
     document.getElementById(v).style.display = target===v ? '' : 'none';
   });
   document.body.dataset.view = VIEW_TONE[target];
   window.scrollTo(0,0);
   if(target==='calculatorView') renderLoadFromRecordSelect();
+  if(target==='savedView') renderSavedCalcs();
 });
 
 document.getElementById('syncPill').addEventListener('click', ()=>{
@@ -2558,7 +2632,8 @@ function buildBackupPayload(){
       records: loadSavedRecords(),
       recordProductNames: recordProductNames.slice(),
       savedByProducts: savedByProducts.slice(),
-      buyers: buyerData
+      buyers: buyerData,
+      savedCalcs: loadCalcs().filter(x=>x && !x.deleted)
     }
   };
 }
@@ -2709,6 +2784,12 @@ function applyRestore(text){
     d.buyers.expenses.forEach(e=>{ if(e && e.id && !buyerData.expenses.some(x=>x.id === e.id)){ buyerData.expenses.push(e); bch = true; } });
     d.buyers.buyers.forEach(b=>{ if(b && b.id && !buyerData.buyers.some(x=>x.id === b.id)){ buyerData.buyers.push(b); bch = true; } });
     if(bch){ saveBuyers(); refreshBuyers(); }
+  }
+
+  if(Array.isArray(d.savedCalcs)){
+    const cl = loadCalcs(); let cch = false;
+    d.savedCalcs.forEach(c=>{ if(c && c.id && c.snap && !cl.some(x=>x.id === c.id)){ cl.push(c); cch = true; } });
+    if(cch){ persistCalcs(cl); renderSavedCalcs(); }
   }
 
   // the file we just read counts as a backup of what it contains
@@ -3027,6 +3108,182 @@ function setSyncStatus(state){
   }
   try{ updateBackupStatus(); }catch(e){}
 }
+// ============== SAVED CALCULATIONS (cost calculations and sales offers, kept apart) ==============
+const CALCS_KEY = 'agarGlobal.savedCalcs';
+function loadCalcs(){ try{ const d = JSON.parse(localStorage.getItem(CALCS_KEY) || '[]'); return Array.isArray(d) ? d : []; }catch(e){ return []; } }
+function persistCalcsLocal(list){ try{ localStorage.setItem(CALCS_KEY, JSON.stringify(list)); }catch(e){} }
+function persistCalcs(list){ persistCalcsLocal(list); queueCalcsUp(); }
+let savedKind = 'offer';
+function calcSummary(){
+  const cost = computeCost();
+  const linked = state.finishedOverride === null;
+  const finished = linked ? cost.finalCost : state.finishedOverride;
+  const sell = computeSelling(finished);
+  return {
+    direction: state.direction, mode: state.mode,
+    finalCost: cost.finalCost, rawPrice: cost.indirect ? cost.rawPrice : state.rawPrice,
+    finishedPrice: finished, shipMode: state.shipMode, packaging: state.packaging,
+    expenses: sell.expenses, buyerExp: sell.buyerExp, totalPkr: sell.totalPkr,
+    usdRate: state.usdRate, usdPerKg: sell.usdPerKg, exportPmt: sell.sellingPrice
+  };
+}
+function snapshotState(){
+  return {state: JSON.parse(JSON.stringify(state)), buyerId: selectedBuyer, buyerLines: buyerExpenseLines()};
+}
+function openSaveSheet(kind){
+  const sum = calcSummary();
+  $('sheetTitle').textContent = kind === 'offer' ? 'Save sales offer' : 'Save cost calculation';
+  $('sheetSum').textContent = kind === 'offer'
+    ? '$ ' + fmtBig(sum.exportPmt) + ' per metric ton · ' + (sum.shipMode === 'fob' ? 'FOB' : 'CNF') + ' · finished ' + fmt(sum.finishedPrice) + ' PKR/kg'
+    : (sum.direction === 'indirect' ? 'Raw price ' + fmt(sum.rawPrice) + (sum.mode === 'maunds' ? ' per maund' : ' per kg') + ' for finished ' + fmt(sum.finalCost) + ' PKR/kg' : 'Final cost ' + fmt(sum.finalCost) + ' PKR/kg · ' + (sum.mode === 'maunds' ? 'maunds' : sum.mode === 'kgs' ? 'kgs' : 'variable'));
+  $('sheetNameLabel').textContent = kind === 'offer' ? 'Quoted to (buyer)' : 'Label or buyer (optional)';
+  const b = buyerData.buyers.find(x=>x.id === selectedBuyer);
+  $('sheetName').value = kind === 'offer' && b ? (b.name || '') : '';
+  $('sheetName').placeholder = kind === 'offer' ? 'Buyer name' : 'e.g. Zeeshan Rice, new crop';
+  $('sheetBuyers').innerHTML = buyerData.buyers.map(x=>'<option value="' + esc(x.name) + '">').join('');
+  $('sheetNote').value = '';
+  $('saveSheet').dataset.kind = kind;
+  $('saveSheet').hidden = false;
+  setTimeout(()=> $('sheetName').focus(), 50);
+}
+function closeSaveSheet(){ $('saveSheet').hidden = true; }
+function saveCalcFromSheet(){
+  const kind = $('saveSheet').dataset.kind;
+  const name = $('sheetName').value.trim();
+  if(kind === 'offer' && !name){ $('sheetName').focus(); toast('Type the buyer this offer is quoted to.'); return; }
+  const now = Date.now();
+  const item = {id:'q_' + now.toString(36) + Math.random().toString(36).slice(2,5), kind, name, note: $('sheetNote').value.trim(),
+    date: todayLocal(), createdAt: now, updatedAt: now, summary: calcSummary(), snap: snapshotState()};
+  const list = loadCalcs(); list.push(item); persistCalcs(list);
+  closeSaveSheet();
+  toast(kind === 'offer' ? 'Offer saved under Saved, Sales offers.' : 'Cost calculation saved under Saved, Cost calculations.');
+  renderSavedCalcs();
+}
+function applyCalcSnapshot(item){
+  const sn = item.snap && item.snap.state; if(!sn) return;
+  const clickBtn = (sel)=>{ const b = document.querySelector(sel); if(b) b.click(); };
+  clickBtn('#dirSeg button[data-dir="' + sn.direction + '"]');
+  clickBtn('#modeSeg button[data-mode="' + sn.mode + '"]');
+  ['rawPrice','byProductPrice','volumePct','milling','freight','finishedTarget','packaging','fobExpenses','cnfExpenses','oceanFreight','usdRate'].forEach(k=>{
+    if(sn[k] != null && isFinite(sn[k])) state[k] = Number(sn[k]);
+  });
+  state.finishedOverride = (sn.finishedOverride == null) ? null : Number(sn.finishedOverride);
+  if(Array.isArray(sn.byProductRows) && sn.byProductRows.length){
+    state.byProductRows = JSON.parse(JSON.stringify(sn.byProductRows));
+    rowId = state.byProductRows.reduce((m,r)=> Math.max(m, Number(r.id) || 0), 0) + 1;
+    renderByProductRows();
+  }
+  [['rawPrice','rawPrice'],['byProductPrice','byProductPrice'],['volumePct','volumePct'],['milling','milling'],['freight','freight'],['finishedTarget','finishedTarget'],['packaging','packaging'],['usdRate','usdRate']].forEach(p=>{ const el = $(p[0]); if(el) el.value = state[p[1]]; });
+  rateTouched = Math.abs(state.usdRate - SBP_RATE.value) > 1e-9;
+  state.shipMode = sn.shipMode === 'cnf' ? 'cnf' : 'fob';
+  document.querySelectorAll('#shipSeg button').forEach(b=>b.classList.toggle('active', b.dataset.mode === state.shipMode));
+  renderShipFields();
+  if(item.snap.buyerId && buyerData.buyers.some(b=>b.id === item.snap.buyerId)){ selectedBuyer = item.snap.buyerId; } else { selectedBuyer = ''; }
+  try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){}
+  renderBuyerSelect();
+  recalc();
+}
+function renderSavedCalcs(){
+  const el = $('savedList'); if(!el) return;
+  const all = loadCalcs().filter(x=>x && !x.deleted);
+  const ofKind = all.filter(x=>x.kind === savedKind);
+  $('savedCount').textContent = ofKind.length;
+  $('savedCountLabel').textContent = savedKind === 'offer' ? (ofKind.length === 1 ? 'sales offer' : 'sales offers') : (ofKind.length === 1 ? 'cost calculation' : 'cost calculations');
+  document.querySelectorAll('#savedSeg button').forEach(b=>b.classList.toggle('active', b.dataset.kind === savedKind));
+  const sel = $('savedBuyerFilter'), cur = sel.value;
+  const names = {}; ofKind.forEach(x=>{ if(x.name) names[x.name.toLowerCase()] = names[x.name.toLowerCase()] || x.name; });
+  const keys = Object.keys(names).sort();
+  sel.innerHTML = '<option value="">' + (savedKind === 'offer' ? 'All buyers' : 'All labels') + '</option>' + keys.map(k=>'<option value="' + esc(k) + '">' + esc(names[k]) + '</option>').join('');
+  if(cur && keys.indexOf(cur) >= 0) sel.value = cur;
+  const q = ($('savedSearch').value || '').trim().toLowerCase(), f = sel.value;
+  const list = ofKind.filter(x=>{
+    if(f && (x.name || '').toLowerCase() !== f) return false;
+    if(q && [x.name, x.note, x.date].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort((a,b)=> (b.createdAt || 0) - (a.createdAt || 0));
+  const filtering = !!(q || f);
+  $('savedCountHint').textContent = filtering ? ('Showing ' + list.length + ' of ' + ofKind.length) : '';
+  $('savedClear').hidden = !filtering;
+  if(!list.length){
+    el.innerHTML = '<div class="empty">' + (ofKind.length ? 'Nothing matches. Change or clear the filter.' : (savedKind === 'offer' ? 'No sales offers saved yet. On the Selling tab, tap Save this sales offer.' : 'No cost calculations saved yet. On the Cost tab, tap Save this cost calculation.')) + '</div>';
+    return;
+  }
+  el.innerHTML = '';
+  list.forEach(x=>{
+    const sm = x.summary || {};
+    const card = document.createElement('div'); card.className = 'q-card';
+    let big, meta;
+    if(x.kind === 'offer'){
+      big = '$ ' + fmtBig(sm.exportPmt) + ' <small>per metric ton</small>';
+      meta = (sm.shipMode === 'cnf' ? 'CNF' : 'FOB') + ' · finished ' + fmt(sm.finishedPrice) + ' PKR/kg · packaging ' + fmt(sm.packaging) + ' · expenses ' + fmt(sm.expenses) + (sm.buyerExp ? ' · buyer expenses ' + fmt(sm.buyerExp) : '') + ' · rate ' + fmt(sm.usdRate);
+    } else if(sm.direction === 'indirect'){
+      big = fmt(sm.rawPrice) + ' <small>raw price ' + (sm.mode === 'maunds' ? 'per maund' : 'per kg') + '</small>';
+      meta = 'Indirect · ' + sm.mode + ' · finished ' + fmt(sm.finalCost) + ' PKR/kg';
+    } else {
+      big = fmt(sm.finalCost) + ' <small>PKR/kg final cost</small>';
+      meta = 'Direct · ' + sm.mode + ' · raw ' + fmt(sm.rawPrice);
+    }
+    card.innerHTML = '<div class="q-top"><span class="q-name">' + (esc(x.name) || (x.kind === 'offer' ? '(no buyer)' : 'Cost calculation')) + '</span><span class="q-date">' + esc(x.date) + '</span></div>' +
+      '<div class="q-big">' + big + '</div><div class="q-meta">' + esc(meta) + '</div>' +
+      (x.note ? '<div class="q-note">' + esc(x.note) + '</div>' : '') +
+      '<div class="q-actions"><button type="button" class="q-open">Open in calculator</button><button type="button" class="q-del">Delete</button></div>';
+    card.querySelector('.q-open').onclick = ()=>{
+      applyCalcSnapshot(x);
+      const tab = document.querySelector('.tab-btn[data-view="' + (x.kind === 'offer' ? 'sellingView' : 'calculatorView') + '"]'); if(tab) tab.click();
+      toast('Opened. Change anything you like; it does not change the saved copy.');
+    };
+    const delBtn = card.querySelector('.q-del');
+    delBtn.onclick = ()=>{
+      if(!delBtn.dataset.sure){
+        delBtn.dataset.sure = '1'; delBtn.textContent = 'Tap again to delete';
+        setTimeout(()=>{ if(delBtn.isConnected){ delete delBtn.dataset.sure; delBtn.textContent = 'Delete'; } }, 3500);
+        return;
+      }
+      const l = loadCalcs(), i = l.findIndex(z=>z.id === x.id);
+      if(i >= 0){ l[i] = {id:x.id, kind:x.kind, deleted:true, updatedAt:Date.now(), createdAt:x.createdAt || 0}; persistCalcs(l); renderSavedCalcs(); }
+    };
+    el.appendChild(card);
+  });
+}
+function mergeRemoteCalcs(snap){
+  const list = loadCalcs(); let changed = false;
+  snap.docs.forEach(d=>{
+    if(!d.exists) return;
+    const raw = d.data(); if(!raw || !raw.id) return;
+    const rec = JSON.parse(JSON.stringify(raw));
+    SYNC.calcsRemote[rec.id] = rec.updatedAt || 0;
+    const i = list.findIndex(x=>x.id === rec.id);
+    if(i < 0){ list.push(rec); changed = true; }
+    else if((rec.updatedAt || 0) > (list[i].updatedAt || 0)){ list[i] = rec; changed = true; }
+  });
+  if(changed){ persistCalcsLocal(list); renderSavedCalcs(); }
+}
+function queueCalcsUp(){
+  if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
+  SYNC.queue = SYNC.queue.then(async ()=>{
+    for(const it of loadCalcs()){
+      if(!it || !it.id) continue;
+      if(SYNC.calcsRemote[it.id] !== undefined && (it.updatedAt || 0) <= SYNC.calcsRemote[it.id]) continue;
+      try{ await SYNC.db.doc('calcs/' + it.id).set(JSON.parse(JSON.stringify(it))); SYNC.calcsRemote[it.id] = it.updatedAt || 0; }
+      catch(e){ if(e && e.code === 'invalid_argument'){ setSyncStatus('readonly'); return; } }
+    }
+  });
+}
+function initSavedUI(){
+  $('saveCostBtn').onclick = ()=> openSaveSheet('cost');
+  $('saveOfferBtn').onclick = ()=> openSaveSheet('offer');
+  $('sheetCancel').onclick = closeSaveSheet;
+  $('sheetSave').onclick = saveCalcFromSheet;
+  $('saveSheet').addEventListener('click', e=>{ if(e.target === $('saveSheet')) closeSaveSheet(); });
+  document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('saveSheet').hidden) closeSaveSheet(); });
+  $('sheetName').addEventListener('keydown', e=>{ if(e.key === 'Enter') saveCalcFromSheet(); });
+  $('savedSeg').addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; savedKind = b.dataset.kind; $('savedBuyerFilter').value = ''; renderSavedCalcs(); });
+  $('savedSearch').oninput = renderSavedCalcs;
+  $('savedBuyerFilter').onchange = renderSavedCalcs;
+  $('savedClear').onclick = ()=>{ $('savedSearch').value = ''; $('savedBuyerFilter').value = ''; renderSavedCalcs(); };
+  renderSavedCalcs();
+}
+
 // ============== BUYERS UI ==============
 function newBuyerId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function saveBuyers(){
@@ -3206,21 +3463,23 @@ async function initSharedStorage(){
     const u = await window.claude.use('user');
     if(u && typeof u.can === 'function') canWrite = await u.can('data.write');
   }catch(e){}
-  let gotRecords = false, gotNames = false, gotBuyers = false;
+  let gotRecords = false, gotNames = false, gotBuyers = false, gotCalcs = false;
   const afterFirst = ()=>{
-    if(gotRecords && gotNames && gotBuyers && !SYNC.first){
+    if(gotRecords && gotNames && gotBuyers && gotCalcs && !SYNC.first){
       SYNC.first = true;
       setSyncStatus(canWrite === false ? 'readonly' : 'on');
-      queueRecordsUp(); queueNamesUp(); queueBuyersUp();   // sends this phone's existing reports the first time
+      queueRecordsUp(); queueNamesUp(); queueBuyersUp(); queueCalcsUp();   // sends this phone's existing reports the first time
     }
   };
   try{
     db.collection('records').onSnapshot(snap=>{ mergeRemoteRecords(snap); gotRecords = true; afterFirst(); }, ()=> setSyncStatus('off'));
     db.doc('meta/names').onSnapshot(snap=>{ mergeRemoteNames(snap); gotNames = true; afterFirst(); }, ()=>{ gotNames = true; afterFirst(); });
+    db.collection('calcs').onSnapshot(snap=>{ mergeRemoteCalcs(snap); gotCalcs = true; afterFirst(); }, ()=>{ gotCalcs = true; afterFirst(); });
     db.doc('meta/buyers').onSnapshot(snap=>{ mergeRemoteBuyers(snap); gotBuyers = true; afterFirst(); }, ()=>{ gotBuyers = true; afterFirst(); });
   }catch(e){ setSyncStatus('off'); }
 }
 initBuyersUI();
+initSavedUI();
 
 // ============== CONNECT PANEL (standalone app only) ==============
 (function(){

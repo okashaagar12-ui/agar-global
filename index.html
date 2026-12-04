@@ -425,6 +425,20 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .rv-ratio{font-weight:600;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
 .rv-line.rv-sum{background:var(--accent-soft);margin:6px -18px 0;padding:11px 18px;border-bottom:0;border-radius:0 0 18px 18px}
 .rv-line.rv-sum .rv-main b{font-size:15px}
+.bx-details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--field)}
+.bx-details summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:14px;color:var(--accent);list-style:none}
+.bx-details summary::-webkit-details-marker{display:none}
+.bx-body{padding:4px 14px 14px}
+.bx-body h4{margin:14px 0 8px;font-size:13px;letter-spacing:.02em;color:var(--ink2);text-transform:uppercase}
+.bx-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.bx-row input[type=text],input[type=password]{flex:1;min-width:0}
+.bx-row input[type=number]{width:96px;flex:none}
+.bx-x{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--sheet);color:var(--danger);font-size:18px;cursor:pointer}
+.bx-card{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sheet)}
+.bx-tick{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14px}
+.bx-tick input{width:20px;height:20px;flex:none}
+.bx-tick span{flex:1;min-width:0}
+.bx-tick b{font-variant-numeric:tabular-nums}
 .rv-lot{align-self:flex-start;display:inline-block;margin-top:3px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .saved-record-card .lots{font-size:13px;font-weight:700;color:var(--accent);margin-top:2px}
 @media print{
@@ -679,6 +693,17 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
         <div id="shipFields" style="margin-top:14px;"></div>
       </div>
 
+      <div class="field-group" id="buyerGroup">
+        <h3 class="field-label">Buyer expenses</h3>
+        <label class="small" for="buyerSelect">Buyer</label>
+        <select id="buyerSelect" aria-label="Buyer"></select>
+        <div class="hint" id="buyerSummary"></div>
+        <details class="bx-details" id="buyerManage">
+          <summary>Edit buyers and expenses</summary>
+          <div class="bx-body" id="buyerEditor"></div>
+        </details>
+      </div>
+
       <div class="field-group">
         <h3 class="field-label">
           Exchange rate
@@ -918,7 +943,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 5.9</div>
+<div class="foot">Agar Global calculator · version 6.0</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -1024,6 +1049,21 @@ let state = {
 
 const $ = id => document.getElementById(id);
 const fmt = n => (isFinite(n) ? n.toFixed(2) : '0.00');
+
+// ---- buyers and their fixed expenses (a shared list of expenses; each buyer ticks the ones that apply)
+const BUYERS_KEY = 'agarGlobal.buyers', BUYER_SEL_KEY = 'agarGlobal.selectedBuyer';
+function loadBuyers(){
+  try{ const d = JSON.parse(localStorage.getItem(BUYERS_KEY) || 'null'); if(d && Array.isArray(d.expenses) && Array.isArray(d.buyers)) return d; }catch(e){}
+  return {expenses:[], buyers:[], updatedAt:0};
+}
+let buyerData = loadBuyers();
+let selectedBuyer = ''; try{ selectedBuyer = localStorage.getItem(BUYER_SEL_KEY) || ''; }catch(e){}
+function buyerExpenseLines(){
+  const b = buyerData.buyers.find(x=>x.id === selectedBuyer);
+  if(!b) return [];
+  return buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0).map(e=>({name: e.name || 'Expense', amount: Number(e.amount) || 0}));
+}
+function buyerExpenseTotal(){ return buyerExpenseLines().reduce((t,l)=> t + l.amount, 0); }
 const fmtBig = n => (isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '0.00');
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 var SYNC = {db:null, state:'connecting', remote:{}, namesRemote:{products:[], byProducts:[]}, queue:Promise.resolve(), first:false};
@@ -1397,10 +1437,11 @@ function computeSelling(finishedPrice){
   const expenses = state.shipMode === 'fob'
     ? state.fobExpenses
     : (state.cnfExpenses + state.oceanFreight);
-  const totalPkr = finishedPrice + state.packaging + expenses;
+  const buyerExp = buyerExpenseTotal();
+  const totalPkr = finishedPrice + state.packaging + expenses + buyerExp;
   const usdPerKg = state.usdRate !== 0 ? totalPkr/state.usdRate : 0;
   const sellingPrice = usdPerKg * 1000;
-  return {expenses, totalPkr, usdPerKg, sellingPrice};
+  return {expenses, buyerExp, totalPkr, usdPerKg, sellingPrice};
 }
 
 function line(label, opSymbol, value){
@@ -1490,6 +1531,7 @@ function recalc(){
   sHtml += line('Finished price', ' ', fmt(finishedFieldVal));
   sHtml += line('Packaging', '+', fmt(state.packaging));
   sHtml += line(state.shipMode==='fob' ? 'FOB expenses' : 'CNF expenses + ocean freight', '+', fmt(selling.expenses));
+  buyerExpenseLines().forEach(l=>{ sHtml += line(esc(l.name) + ' (buyer)', '+', fmt(l.amount)); });
   sHtml += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Total PKR/kg</span><span class="val">${fmt(selling.totalPkr)}</span></div>`;
   sHtml += line('USD rate', '÷', fmt(state.usdRate));
   sHtml += `<div class="ledger-line"><span>USD per kg</span><span class="val">${selling.usdPerKg.toFixed(4)}</span></div>`;
@@ -2503,7 +2545,8 @@ function buildBackupPayload(){
     data: {
       records: loadSavedRecords(),
       recordProductNames: recordProductNames.slice(),
-      savedByProducts: savedByProducts.slice()
+      savedByProducts: savedByProducts.slice(),
+      buyers: buyerData
     }
   };
 }
@@ -2649,6 +2692,12 @@ function applyRestore(text){
   const namesAdded = mergeNames(recordProductNames, d.recordProductNames) + mergeNames(savedByProducts, d.savedByProducts);
   persistRecordProductNames(recordProductNames);
   persistSavedByProducts();
+  if(d.buyers && Array.isArray(d.buyers.expenses) && Array.isArray(d.buyers.buyers)){
+    let bch = false;
+    d.buyers.expenses.forEach(e=>{ if(e && e.id && !buyerData.expenses.some(x=>x.id === e.id)){ buyerData.expenses.push(e); bch = true; } });
+    d.buyers.buyers.forEach(b=>{ if(b && b.id && !buyerData.buyers.some(x=>x.id === b.id)){ buyerData.buyers.push(b); bch = true; } });
+    if(bch){ saveBuyers(); refreshBuyers(); }
+  }
 
   // the file we just read counts as a backup of what it contains
   const at = Date.parse(payload.exportedAt) || Date.now();
@@ -2966,6 +3015,108 @@ function setSyncStatus(state){
   }
   try{ updateBackupStatus(); }catch(e){}
 }
+// ============== BUYERS UI ==============
+function newBuyerId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function saveBuyers(){
+  buyerData.updatedAt = Date.now();
+  try{ localStorage.setItem(BUYERS_KEY, JSON.stringify(buyerData)); }catch(e){}
+  queueBuyersUp();
+}
+function renderBuyerSelect(){
+  const sel = $('buyerSelect'); if(!sel) return;
+  if(selectedBuyer && !buyerData.buyers.some(b=>b.id === selectedBuyer)) selectedBuyer = '';
+  sel.innerHTML = '<option value="">No buyer (no extra expenses)</option>' + buyerData.buyers.map(b=>'<option value="' + esc(b.id) + '">' + esc(b.name || 'Unnamed buyer') + '</option>').join('');
+  sel.value = selectedBuyer;
+  renderBuyerSummary();
+}
+function renderBuyerSummary(){
+  const el = $('buyerSummary'); if(!el) return;
+  const lines = buyerExpenseLines();
+  if(!selectedBuyer){ el.textContent = buyerData.buyers.length ? 'Pick a buyer to add their fixed expenses to the price.' : 'No buyers yet. Open "Edit buyers and expenses" to add one.'; return; }
+  el.textContent = lines.length ? (lines.map(l=> l.name + ' ' + fmt(l.amount)).join(' · ') + '  =  ' + fmt(buyerExpenseTotal()) + ' PKR/kg added on top') : 'This buyer has no expenses ticked. Open "Edit buyers and expenses" to tick some.';
+}
+function renderBuyerEditor(){
+  const el = $('buyerEditor'); if(!el) return;
+  let h = '<h4>Fixed expenses (PKR/kg)</h4>';
+  buyerData.expenses.forEach(e=>{
+    h += '<div class="bx-row"><input type="text" data-exname="' + esc(e.id) + '" value="' + esc(e.name) + '" placeholder="Expense name" aria-label="Expense name">' +
+         '<input type="number" inputmode="decimal" step="0.01" data-examt="' + esc(e.id) + '" value="' + esc(e.amount) + '" aria-label="Amount per kg">' +
+         '<button type="button" class="bx-x" data-exdel="' + esc(e.id) + '" aria-label="Delete expense">×</button></div>';
+  });
+  h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddExpense">+ Add expense</button>';
+  h += '<h4>Buyers</h4>';
+  buyerData.buyers.forEach(b=>{
+    h += '<div class="bx-card"><div class="bx-row"><input type="text" data-bname="' + esc(b.id) + '" value="' + esc(b.name) + '" placeholder="Buyer name" aria-label="Buyer name">' +
+         '<button type="button" class="bx-x" data-bdel="' + esc(b.id) + '" aria-label="Delete buyer">×</button></div>';
+    if(!buyerData.expenses.length) h += '<div class="hint" style="margin:0">Add expenses above, then tick the ones this buyer pays.</div>';
+    buyerData.expenses.forEach(e=>{
+      h += '<label class="bx-tick"><input type="checkbox" data-btick="' + esc(b.id) + '" data-bex="' + esc(e.id) + '"' + ((b.ids || []).indexOf(e.id) >= 0 ? ' checked' : '') + '>' +
+           '<span>' + esc(e.name || 'Expense') + '</span><b>' + fmt(Number(e.amount) || 0) + '</b></label>';
+    });
+    h += '</div>';
+  });
+  h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddBuyer">+ Add buyer</button>';
+  el.innerHTML = h;
+}
+function refreshBuyers(){ renderBuyerSelect(); renderBuyerEditor(); try{ recalc(); }catch(e){} }
+function initBuyersUI(){
+  const sel = $('buyerSelect'); if(!sel) return;
+  sel.onchange = ()=>{ selectedBuyer = sel.value; try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){} renderBuyerSummary(); recalc(); };
+  const ed = $('buyerEditor');
+  ed.addEventListener('click', ev=>{
+    const t = ev.target;
+    if(t.id === 'bxAddExpense'){ buyerData.expenses.push({id:newBuyerId('x'), name:'', amount:0}); saveBuyers(); refreshBuyers(); const i = ed.querySelectorAll('[data-exname]'); if(i.length) i[i.length-1].focus(); return; }
+    if(t.id === 'bxAddBuyer'){ buyerData.buyers.push({id:newBuyerId('b'), name:'', ids:[]}); saveBuyers(); refreshBuyers(); const i = ed.querySelectorAll('[data-bname]'); if(i.length) i[i.length-1].focus(); return; }
+    if(t.dataset.exdel){ const id = t.dataset.exdel; buyerData.expenses = buyerData.expenses.filter(e=>e.id !== id); buyerData.buyers.forEach(b=>{ b.ids = (b.ids || []).filter(x=>x !== id); }); saveBuyers(); refreshBuyers(); return; }
+    if(t.dataset.bdel){ const id = t.dataset.bdel; buyerData.buyers = buyerData.buyers.filter(b=>b.id !== id); if(selectedBuyer === id){ selectedBuyer = ''; try{ localStorage.setItem(BUYER_SEL_KEY, ''); }catch(e){} } saveBuyers(); refreshBuyers(); return; }
+  });
+  ed.addEventListener('input', ev=>{
+    const t = ev.target;
+    if(t.dataset.examt){
+      const e = buyerData.expenses.find(x=>x.id === t.dataset.examt);
+      if(e){ e.amount = parseFloat(t.value) || 0; saveBuyers(); renderBuyerSummary(); recalc();
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const bb = c.parentNode.querySelector('b'); if(bb) bb.textContent = fmt(e.amount); }); }
+    } else if(t.dataset.exname){
+      const e = buyerData.expenses.find(x=>x.id === t.dataset.exname);
+      if(e){ e.name = t.value; saveBuyers(); renderBuyerSummary(); recalc();
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const sp = c.parentNode.querySelector('span'); if(sp) sp.textContent = e.name || 'Expense'; }); }
+    }
+    else if(t.dataset.bname){ const b = buyerData.buyers.find(x=>x.id === t.dataset.bname); if(b){ b.name = t.value; saveBuyers(); renderBuyerSelect(); } }
+  });
+  ed.addEventListener('change', ev=>{
+    const t = ev.target;
+    if(t.dataset.btick){
+      const b = buyerData.buyers.find(x=>x.id === t.dataset.btick); if(!b) return;
+      b.ids = (b.ids || []).filter(x=>x !== t.dataset.bex);
+      if(t.checked) b.ids.push(t.dataset.bex);
+      saveBuyers(); renderBuyerSummary(); recalc();
+    }
+  });
+  refreshBuyers();
+}
+function mergeRemoteBuyers(snap){
+  if(!snap.exists) return;
+  const d = snap.data(); if(!d || !Array.isArray(d.expenses) || !Array.isArray(d.buyers)) return;
+  SYNC.buyersAt = d.updatedAt || 0;
+  if((d.updatedAt || 0) > (buyerData.updatedAt || 0)){
+    buyerData = {expenses: JSON.parse(JSON.stringify(d.expenses)), buyers: JSON.parse(JSON.stringify(d.buyers)), updatedAt: d.updatedAt};
+    try{ localStorage.setItem(BUYERS_KEY, JSON.stringify(buyerData)); }catch(e){}
+    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#buyerEditor');
+    renderBuyerSelect(); if(!focused) renderBuyerEditor();
+    try{ recalc(); }catch(e){}
+  }
+}
+function queueBuyersUp(){
+  if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
+  SYNC.queue = SYNC.queue.then(async ()=>{
+    if((buyerData.updatedAt || 0) <= (SYNC.buyersAt || 0)) return;
+    if(!buyerData.expenses.length && !buyerData.buyers.length && !SYNC.buyersAt) return;
+    try{
+      await SYNC.db.doc('meta/buyers').set(JSON.parse(JSON.stringify(buyerData)));
+      SYNC.buyersAt = buyerData.updatedAt;
+    }catch(e){ if(e && e.code === 'invalid_argument') setSyncStatus('readonly'); }
+  });
+}
 function queueRecordsUp(){
   if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
   SYNC.queue = SYNC.queue.then(async ()=>{
@@ -3043,19 +3194,21 @@ async function initSharedStorage(){
     const u = await window.claude.use('user');
     if(u && typeof u.can === 'function') canWrite = await u.can('data.write');
   }catch(e){}
-  let gotRecords = false, gotNames = false;
+  let gotRecords = false, gotNames = false, gotBuyers = false;
   const afterFirst = ()=>{
-    if(gotRecords && gotNames && !SYNC.first){
+    if(gotRecords && gotNames && gotBuyers && !SYNC.first){
       SYNC.first = true;
       setSyncStatus(canWrite === false ? 'readonly' : 'on');
-      queueRecordsUp(); queueNamesUp();   // sends this phone's existing reports the first time
+      queueRecordsUp(); queueNamesUp(); queueBuyersUp();   // sends this phone's existing reports the first time
     }
   };
   try{
     db.collection('records').onSnapshot(snap=>{ mergeRemoteRecords(snap); gotRecords = true; afterFirst(); }, ()=> setSyncStatus('off'));
     db.doc('meta/names').onSnapshot(snap=>{ mergeRemoteNames(snap); gotNames = true; afterFirst(); }, ()=>{ gotNames = true; afterFirst(); });
+    db.doc('meta/buyers').onSnapshot(snap=>{ mergeRemoteBuyers(snap); gotBuyers = true; afterFirst(); }, ()=>{ gotBuyers = true; afterFirst(); });
   }catch(e){ setSyncStatus('off'); }
 }
+initBuyersUI();
 
 // ============== CONNECT PANEL (standalone app only) ==============
 (function(){

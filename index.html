@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0E3B29">
+<meta name="color-scheme" content="light dark">
+<title>Agar Global — Cost &amp; Selling Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800;900&display=swap">
+<style>
+:root{
+  --body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --display:'Big Shoulders Stencil Display','Saira Stencil One',Impact,'Arial Narrow',sans-serif;
+
+  --bg:#EDF1EB;
+  --sheet:#FFFFFF;
+  --field:#F1F4F0;
+  --field-hi:#E7ECE6;
+  --ink:#12221A;
+  --ink2:#4B5C52;
+  --ink3:#7E8D84;
+  --line:#DAE1DA;
+  --danger:#B93426;
+
+  /* cost is the default tone: paddy green */
+  --accent:#1B7A4D;
+  --accent-soft:#E0F0E6;
+  --accent-ink:#FFFFFF;
+  --slab:#0E3B29;
+  --slab-ink:#F3F8F4;
+  --signal:#FFD23F;
+
+  --nav-h:68px;
+}
+body[data-view="selling"]{ --accent:#2563C9; --accent-soft:#E1EAFA; --slab:#112F63; }
+body[data-view="records"]{ --accent:#A3610B; --accent-soft:#F5E8D2; --slab:#3A2A12; }
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0A110D; --sheet:#111B15; --field:#18241D; --field-hi:#1F2E25;
+    --ink:#E8F0EA; --ink2:#A4B5AA; --ink3:#71827A; --line:#243229; --danger:#FF8272;
+    --accent:#4CC38A; --accent-soft:#163528; --accent-ink:#06150D; --slab:#134E37;
+  }
+  body[data-view="selling"]{ --accent:#6EA3FF; --accent-soft:#16264A; --accent-ink:#06122B; --slab:#1B3F85; }
+  body[data-view="records"]{ --accent:#E9A94A; --accent-soft:#3A2A10; --accent-ink:#241603; --slab:#5A4219; }
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:400 16px/1.45 var(--body);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  padding-bottom:calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
+}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- top bar & navigation ---------- */
+.topbar{
+  max-width:1120px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 12px;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:none;width:42px;height:42px}
+.brand-name{
+  display:block;
+  font-family:var(--display);font-weight:900;font-size:27px;line-height:1;
+  letter-spacing:.03em;text-transform:uppercase;
+}
+.brand-sub{display:block;font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.2}
+.sync-pill{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.sync-pill::before{content:'';width:10px;height:10px;border-radius:50%;background:#999}
+.sync-pill.ok::before{background:#1f9d55}
+.sync-pill.bad{border-color:var(--danger)}
+.sync-pill.bad::before{background:var(--danger)}
+@media (max-width:420px){.brand-sub{display:none}.sync-pill{padding:6px 10px;font-size:12px}}
+
+.nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  background:var(--sheet);border-top:1px solid var(--line);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+.tab-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:56px;padding:6px 4px;border:0;border-radius:16px;
+  background:transparent;color:var(--ink2);
+  font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background-color .2s,color .2s;
+}
+.tab-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab-btn.active{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- views & layout ---------- */
+.view{max-width:1120px;margin:0 auto;padding:4px 16px 0}
+.layout{display:grid;gap:16px;align-items:start}
+.panel{
+  background:var(--sheet);border:1px solid var(--line);border-radius:24px;
+  padding:4px 20px;min-width:0;
+}
+.panel + .panel{margin-top:16px}
+.stack{min-width:0}
+.panel-head{padding:20px 0 4px}
+.panel-title{margin:0;font-size:20px;font-weight:700;line-height:1.2}
+.panel-sub{margin:6px 0 0;font-size:14px;color:var(--ink2);max-width:60ch}
+
+/* ---------- the result slab ---------- */
+.hero{
+  background-color:var(--slab);color:var(--slab-ink);
+  /* faint jute weave */
+  background-image:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px);
+  border-radius:24px;padding:16px 20px 8px;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.45);
+  transition:background-color .3s;
+  --line:rgba(255,255,255,.22);
+  min-width:0;
+}
+.hero-label{font-size:14px;font-weight:500;opacity:.85}
+.hero-figure{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;margin:4px 0 10px}
+.cur{font-family:var(--display);font-weight:800;font-size:clamp(34px,10vw,52px);line-height:1;color:var(--signal)}
+.amount{
+  font-family:var(--display);font-weight:800;
+  font-size:clamp(54px,15vw,88px);line-height:.9;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+.unit{font-size:15px;font-weight:600;color:var(--signal)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  background:rgba(255,255,255,.13);border-radius:100px;
+  padding:5px 11px;font-size:12.5px;line-height:1.3;
+}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+
+.mini{
+  position:fixed;top:0;left:0;right:0;z-index:55;
+  display:flex;align-items:baseline;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 18px 10px;
+  background:var(--slab);color:var(--slab-ink);
+  box-shadow:0 8px 20px -10px rgba(0,0,0,.55);
+  transform:translateY(-115%);transition:transform .22s ease,background-color .3s;
+  pointer-events:none;
+}
+.mini.show{transform:none}
+.mini-label{font-size:13px;opacity:.85}
+.mini-amount{margin-left:auto;font-family:var(--display);font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.mini-unit{font-size:13px;font-weight:600;color:var(--signal)}
+
+.working{margin-top:14px;border-top:2px dashed rgba(255,255,255,.3)}   /* the stitched sack seam */
+.working summary{
+  list-style:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 2px;font-size:14px;font-weight:600;
+}
+.working summary::-webkit-details-marker{display:none}
+.working summary::after{
+  content:"";width:9px;height:9px;margin-right:4px;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg) translateY(-2px);transition:transform .2s;
+}
+.working[open] summary::after{transform:rotate(-135deg)}
+.working[open] .when-closed{display:none}
+.working:not([open]) .when-open{display:none}
+.working-body{padding:0 0 10px;max-height:52vh;overflow:auto}
+.hero .ledger-line{
+  display:flex;justify-content:space-between;gap:12px;
+  font-size:14px;padding:5px 0;color:rgba(243,248,244,.78);
+}
+.hero .ledger-line .op{display:inline-block;width:18px;font-weight:700;color:var(--signal)}
+.hero .ledger-line .val{color:var(--slab-ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .rec-totals-row{
+  display:flex;justify-content:space-between;gap:12px;
+  font-size:14px;padding:5px 0;color:rgba(243,248,244,.78);
+}
+.hero .rec-totals-row .val{color:var(--slab-ink);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .rec-totals-row.highlight{border-top:1px dashed rgba(255,255,255,.3);margin-top:6px;padding-top:10px;color:var(--slab-ink)}
+
+/* ---------- forms ---------- */
+.field-group{padding:20px 0;border-bottom:1px solid var(--line)}
+.field-group:last-child{border-bottom:0}
+.field-label{
+  margin:0 0 12px;font-size:16px;font-weight:700;line-height:1.25;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.link-btn{
+  border:0;background:none;padding:4px 0;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--accent);text-align:right;
+}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.row.inline{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.field{min-width:0}
+label.small{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin-bottom:6px}
+.hint{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.45;max-width:62ch}
+
+input[type=text],input[type=password],input[type=number],input[type=date],select{
+  width:100%;height:48px;padding:0 14px;
+  border:1.5px solid transparent;border-radius:12px;
+  background:var(--field);color:var(--ink);
+  font:500 17px var(--body);font-variant-numeric:tabular-nums;
+  appearance:none;-webkit-appearance:none;-moz-appearance:textfield;
+  transition:border-color .15s,box-shadow .15s,background-color .15s;
+}
+input::placeholder{color:var(--ink3);font-weight:400}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input:focus,select:focus{
+  outline:none;background:var(--sheet);border-color:var(--accent);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+select{
+  padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237E8D84' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
+input[type=date]{font-size:16px;padding-right:10px}
+
+.unit-input{position:relative}
+.unit-input input{padding-right:64px}
+.unit-input::after{
+  content:attr(data-unit);position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  font-size:13px;font-weight:500;color:var(--ink3);pointer-events:none;
+}
+
+.segmented{
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;
+  background:var(--field);border-radius:14px;padding:4px;
+}
+.segmented button{
+  height:44px;border:0;border-radius:11px;background:transparent;
+  color:var(--ink2);font-size:14px;font-weight:600;cursor:pointer;
+  transition:background-color .2s,color .2s;
+}
+.segmented button.active{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.segmented + .segmented{margin-top:8px}
+.segmented.sub button{height:40px;font-size:13.5px}
+.segmented.sub button.active{background:var(--sheet);color:var(--accent);box-shadow:0 1px 5px rgba(0,0,0,.16)}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;height:52px;border:0;border-radius:14px;
+  font-size:16px;font-weight:700;cursor:pointer;
+  transition:filter .15s,background-color .2s;
+}
+.btn:active{filter:brightness(.92)}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger);height:46px;font-size:14px}
+.btn-load{width:auto;height:48px;padding:0 20px;font-size:15px}
+.actions{display:grid;gap:10px;padding:20px 0 24px}
+.actions.tight{padding:0}
+.btn-secondary{background:var(--field);color:var(--ink)}
+.btn-sm{width:auto;flex:1 1 auto;height:46px;padding:0 14px;font-size:14px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.status{padding:12px 14px;margin-bottom:14px;border-radius:14px;background:var(--field);font-size:14px;line-height:1.45}
+.status.warn{background:color-mix(in srgb,var(--danger) 10%,var(--sheet));box-shadow:inset 3px 0 0 var(--danger)}
+.status .link-btn{display:inline;padding:0 0 0 6px}
+.status.compact{margin:10px 0 0;padding:10px 12px;font-size:13px}
+.sync-label{display:inline-block;font-weight:700;margin-right:6px}
+.sync-label::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#999}
+.sync-label.ok::before{background:#1f9d55}
+.sync-label.bad::before{background:var(--danger)}
+/* Deleting records is switched off for now. Remove this rule to bring the Delete buttons back. */
+.saved-record-card .del-btn,#deleteRecordBtn{display:none !important}
+.msg{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+.msg.ok{background:var(--accent-soft)}
+.msg.err{background:color-mix(in srgb,var(--danger) 12%,var(--sheet));box-shadow:inset 3px 0 0 var(--danger)}
+
+.more summary{cursor:pointer;padding:4px 0;font-size:15px;font-weight:600;color:var(--accent)}
+textarea{
+  display:block;width:100%;min-height:150px;margin-top:10px;padding:12px 14px;
+  border:1.5px solid transparent;border-radius:12px;background:var(--field);color:var(--ink);
+  font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;
+}
+textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+
+.add-row-btn{
+  display:block;width:100%;height:46px;margin-top:6px;
+  border:1.5px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:14px;
+  background:transparent;color:var(--accent);
+  font-size:14px;font-weight:600;cursor:pointer;
+  transition:background-color .15s;
+}
+.add-row-btn:hover{background:var(--accent-soft)}
+
+.icon-btn{
+  width:40px;height:40px;flex:none;border:0;border-radius:12px;
+  background:var(--sheet);color:var(--ink2);
+  font-size:18px;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn:hover{color:var(--accent)}
+
+/* by-product rows in Variable / Indirect mode */
+.dyn-row{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center;
+  background:var(--field);border-radius:16px;padding:10px;margin-bottom:10px;
+}
+.dyn-top{grid-column:1 / -1;display:flex;gap:8px}
+.dyn-top input{flex:1;min-width:0}
+.dyn-row input{background:var(--sheet)}
+.dyn-row .icon-btn{background:var(--sheet)}
+.dyn-row .icon-btn[data-action="remove"]:hover{color:var(--danger)}
+
+/* ---------- processing record entry ---------- */
+.banner{
+  align-items:center;justify-content:space-between;gap:12px;
+  margin:14px 0 0;padding:10px 14px;border-radius:14px;
+  background:var(--accent-soft);font-size:14px;
+}
+.rec-table-head{display:none}
+.rec-row{
+  position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
+  background:var(--field);border-radius:16px;padding:12px;margin-bottom:10px;
+}
+.rec-row input,.rec-row select{background:var(--sheet);height:44px;font-size:16px}
+.rec-row input[type=number]{padding:0 10px}
+.cell{min-width:0}
+.cell .cl{display:block;font-size:12px;font-weight:500;color:var(--ink2);margin-bottom:4px}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}
+.cell.calc .v{display:block;padding-top:10px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.cell.net{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding-top:10px;border-top:1px dashed var(--line);
+}
+.cell.net .cl{margin:0;font-size:14px;color:var(--ink)}
+.cell.net .v{padding:0;font-size:20px}
+.wt-row{display:flex;align-items:center;gap:6px}
+.wt-row .v{flex:1;display:block;padding-top:0;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;min-width:0}
+.wt-row input{flex:1;min-width:0}
+.manual-weight-input{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.weight-toggle{
+  flex:none;width:40px;height:44px;border:0;border-radius:12px;
+  background:var(--sheet);color:var(--ink2);font-size:15px;font-weight:700;cursor:pointer;
+}
+.weight-toggle.manual{background:var(--accent);color:var(--accent-ink)}
+.rm-btn{
+  grid-column:1 / -1;width:100%;height:36px;margin-top:2px;
+  background:transparent;color:var(--danger);font-size:13px;font-weight:600;gap:6px;
+}
+.rm-btn .x{display:none}
+.rec-cols-raw .k-wt{order:2}
+.rec-cols-raw .k-net{order:3}
+.rec-cols-raw .rm-btn{order:4}
+.cell.k-wt .wt-row .v{font-size:18px}
+.cell.k-wt .wt-row{justify-content:space-between}
+
+
+/* finished / by-product lines fold to one summary line */
+.rec-row.foldable{margin-bottom:8px}
+.rec-sum{
+  grid-column:1 / -1;margin:-12px;width:calc(100% + 24px);
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto 14px;align-items:center;gap:10px;
+  padding:11px 14px;border:0;border-radius:16px;background:transparent;color:var(--ink);
+  font:inherit;text-align:left;cursor:pointer;
+}
+.rec-row:not(.compact) .rec-sum{margin-bottom:0}
+.s-main{min-width:0;display:flex;flex-direction:column}
+.s-name{font-weight:700;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-qty{font-size:12.5px;color:var(--ink2);line-height:1.3}
+.s-wt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s-ratio{font-size:13px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:52px;text-align:right}
+.s-chev{width:9px;height:9px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.rec-row:not(.compact) .s-chev{transform:rotate(-135deg)}
+.rec-row.compact > .cell,.rec-row.compact > .rm-btn{display:none}
+#recFinTotal,#recByTotal{font-size:16px;white-space:nowrap}
+.rec-filters{padding:14px 0 0}
+.rec-filter-row{display:flex;align-items:center;gap:12px;margin-top:8px}
+.rec-filter-row select{flex:1;min-width:0}
+.rec-filters .hint{margin-top:8px}
+.saved-record-card .items{font-size:14px;font-weight:600;margin-top:6px;line-height:1.35;overflow-wrap:anywhere}
+.saved-record-card .items small{font-weight:500;color:var(--ink2)}
+.saved-record-card .pdf-btn{margin-top:8px;padding:4px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom));z-index:80;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  max-width:min(92vw,420px);padding:12px 18px;border-radius:14px;
+  background:var(--slab);color:var(--slab-ink);font-size:14px;line-height:1.4;text-align:center;
+  box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none !important}
+.rv-banner{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--accent-soft);font-size:14px;line-height:1.5}
+.rv-banner.warn{background:color-mix(in srgb,var(--danger) 10%,var(--sheet));box-shadow:inset 3px 0 0 var(--danger)}
+.rv-banner b{display:block;font-size:15px;margin-bottom:2px}
+.rv-banner ul{margin:8px 0 0;padding-left:18px}
+.rv-banner li{margin:2px 0}
+.rv-photo{display:block;width:100%;max-height:150px;object-fit:contain;margin-top:12px;border-radius:12px;background:var(--field);cursor:zoom-in}
+.rv-photo.big{max-height:none;cursor:zoom-out}
+.card-actions{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px}
+.card-actions button{margin-top:0 !important}
+.saved-record-card .print-btn,.saved-record-card .pdf-btn{padding:4px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)}
+.saved-record-card .view-btn,.saved-record-card .edit-btn{padding:4px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)}
+.saved-record-card .view-btn{text-decoration:underline;text-underline-offset:3px}
+/* the read-only report page */
+.rv{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rv[hidden]{display:none}
+.rv-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.rv-back{height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--field);color:var(--ink);font:600 14px var(--body);cursor:pointer}
+.rv-title{font-weight:700;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-wrap{max-width:760px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.rv .hero{position:static}
+.rv-sec{background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:8px 18px 10px;margin-top:14px}
+.rv-sec h3{margin:12px 0 2px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rv-sec h3 small{font-size:12px;font-weight:500;color:var(--ink2)}
+.rv-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:10px 0 8px}
+.rv-info div{background:var(--field);border-radius:12px;padding:8px 12px;min-width:0}
+.rv-info small{display:block;font-size:12px;color:var(--ink2)}
+.rv-info b{font-size:15px;overflow-wrap:anywhere}
+.rv-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rv-line:last-child{border-bottom:0}
+.rv-main{min-width:0;display:flex;flex-direction:column}
+.rv-main b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.rv-main small{font-size:12.5px;color:var(--ink2);line-height:1.3}
+.rv-kg{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rv-ratio{font-weight:600;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.rv-line.rv-sum{background:var(--accent-soft);margin:6px -18px 0;padding:11px 18px;border-bottom:0;border-radius:0 0 18px 18px}
+.rv-line.rv-sum .rv-main b{font-size:15px}
+.rv-lot{align-self:flex-start;display:inline-block;margin-top:3px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
+.saved-record-card .lots{font-size:13px;font-weight:700;color:var(--accent);margin-top:2px}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff !important}
+  body > *:not(#reportView){display:none !important}
+  #reportView{position:static !important;overflow:visible !important;background:#fff !important;color:#000 !important}
+  #reportView .rv-bar,#reportView .rv-actions,#reportView #rvBanner{display:none !important}
+  #reportView .rv-wrap{max-width:none;padding:0}
+  .rv-sec,.hero{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rv-print-title{display:block !important}
+}
+.rv-print-title{display:none;font-size:20px;font-weight:800;margin:0 0 6px}
+.rv-tot{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rv-tot:last-child{border-bottom:0}
+.rv-tot b{font-variant-numeric:tabular-nums}
+.rv-tot.strong{font-weight:700}
+.rv-note{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--field);font-size:14px;line-height:1.5}
+.rv-empty{padding:12px 0;font-size:14px;color:var(--ink2)}
+.rv-actions{display:grid;gap:10px;margin-top:18px}
+@media (min-width:760px){ .rv-actions{grid-template-columns:1fr 1fr} }
+@media (min-width:760px){ #toast{bottom:28px} }
+.subtotal{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--accent-soft);
+}
+.subtotal span{font-size:14px;font-weight:600}
+.subtotal b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.saved-record-card{
+  padding:14px 16px;margin-bottom:10px;border-radius:16px;
+  background:var(--field);cursor:pointer;transition:background-color .15s;
+}
+.saved-record-card:hover{background:var(--field-hi)}
+.saved-record-card .top-row{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.saved-record-card .top-row span:last-child{font-weight:500;color:var(--ink2);font-size:14px}
+.saved-record-card .meta{font-size:13px;color:var(--ink2);margin-top:4px;font-variant-numeric:tabular-nums}
+.saved-record-card .del-btn{
+  margin-top:8px;padding:4px 0;border:0;background:none;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--danger);
+}
+.empty{padding:22px 4px;font-size:14px;color:var(--ink2);text-align:center}
+
+.foot{max-width:1120px;margin:28px auto 0;padding:0 20px;font-size:12.5px;color:var(--ink3)}
+
+/* ---------- wide screens: inputs left, result slab right ---------- */
+@media (min-width:760px){
+  body{padding-bottom:56px}
+  .nav{
+    position:static;display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px;
+    background:var(--field);border:0;border-radius:16px;padding:4px;
+  }
+  .tab-btn{flex-direction:row;gap:8px;min-height:0;padding:10px 18px;font-size:14px;border-radius:12px}
+  .tab-btn svg{width:20px;height:20px}
+  .tab-btn.active{background:var(--sheet);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+  .view{padding:8px 24px 0}
+  .layout{grid-template-columns:minmax(0,1fr) 380px;gap:24px}
+  .layout > .hero{grid-column:2;grid-row:1;position:sticky;top:16px;z-index:30}
+  .layout > .panel,.layout > .stack{grid-column:1;grid-row:1}
+  .working-body{max-height:50vh}
+  .panel{padding:4px 28px}
+  .mini{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agar Calc">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+</head>
+<body data-view="cost">
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 42 42" aria-hidden="true">
+      <rect width="42" height="42" rx="12" fill="#0E3B29"/>
+      <ellipse cx="21" cy="17" rx="3.6" ry="8" fill="#FFD23F"/>
+      <ellipse cx="13.4" cy="20" rx="3.2" ry="7.4" transform="rotate(-30 13.4 20)" fill="#F3F8F4"/>
+      <ellipse cx="28.6" cy="20" rx="3.2" ry="7.4" transform="rotate(30 28.6 20)" fill="#F3F8F4"/>
+      <path d="M21 25v10" stroke="#F3F8F4" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <span class="brand-name">Agar Global</span>
+      <span class="brand-sub">Rice cost and export price</span>
+    </div>
+  </div>
+
+  <button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button>
+
+  <nav class="nav" id="tabNav" aria-label="Sections">
+    <button class="tab-btn active" data-view="calculatorView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>
+      Cost
+    </button>
+    <button class="tab-btn" data-view="sellingView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7a1 1 0 0 1 .7.3l7.3 7.3a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0L3.8 12.9a1 1 0 0 1-.3-.7z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>
+      Selling
+    </button>
+    <button class="tab-btn" data-view="recordsView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3.2a.7.7 0 0 1 .7-.7h4.6a.7.7 0 0 1 .7.7V4M9 10h6M9 14h6M9 18h3"/></svg>
+      Records
+    </button>
+  </nav>
+</header>
+
+<!-- ================= COST ================= -->
+<main class="view" id="calculatorView">
+  <div class="layout">
+
+    <section class="hero" aria-live="polite">
+      <div class="hero-label" id="costTotalLabel">Final cost</div>
+      <div class="hero-figure">
+        <span class="amount" id="finalCostAmount">0.00</span>
+        <span class="unit" id="costUnit">PKR per kg</span>
+      </div>
+      <div class="chips">
+        <span class="chip">Recovery <b id="recoveryPct">0.00%</b></span>
+      </div>
+      <details class="working" id="costWorking">
+        <summary><span class="when-closed">Show working</span><span class="when-open">Hide working</span></summary>
+        <div class="working-body"><div id="costLedgerLines"></div></div>
+      </details>
+    </section>
+
+    <div class="panel">
+
+      <div class="field-group">
+        <h3 class="field-label">Mode</h3>
+        <div class="segmented" id="dirSeg" role="group" aria-label="Direction">
+          <button data-dir="direct" class="active" type="button">Direct</button>
+          <button data-dir="indirect" type="button">Indirect</button>
+        </div>
+        <div class="segmented sub" id="modeSeg" role="group" aria-label="Type">
+          <button data-mode="maunds" class="active" type="button">Maunds</button>
+          <button data-mode="kgs" type="button">Kgs</button>
+          <button data-mode="variable" type="button">Variable</button>
+        </div>
+        <div class="hint" id="modeHint"></div>
+      </div>
+
+      <div class="field-group" id="rawMaterialGroup">
+        <h3 class="field-label">Raw material</h3>
+        <label class="small" for="rawPrice">Raw price</label>
+        <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="rawPrice" value="100" step="0.01"></div>
+      </div>
+
+      <div class="field-group" id="finishedTargetGroup" style="display:none;">
+        <h3 class="field-label">Finished rice</h3>
+        <label class="small" for="finishedTarget">Finished rice price you know</label>
+        <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="finishedTarget" value="126.67" step="0.01"></div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-label">By-products</h3>
+
+        <div id="byProductSingle" class="row">
+          <div class="field">
+            <label class="small" for="byProductPrice">Price</label>
+            <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="byProductPrice" value="40" step="0.01"></div>
+          </div>
+          <div class="field">
+            <label class="small" for="volumePct">Volume</label>
+            <div class="unit-input" data-unit="%"><input type="number" inputmode="decimal" id="volumePct" value="25" step="0.01"></div>
+          </div>
+        </div>
+
+        <div id="byProductMulti" style="display:none;">
+          <div class="row inline">
+            <div class="field">
+              <label class="small" for="loadFromRecordSelect">Load from a processing record</label>
+              <select id="loadFromRecordSelect"><option value="">No records yet</option></select>
+            </div>
+            <button class="btn btn-primary btn-load" id="loadFromRecordBtn" type="button">Load</button>
+          </div>
+          <div class="hint" style="margin-bottom:16px;">Brings in each by-product's name and volume %, and sets milling from the invoice rate. You add the prices.</div>
+
+          <div class="field" style="margin-bottom:14px;">
+            <label class="small" for="savedByProductSelect">Add a saved by-product</label>
+            <select id="savedByProductSelect"></select>
+          </div>
+
+          <div id="byProductRows"></div>
+          <button class="add-row-btn" id="addByProductRow" type="button">+ Add blank by-product</button>
+          <div class="hint">Tap the bookmark on a row to remember that by-product's name for next time. Prices and percentages are not saved.</div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-label">Other costs</h3>
+        <div class="row">
+          <div class="field">
+            <label class="small" for="milling">Milling</label>
+            <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="milling" value="5" step="0.01"></div>
+          </div>
+          <div class="field" id="freightField">
+            <label class="small" for="freight">Freight</label>
+            <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="freight" value="0" step="0.01"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ================= SELLING ================= -->
+<main class="view" id="sellingView" style="display:none;">
+  <div class="layout">
+
+    <section class="hero" aria-live="polite">
+      <div class="hero-label">Export price</div>
+      <div class="hero-figure">
+        <span class="cur">$</span>
+        <span class="amount" id="exportPriceAmount">0.00</span>
+        <span class="unit">per metric ton</span>
+      </div>
+      <div class="chips">
+        <span class="chip">Base <b id="sellBase">0.00</b> PKR/kg</span>
+        <span class="chip">USD per kg <b id="sellUsdKg">0.0000</b></span>
+        <span class="chip">Rate <b id="sellRate">0.00</b> <span id="sellRateSrc"></span></span>
+      </div>
+      <details class="working" id="sellWorking">
+        <summary><span class="when-closed">Show working</span><span class="when-open">Hide working</span></summary>
+        <div class="working-body"><div id="sellLedgerLines"></div></div>
+      </details>
+    </section>
+
+    <div class="panel">
+
+      <div class="field-group">
+        <h3 class="field-label">
+          Finished rice price
+          <button class="link-btn" id="resyncLink" type="button" style="display:none;">Use cost from Cost tab</button>
+        </h3>
+        <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="finishedPrice" step="0.01" aria-label="Finished rice price"></div>
+        <div class="hint" id="finishedHint">Linked to the Cost Calculator's Final Cost. Type a different value to override.</div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-label">Packaging and shipping</h3>
+        <div class="field" style="margin-bottom:14px;">
+          <label class="small" for="packaging">Packaging</label>
+          <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="packaging" value="2.50" step="0.01"></div>
+        </div>
+        <div class="segmented" id="shipSeg">
+          <button data-mode="fob" class="active" type="button">FOB</button>
+          <button data-mode="cnf" type="button">CNF</button>
+        </div>
+        <div id="shipFields" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-label">
+          Exchange rate
+          <button class="link-btn" id="useSbpRate" type="button" style="display:none;">Use SBP rate</button>
+        </h3>
+        <label class="small" for="usdRate">Rupees per US dollar</label>
+        <div class="unit-input" data-unit="PKR"><input type="number" inputmode="decimal" id="usdRate" value="276.6036" step="0.0001"></div>
+        <div class="status compact" id="rateNote"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ================= RECORDS ================= -->
+<main class="view" id="recordsView" style="display:none;">
+  <datalist id="recordProductNames"></datalist>
+  <div class="layout">
+
+    <section class="hero" aria-live="polite">
+      <div class="hero-label">Accounted for</div>
+      <div class="hero-figure">
+        <span class="amount" id="recHeroRatio">0.00</span>
+        <span class="unit">% of raw weight</span>
+      </div>
+      <div class="chips">
+        <span class="chip">Weight difference <b id="recHeroDiff">0.00</b></span>
+        <span class="chip">Invoice <b id="recHeroInv">0.00</b></span>
+      </div>
+      <details class="working" id="recWorking">
+        <summary><span class="when-closed">Show totals</span><span class="when-open">Hide totals</span></summary>
+        <div class="working-body"><div id="recTotalsLines"></div></div>
+      </details>
+    </section>
+
+    <div class="stack">
+      <div class="panel" id="setupPanel" hidden>
+        <details id="setupDetails" class="more">
+          <summary class="panel-title" style="font-size:20px;color:var(--ink);padding:18px 0;">Connect (photo reading and sharing)</summary>
+          <div class="field-group" style="padding-top:0">
+            <p class="hint" style="margin-top:0">Paste the setup code from your colleague, or fill the three boxes below. Steps are in SETUP.txt.</p>
+            <label class="small" for="setupPaste">Setup code</label>
+            <input type="text" id="setupPaste" placeholder="Paste setup code here" autocomplete="off">
+            <div class="btn-row"><button class="btn btn-secondary btn-sm" id="setupApply" type="button">Use this code</button></div>
+          </div>
+          <div class="field-group">
+            <label class="small" for="setupKey">Anthropic API key (for photo reading)</label>
+            <input type="password" id="setupKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+            <label class="small" for="setupDb" style="margin-top:12px">Database address (Firebase Realtime Database)</label>
+            <input type="text" id="setupDb" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false">
+            <label class="small" for="setupRoom" style="margin-top:12px">Room code (the same on both phones)</label>
+            <input type="text" id="setupRoom" placeholder="a long secret code" autocomplete="off" spellcheck="false">
+            <label class="small" for="setupModel" style="margin-top:12px">Model</label>
+            <input type="text" id="setupModel" placeholder="claude-sonnet-5-5" autocomplete="off" spellcheck="false">
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" id="setupSave" type="button">Save and restart</button>
+              <button class="btn btn-secondary btn-sm" id="setupNewRoom" type="button">Make a new room code</button>
+            </div>
+            <div class="status compact" id="setupMsg" role="status" style="display:none"></div>
+          </div>
+          <div class="field-group">
+            <label class="small"><input type="checkbox" id="setupInclKey" checked style="width:auto;height:auto;vertical-align:middle;margin-right:8px">Include my API key in the setup code</label>
+            <div class="btn-row"><button class="btn btn-secondary btn-sm" id="setupCopy" type="button">Copy setup code for my colleague</button></div>
+            <p class="hint">The code holds your room code (and key, if ticked). Send it only to your colleague, privately.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel" id="scanPanel">
+        <div class="panel-head">
+          <h2 class="panel-title">Scan a milling sheet</h2>
+          <p class="panel-sub">Take a photo of the handwritten sheet. It is read, checked and saved as the next numbered report by itself.</p>
+        </div>
+        <div class="field-group">
+          <input type="file" id="scanFile" accept="image/*" hidden>
+          <button class="btn btn-primary" id="scanBtn" type="button" disabled>Take or choose a photo</button>
+          <button class="btn btn-secondary" id="scanStop" type="button" hidden style="margin-top:10px;">Stop</button>
+          <div class="status compact" id="scanStatus" role="status">Checking whether photo reading is available…</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Saved records</h2>
+          <p class="panel-sub">Tap a record to view its report.</p>
+          <div class="status compact" id="syncStatus" role="status">Shared storage: connecting…</div>
+          <div class="status warn" id="backupNudge" style="display:none;margin:14px 0 0;">
+            <span id="backupNudgeText"></span>
+            <button class="link-btn" id="goBackupBtn" type="button">Back up now</button>
+          </div>
+        </div>
+        <div class="rec-filters" id="recFilters">
+          <input type="text" id="recSearch" placeholder="Search party, number, lot or item" aria-label="Search records" autocomplete="off">
+          <div class="rec-filter-row">
+            <select id="recFilterItem" aria-label="Filter by item"><option value="">All items</option></select>
+            <select id="recFilterLot" aria-label="Filter by lot number"><option value="">All lots</option></select>
+            <button type="button" class="link-btn" id="recFilterClear" hidden>Clear</button>
+          </div>
+          <div class="hint" id="recFilterCount" style="margin:0"></div>
+        </div>
+        <div style="padding:14px 0 16px;" id="savedRecordsList">
+          <div class="empty">No records yet. Fill in the form and tap Save record.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" id="recFormTitle">New processing record</h2>
+          <p class="panel-sub">Log a mill processing document: raw material in, finished products and by-products out, and the invoice. Records are kept for reference.</p>
+          <div class="banner" id="editingBanner" style="display:none;">
+            <span id="editingBannerText">Editing a saved record</span>
+            <button class="link-btn" id="cancelEditBtn" type="button">Start a new record</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <h3 class="field-label">Document</h3>
+          <div class="row">
+            <div class="field">
+              <label class="small" for="recDate">Date</label>
+              <input type="date" id="recDate">
+            </div>
+            <div class="field">
+              <label class="small" for="recParty">Party</label>
+              <input type="text" id="recParty" placeholder="e.g. Khawaja Rice">
+            </div>
+            <div class="field">
+              <label class="small" for="recProcessNo">Process number</label>
+              <input type="text" id="recProcessNo" placeholder="e.g. 303">
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <h3 class="field-label">Raw material</h3>
+          <div class="rec-table-head rec-cols-raw">
+            <span>Lot #</span><span>Product</span><span>Qty (bags)</span><span>Less</span><span>Net qty</span><span>Bag wt.</span><span>Weight</span><span>Tare</span><span>Net wt.</span><span></span>
+          </div>
+          <div id="recRawRows"></div>
+          <button class="add-row-btn" id="addRecRaw" type="button">+ Add raw material line</button>
+        </div>
+
+        <div class="field-group">
+          <h3 class="field-label">Finished products</h3>
+          <div class="rec-table-head rec-cols-fin">
+            <span>Lot #</span><span>Product</span><span>Qty (bags)</span><span>Bag wt.</span><span>Weight</span><span>Tare</span><span>Net wt.</span><span>Ratio</span><span></span>
+          </div>
+          <div id="recFinRows"></div>
+          <button class="add-row-btn" id="addRecFin" type="button">+ Add finished product line</button>
+          <div class="subtotal"><span>Finished total</span><b id="recFinTotal">0.00 kg · 0.00%</b></div>
+        </div>
+
+        <div class="field-group">
+          <h3 class="field-label">By-products</h3>
+          <div class="rec-table-head rec-cols-fin">
+            <span>Lot #</span><span>Product</span><span>Qty (bags)</span><span>Bag wt.</span><span>Weight</span><span>Tare</span><span>Net wt.</span><span>Ratio</span><span></span>
+          </div>
+          <div id="recByRows"></div>
+          <button class="add-row-btn" id="addRecBy" type="button">+ Add by-product line</button>
+          <div class="subtotal"><span>By-products total</span><b id="recByTotal">0.00 kg · 0.00%</b></div>
+        </div>
+
+        <div class="field-group">
+          <h3 class="field-label">Invoice</h3>
+          <div class="rec-table-head rec-cols-inv">
+            <span>Description</span><span>Qty</span><span>Weight</span><span>Rate</span><span>Amount</span><span></span>
+          </div>
+          <div id="recInvRows"></div>
+          <button class="add-row-btn" id="addRecInv" type="button">+ Add invoice line</button>
+          <div class="subtotal"><span>Invoice total</span><b id="recInvTotal">0.00</b></div>
+        </div>
+
+        <div class="field-group">
+          <label class="small" for="recNote">Note</label>
+          <input type="text" id="recNote" placeholder="e.g. Rent will be charged after 15 days of milling">
+          <div class="actions">
+            <button class="btn btn-primary" id="saveRecordBtn" type="button">Save record</button>
+            <button class="btn btn-secondary" id="pdfRecordBtn" type="button">Save as PDF</button>
+            <button class="btn btn-danger" id="deleteRecordBtn" type="button" style="display:none;">Delete this record</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="backupPanel">
+        <div class="panel-head">
+          <h2 class="panel-title">Backup</h2>
+          <p class="panel-sub">Your records and saved names are kept only in this browser, on this phone. A backup file keeps them safe and lets you move them to another phone.</p>
+        </div>
+        <div class="field-group">
+          <div class="status" id="backupStatus"></div>
+          <div class="actions tight">
+            <button class="btn btn-primary" id="exportBackupBtn" type="button">Save backup file</button>
+            <button class="btn btn-secondary" id="importBackupBtn" type="button">Restore from a backup file</button>
+          </div>
+          <input type="file" id="importFile" hidden>
+          <div class="msg" id="backupMsg" role="status" aria-live="polite" style="display:none;"></div>
+          <div class="hint">Restoring only adds what is missing. It never deletes or replaces anything already on this phone.</div>
+        </div>
+        <div class="field-group">
+          <details class="more" id="backupTextBox">
+            <summary>Copy or paste the backup as text instead</summary>
+            <p class="hint">Use this if saving a file does not work. Copy the text into Notes or an email to yourself. To restore, paste it into this box.</p>
+            <textarea id="backupText" spellcheck="false" aria-label="Backup text"></textarea>
+            <div class="btn-row">
+              <button class="btn btn-secondary btn-sm" id="showBackupTextBtn" type="button">Show backup text</button>
+              <button class="btn btn-secondary btn-sm" id="copyBackupTextBtn" type="button">Copy</button>
+              <button class="btn btn-secondary btn-sm" id="restoreTextBtn" type="button">Restore from this text</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div class="rv" id="reportView" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="rv-bar">
+    <button type="button" class="rv-back" id="rvBack">← Back</button>
+    <span class="rv-title" id="rvTitle">Milling report</span>
+  </div>
+  <div class="rv-wrap">
+    <div id="rvBanner"></div>
+    <div class="rv-print-title" id="rvPrintTitle"></div>
+    <div id="rvBody"></div>
+    <div class="rv-actions">
+      <button type="button" class="btn btn-primary" id="rvPrint">Print</button>
+      <button type="button" class="btn btn-secondary" id="rvPdf">Save as PDF</button>
+      <button type="button" class="btn btn-secondary" id="rvEdit">Edit this record</button>
+    </div>
+  </div>
+</div>
+
+<div class="mini" id="mini" aria-hidden="true">
+  <span class="mini-label" id="miniLabel"></span>
+  <span class="mini-amount" id="miniAmount"></span>
+  <span class="mini-unit" id="miniUnit"></span>
+</div>
+
+<div class="foot">Agar Global calculator · version 5.9</div>
+
+<script>
+// Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
+// using the person's own Firebase Realtime Database (shared storage) and their own Anthropic API key (photo reading).
+(function(){
+  if(window.claude) return;
+  window.__standalone = true;
+  var KEY = 'agarGlobal.setup';
+  function cfg(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } }
+  window.__cfg = cfg; window.__cfgKey = KEY;
+  var c = cfg();
+  function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
+  var base = (c.u && c.r) ? String(c.u).trim().replace(/\/+$/, '') + '/rooms/' + encodeURIComponent(String(c.r).trim()) : null;
+  async function rq(method, path, body){
+    var res;
+    try{
+      res = await fetch(base + path + '.json', {method: method, headers: body !== undefined ? {'Content-Type': 'application/json'} : undefined, body: body !== undefined ? JSON.stringify(body) : undefined});
+    }catch(e){ throw err('network', 'offline'); }
+    if(res.status === 401 || res.status === 403) throw err('invalid_argument', 'not allowed');
+    if(!res.ok) throw err('network', 'HTTP ' + res.status);
+    return res.json();
+  }
+  function parse(v){ try{ return v && v.json ? JSON.parse(v.json) : null; }catch(e){ return null; } }
+  function poll(path, cb, eb){
+    var last = null, stopped = false, everOk = false, busy = false;
+    async function tick(){
+      if(stopped || busy) return; busy = true;
+      try{ var v = await rq('GET', path); everOk = true; var sn = JSON.stringify(v); if(sn !== last){ last = sn; cb(v); } }
+      catch(e){ if(!everOk && eb){ eb(e); everOk = true; } }
+      busy = false;
+    }
+    tick();
+    var t = setInterval(tick, 8000);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
+    return function(){ stopped = true; clearInterval(t); };
+  }
+  var db = base ? {
+    doc: function(path){ return {
+      set: function(o){ return rq('PUT', '/' + path, {json: JSON.stringify(o), updatedAt: (o && o.updatedAt) || 0}); },
+      onSnapshot: function(cb, eb){ return poll('/' + path, function(v){ var d = parse(v); cb({exists: !!d, data: function(){ return d; }}); }, eb); }
+    }; },
+    collection: function(name){ return {
+      onSnapshot: function(cb, eb){ return poll('/' + name, function(v){
+        var docs = []; Object.keys(v || {}).forEach(function(id){ var d = parse(v[id]); docs.push({id: id, exists: !!d, data: function(){ return d; }}); });
+        cb({docs: docs});
+      }, eb); }
+    }; }
+  } : null;
+  var sample = c.k ? {
+    limits: async function(){ return {images: {maxCount: 1, maxInputBytes: 5e6, mediaTypes: ['image/jpeg', 'image/png']}}; },
+    json: async function(prompt, opts){
+      opts = opts || {};
+      var blob = opts.images;
+      var b64 = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); });
+      var mt = /^image\/(png|webp|gif)$/.test(blob.type) ? blob.type : 'image/jpeg';
+      var res;
+      try{
+        res = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', signal: opts.signal,
+          headers: {'content-type': 'application/json', 'x-api-key': String(c.k).trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+          body: JSON.stringify({model: (c.m || 'claude-sonnet-5-5').trim(), max_tokens: 4000,
+            messages: [{role: 'user', content: [{type: 'image', source: {type: 'base64', media_type: mt, data: b64}}, {type: 'text', text: prompt}]}]})});
+      }catch(e){
+        if(e && e.name === 'AbortError') throw err('cancelled');
+        throw err('network', 'Could not reach Anthropic. Check the internet connection.');
+      }
+      if(res.status === 401 || res.status === 403) throw err('bad_key');
+      if(res.status === 429) throw err('rate_limited');
+      if(!res.ok){ var t = ''; try{ t = (await res.json()).error.message; }catch(e){} throw err('api_error', t || ('HTTP ' + res.status)); }
+      var j = await res.json();
+      var txt = (j.content || []).filter(function(x){ return x.type === 'text'; }).map(function(x){ return x.text; }).join('');
+      var m = txt.match(/\{[\s\S]*\}/);
+      if(!m) throw err('invalid_json');
+      try{ return JSON.parse(m[0]); }catch(e){ throw err('invalid_json'); }
+    }
+  } : null;
+  window.claude = {use: async function(n){ if(n === 'db') return db; if(n === 'sample') return sample; return null; }};
+})();
+</script>
+<script>
+// Built-in fallback: SBP mark-to-market rate, used until (or unless) the live rate loads.
+const SBP_RATE = {"value": 276.6036, "date": "2026-11-13", "checked": "2026-11-19", "label": "SBP mark-to-market revaluation rate", "live": false};
+const BUILTIN_RATE = Object.assign({}, SBP_RATE);
+const RATE_API = 'https://api.frankfurter.dev/v2/rate/usd/pkr?providers=sbp';
+let rateTouched = false;   // true once the user types their own rate: live updates then never overwrite it
+let state = {
+  direction: 'direct', // 'direct' (raw in, finished out) | 'indirect' (finished in, raw out)
+  mode: 'maunds', // 'maunds' | 'kgs' | 'variable'
+  rawPrice: 100,
+  byProductPrice: 40,
+  volumePct: 25,
+  byProductRows: [{id:1, name:'', price:40, volumePct:25}],
+  milling: 5,
+  freight: 0,
+  finishedTarget: 126.67, // Indirect mode: the known finished rice price
+  finishedOverride: null, // null = follows the Cost Calculator's Final Cost
+  packaging: 2.50,
+  shipMode: 'fob',
+  fobExpenses: 5.00,
+  cnfExpenses: 5.00,
+  oceanFreight: 10.00,
+  usdRate: SBP_RATE.value,
+};
+
+const $ = id => document.getElementById(id);
+const fmt = n => (isFinite(n) ? n.toFixed(2) : '0.00');
+const fmtBig = n => (isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '0.00');
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+var SYNC = {db:null, state:'connecting', remote:{}, namesRemote:{products:[], byProducts:[]}, queue:Promise.resolve(), first:false};
+let rowId = 2;
+
+function refreshModeUi(){
+  updateModeHint();
+  updateFreightVisibility();
+  updateByProductVisibility();
+  recalc();
+}
+$('dirSeg').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  state.direction = btn.dataset.dir;
+  document.querySelectorAll('#dirSeg button').forEach(b=>b.classList.toggle('active', b===btn));
+  refreshModeUi();
+});
+$('modeSeg').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('active', b===btn));
+  refreshModeUi();
+});
+
+function usesByProductRows(){
+  return state.mode === 'variable';
+}
+function updateByProductVisibility(){
+  const rows = usesByProductRows();
+  $('byProductSingle').style.display = rows ? 'none' : '';
+  $('byProductMulti').style.display = rows ? 'block' : 'none';
+  // Indirect mode: finished price is the input, raw price is the result
+  const indirect = state.direction === 'indirect';
+  $('rawMaterialGroup').style.display = indirect ? 'none' : '';
+  $('finishedTargetGroup').style.display = indirect ? '' : 'none';
+}
+
+function updateFreightVisibility(){
+  $('freightField').style.display = state.mode === 'maunds' ? 'block' : 'none';
+}
+
+function updateModeHint(){
+  const direct = {
+    maunds:   'Enter the raw price per maund (40 kg). Freight and milling are added per kg.',
+    kgs:      'Enter the raw price per kg. Milling is added, no freight.',
+    variable: 'Enter the raw price per kg, with as many by-products as you need.'
+  };
+  const indirect = {
+    maunds:   'Enter the finished rice price to find the raw price per maund (40 kg). Freight and milling are taken off per kg.',
+    kgs:      'Enter the finished rice price to find the raw price per kg. Milling is taken off, no freight.',
+    variable: 'Enter the finished rice price, with as many by-products as you need, to find the raw price per kg.'
+  };
+  $('modeHint').textContent = (state.direction === 'indirect' ? indirect : direct)[state.mode];
+}
+
+$('rawPrice').oninput = e=>{ state.rawPrice = parseFloat(e.target.value)||0; recalc(); };
+$('finishedTarget').oninput = e=>{ state.finishedTarget = parseFloat(e.target.value)||0; recalc(); };
+$('byProductPrice').oninput = e=>{ state.byProductPrice = parseFloat(e.target.value)||0; recalc(); };
+$('volumePct').oninput = e=>{ state.volumePct = parseFloat(e.target.value)||0; recalc(); };
+
+const SAVED_BP_KEY = 'agarGlobal.savedByProducts';
+function loadSavedByProducts(){
+  try{
+    const raw = localStorage.getItem(SAVED_BP_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    // Names only. Older saves were {name, price, volumePct} objects, so keep just the name.
+    const names = [];
+    parsed.forEach(p=>{
+      const n = (typeof p === 'string' ? p : (p && p.name) || '').trim();
+      if(n && !names.some(x=>x.toLowerCase()===n.toLowerCase())) names.push(n);
+    });
+    return names;
+  }catch(e){ return []; }
+}
+function persistSavedByProductsLocal(){
+  try{ localStorage.setItem(SAVED_BP_KEY, JSON.stringify(savedByProducts)); }catch(e){}
+}
+function persistSavedByProducts(){ persistSavedByProductsLocal(); queueNamesUp(); }
+let savedByProducts = loadSavedByProducts();
+persistSavedByProducts(); // rewrite in the names-only format (drops old saved prices/percentages)
+
+function renderByProductRows(){
+  const c = $('byProductRows');
+  c.innerHTML = '';
+  state.byProductRows.forEach(row=>{
+    const div = document.createElement('div');
+    div.className = 'dyn-row';
+    div.innerHTML = `
+      <div class="dyn-top">
+        <input type="text" placeholder="By-product name" aria-label="By-product name" value="${esc(row.name)}" data-id="${row.id}" data-field="name">
+        <button type="button" class="icon-btn" data-id="${row.id}" data-action="save" title="Remember this name" aria-label="Remember this name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
+        <button type="button" class="icon-btn" data-id="${row.id}" data-action="remove" title="Remove" aria-label="Remove by-product">×</button>
+      </div>
+      <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" placeholder="Price" aria-label="Price" value="${row.price}" step="0.01" data-id="${row.id}" data-field="price"></div>
+      <div class="unit-input" data-unit="%"><input type="number" inputmode="decimal" placeholder="Volume" aria-label="Volume percent" value="${row.volumePct}" step="0.01" data-id="${row.id}" data-field="volumePct"></div>
+    `;
+    c.appendChild(div);
+  });
+  c.querySelectorAll('input[data-field]').forEach(inp=>{
+    inp.oninput = e=>{
+      const id = parseInt(e.target.dataset.id);
+      const field = e.target.dataset.field;
+      const row = state.byProductRows.find(r=>r.id===id);
+      row[field] = field==='name' ? e.target.value : (parseFloat(e.target.value)||0);
+      recalc();
+    };
+  });
+  c.querySelectorAll('button[data-action="remove"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.id);
+      state.byProductRows = state.byProductRows.filter(r=>r.id!==id);
+      renderByProductRows(); recalc();
+    };
+  });
+  c.querySelectorAll('button[data-action="save"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.id);
+      const row = state.byProductRows.find(r=>r.id===id);
+      const name = (row.name||'').trim();
+      if(!name){ return; }
+      if(!savedByProducts.some(n=>n.toLowerCase()===name.toLowerCase())){
+        savedByProducts.push(name);
+      }
+      persistSavedByProducts();
+      renderSavedSelect();
+      const orig = btn.innerHTML;
+      btn.textContent = '✓';
+      setTimeout(()=>{ btn.innerHTML = orig; }, 900);
+    };
+  });
+}
+
+function renderSavedSelect(){
+  const sel = $('savedByProductSelect');
+  if(savedByProducts.length === 0){
+    sel.innerHTML = `<option value="">No saved by-products yet</option>`;
+    return;
+  }
+  sel.innerHTML = `<option value="">Select a by-product…</option>` + savedByProducts.map((n,i)=>
+    `<option value="${i}">${esc(n)}</option>`
+  ).join('');
+}
+
+function renderLoadFromRecordSelect(){
+  const sel = document.getElementById('loadFromRecordSelect');
+  if(!sel) return;
+  const list = loadSavedRecords();
+  if(list.length===0){ sel.innerHTML = '<option value="">No records yet</option>'; return; }
+  sel.innerHTML = list.slice().reverse().map(r=>
+    `<option value="${r.id}">${(r.party||'(no party)')} — #${r.processNo||'—'} — ${r.date||''}</option>`
+  ).join('');
+}
+
+document.getElementById('loadFromRecordBtn').onclick = ()=>{
+  const sel = document.getElementById('loadFromRecordSelect');
+  const id = sel.value;
+  if(!id) return;
+  const list = loadSavedRecords();
+  const rec = list.find(r=>r.id===id);
+  if(!rec) return;
+
+  if(!usesByProductRows()){
+    state.mode = 'variable';
+    document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('active', b.dataset.mode==='variable'));
+    updateModeHint();
+    updateFreightVisibility();
+    updateByProductVisibility();
+  }
+
+  let rawNetTotal = rec.summary ? rec.summary.rawNetTotal : 0;
+  if(!rawNetTotal){
+    (rec.raw||[]).forEach(r=>{
+      const netQty = (r.qty||0)-(r.lessQty||0);
+      const w = r.manualMode ? (r.manualWeight||0) : netQty*(r.bagWeight||0);
+      rawNetTotal += w-(r.less||0);
+    });
+  }
+
+  const newRows = (rec.by||[]).map(r=>{
+    const w = r.manualMode ? (r.manualWeight||0) : (r.qty||0)*(r.bagWeight||0);
+    const netWt = w-(r.less||0);
+    const ratio = rawNetTotal ? (netWt/rawNetTotal*100) : 0;
+    return {id: rowId++, name: r.product||'', price:0, volumePct: Math.round(ratio*100)/100};
+  });
+  if(newRows.length){ state.byProductRows = newRows; }
+
+  if(rec.inv && rec.inv.length && rec.inv[0].rate){
+    state.milling = rec.inv[0].rate;
+    const millingInput = $('milling');
+    if(millingInput) millingInput.value = state.milling;
+  }
+
+  renderByProductRows();
+  recalc();
+
+  const btn = document.getElementById('loadFromRecordBtn');
+  const orig = btn.textContent;
+  btn.textContent = '✓ Loaded';
+  setTimeout(()=>{ btn.textContent = orig; }, 1200);
+};
+
+$('savedByProductSelect').onchange = ()=>{
+  const sel = $('savedByProductSelect');
+  const idx = parseInt(sel.value);
+  if(isNaN(idx) || !savedByProducts[idx]) return;
+  state.byProductRows.push({id: rowId++, name:savedByProducts[idx], price:0, volumePct:0});
+  sel.value = ''; // back to the placeholder so the same name can be picked again
+  renderByProductRows(); recalc();
+};
+
+$('addByProductRow').onclick = ()=>{
+  state.byProductRows.push({id: rowId++, name:'', price:0, volumePct:0});
+  renderByProductRows(); recalc();
+};
+renderByProductRows();
+renderSavedSelect();
+$('milling').oninput = e=>{ state.milling = parseFloat(e.target.value)||0; recalc(); };
+$('freight').oninput = e=>{ state.freight = parseFloat(e.target.value)||0; recalc(); };
+
+$('finishedPrice').oninput = e=>{
+  const v = parseFloat(e.target.value);
+  state.finishedOverride = isNaN(v) ? null : v;
+  recalc();
+};
+// Go back to following the Cost Calculator's Final Cost
+$('resyncLink').onclick = ()=>{
+  state.finishedOverride = null;
+  recalc();
+};
+$('packaging').oninput = e=>{ state.packaging = parseFloat(e.target.value)||0; recalc(); };
+$('usdRate').oninput = e=>{ rateTouched = true; state.usdRate = parseFloat(e.target.value)||0; recalc(); };
+$('useSbpRate').onclick = ()=>{ rateTouched = false; state.usdRate = SBP_RATE.value; $('usdRate').value = SBP_RATE.value; recalc(); };
+
+function longDate(iso){
+  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+}
+function rateAgeDays(){
+  const d = new Date(SBP_RATE.date + 'T00:00:00');
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - d) / 86400000);
+}
+// Which rate is in use, where it came from, and whether it has gone stale.
+// SBP publishes on working days only, so a weekend plus a holiday (about 4 days) is normal.
+function updateRateNote(){
+  const manual = Math.abs(state.usdRate - SBP_RATE.value) > 1e-9;
+  const age = rateAgeDays();
+  const note = $('rateNote');
+  let text, warn = false;
+  if(manual){
+    text = 'You entered this rate. The latest SBP rate is ' + SBP_RATE.value + ' (' + longDate(SBP_RATE.date) + ').';
+  } else {
+    text = SBP_RATE.live
+      ? 'Live SBP rate for ' + longDate(SBP_RATE.date) + ', fetched when you opened the app. It updates by itself each day.'
+      : SBP_RATE.label + ' for ' + longDate(SBP_RATE.date) + ', built into the app (could not reach the live rate). Checked on ' + longDate(SBP_RATE.checked) + '.';
+    if(age > 4){
+      warn = true;
+      text += ' That is ' + age + ' days ago, so it may be out of date. Ask Claude to refresh it.';
+    }
+  }
+  note.textContent = text;
+  note.classList.toggle('warn', warn);
+  $('useSbpRate').style.display = manual ? '' : 'none';
+  $('sellRate').textContent = fmt(state.usdRate);
+  $('sellRateSrc').textContent = manual ? 'yours' : 'SBP ' + new Date(SBP_RATE.date + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+}
+
+// Fetch the latest SBP rate. Anything odd (offline, blocked, bad number) leaves the built-in rate in place.
+async function fetchLiveRate(){
+  try{
+    const ctl = new AbortController();
+    const t = setTimeout(()=>ctl.abort(), 8000);
+    const res = await fetch(RATE_API, {cache:'no-store', signal:ctl.signal});
+    clearTimeout(t);
+    if(!res.ok) return;
+    const d = await res.json();
+    const rate = Number(d && (d.rate != null ? d.rate : d.rates && d.rates.PKR));
+    const date = String((d && d.date) || '').slice(0,10);
+    if(!(rate > 100 && rate < 1000) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;   // implausible: ignore
+    const age = Math.round((Date.now() - new Date(date + 'T00:00:00').getTime())/86400000);
+    if(age > 10 || age < -1) return;
+    const wasShowing = !rateTouched && Math.abs(state.usdRate - SBP_RATE.value) < 1e-9;
+    Object.assign(SBP_RATE, {value: rate, date: date, checked: date, live: true});
+    if(wasShowing){ state.usdRate = rate; $('usdRate').value = rate; }
+    recalc();
+  }catch(e){ /* offline or blocked: keep the built-in rate */ }
+}
+let lastRateTry = 0;
+function maybeFetchRate(){ if(Date.now() - lastRateTry > 3*3600*1000){ lastRateTry = Date.now(); fetchLiveRate(); } }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') maybeFetchRate(); });
+window.addEventListener('online', ()=>{ lastRateTry = 0; maybeFetchRate(); });
+
+$('shipSeg').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  state.shipMode = btn.dataset.mode;
+  document.querySelectorAll('#shipSeg button').forEach(b=>b.classList.toggle('active', b===btn));
+  renderShipFields();
+  recalc();
+});
+
+function renderShipFields(){
+  const c = $('shipFields');
+  if(state.shipMode === 'fob'){
+    c.innerHTML = `
+      <label class="small" for="fobExpenses">FOB expenses</label>
+      <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="fobExpenses" value="${state.fobExpenses}" step="0.01"></div>
+    `;
+    $('fobExpenses').oninput = e=>{ state.fobExpenses = parseFloat(e.target.value)||0; recalc(); };
+  } else {
+    c.innerHTML = `
+      <div class="row">
+        <div class="field">
+          <label class="small" for="cnfExpenses">CNF expenses</label>
+          <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="cnfExpenses" value="${state.cnfExpenses}" step="0.01"></div>
+        </div>
+        <div class="field">
+          <label class="small" for="oceanFreight">Ocean freight</label>
+          <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="oceanFreight" value="${state.oceanFreight}" step="0.01"></div>
+        </div>
+      </div>
+    `;
+    $('cnfExpenses').oninput = e=>{ state.cnfExpenses = parseFloat(e.target.value)||0; recalc(); };
+    $('oceanFreight').oninput = e=>{ state.oceanFreight = parseFloat(e.target.value)||0; recalc(); };
+  }
+}
+
+function computeCost(){
+  if(state.direction === 'indirect'){
+    let byProductAmt, divisorSourcePct;
+    if(usesByProductRows()){
+      byProductAmt = state.byProductRows.reduce((s,r)=> s + (r.price||0)*(r.volumePct||0), 0);
+      divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0);
+    } else {
+      byProductAmt = state.byProductPrice * state.volumePct;
+      divisorSourcePct = state.volumePct;
+    }
+    const divisor = 100 - divisorSourcePct;
+    const finalCost = state.finishedTarget;            // the known finished rice price
+    const step1 = finalCost * divisor;
+    const step2 = step1 + byProductAmt;
+    const rawCost = step2 / 100;                       // raw price plus milling (and freight for maunds)
+    const maunds = state.mode === 'maunds';
+    const rawPerKg = rawCost - state.milling - (maunds ? state.freight : 0);
+    const rawPrice = maunds ? rawPerKg * 40 : rawPerKg;
+    return {rawCost, step1, byProductAmt, step2, divisor, finalCost, divisorSourcePct, rawPerKg, rawPrice, indirect:true};
+  }
+  const rawCost = state.mode === 'maunds'
+    ? (state.rawPrice / 40) + state.freight + state.milling
+    : state.rawPrice + state.milling;
+  const step1 = rawCost * 100;
+
+  let byProductAmt, divisorSourcePct;
+  if(usesByProductRows()){
+    byProductAmt = state.byProductRows.reduce((s,r)=> s + (r.price||0)*(r.volumePct||0), 0);
+    divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0);
+  } else {
+    byProductAmt = state.byProductPrice * state.volumePct;
+    divisorSourcePct = state.volumePct;
+  }
+
+  const step2 = step1 - byProductAmt;
+  const divisor = 100 - divisorSourcePct;
+  const finalCost = divisor !== 0 ? step2/divisor : 0;
+  return {rawCost, step1, byProductAmt, step2, divisor, finalCost, divisorSourcePct};
+}
+
+function computeSelling(finishedPrice){
+  const expenses = state.shipMode === 'fob'
+    ? state.fobExpenses
+    : (state.cnfExpenses + state.oceanFreight);
+  const totalPkr = finishedPrice + state.packaging + expenses;
+  const usdPerKg = state.usdRate !== 0 ? totalPkr/state.usdRate : 0;
+  const sellingPrice = usdPerKg * 1000;
+  return {expenses, totalPkr, usdPerKg, sellingPrice};
+}
+
+function line(label, opSymbol, value){
+  return `<div class="ledger-line"><span><span class="op">${opSymbol}</span>${label}</span><span class="val">${value}</span></div>`;
+}
+
+function indirectLedgerHtml(cost){
+  const sub = (label, v)=> `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>${label}</span><span class="val">${fmt(v)}</span></div>`;
+  const maunds = state.mode === 'maunds';
+  let h = '';
+  h += line('Finished rice price', ' ', fmt(cost.finalCost));
+  h += line(`Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '×', fmt(cost.divisor));
+  h += sub('Subtotal', cost.step1);
+  if(usesByProductRows()){
+    state.byProductRows.forEach(row=>{
+      const label = row.name && row.name.trim() ? row.name.trim() : 'By-product';
+      h += line(`${label} (${fmt(row.price)} × ${fmt(row.volumePct)}%)`, '+', fmt((row.price||0)*(row.volumePct||0)));
+    });
+  } else {
+    h += line(`By-product (${fmt(state.byProductPrice)} × ${fmt(state.volumePct)}%)`, '+', fmt(cost.byProductAmt));
+  }
+  h += sub('Subtotal', cost.step2);
+  h += line('Back to one kg', '÷', '100');
+  h += sub(maunds ? 'Raw cost with freight and milling' : 'Raw cost with milling', cost.rawCost);
+  h += line('Milling', '−', fmt(state.milling));
+  if(maunds){
+    h += line('Freight', '−', fmt(state.freight));
+    h += sub('Raw price per kg', cost.rawPerKg);
+    h += line('Per maund (40 kg)', '×', '40');
+  }
+  return h;
+}
+
+function recalc(){
+  const cost = computeCost();
+  $('recoveryPct').textContent = fmt(cost.divisor) + '%';
+
+  let html = '';
+  if(state.direction === 'indirect'){
+    html = indirectLedgerHtml(cost);
+  } else {
+  if(state.mode === 'maunds'){
+    html += line('Raw price ÷ 40', ' ', fmt(state.rawPrice/40));
+    html += line('Freight', '+', fmt(state.freight));
+  } else {
+    html += line('Raw price', ' ', fmt(state.rawPrice));
+  }
+  html += line('Milling', '+', fmt(state.milling));
+  html += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Raw cost</span><span class="val">${fmt(cost.rawCost)}</span></div>`;
+  html += line('Scale to 100 kg', '×', '100');
+  html += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Subtotal</span><span class="val">${fmt(cost.step1)}</span></div>`;
+  if(usesByProductRows()){
+    state.byProductRows.forEach(row=>{
+      const label = row.name && row.name.trim() ? row.name.trim() : 'By-product';
+      html += line(`${label} (${fmt(row.price)} × ${fmt(row.volumePct)}%)`, '−', fmt((row.price||0)*(row.volumePct||0)));
+    });
+  } else {
+    html += line(`By-product (${fmt(state.byProductPrice)} × ${fmt(state.volumePct)}%)`, '−', fmt(cost.byProductAmt));
+  }
+  html += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Subtotal</span><span class="val">${fmt(cost.step2)}</span></div>`;
+  html += line(`Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '÷', fmt(cost.divisor));
+  }
+  $('costLedgerLines').innerHTML = html;
+  if(state.direction === 'indirect'){
+    $('costTotalLabel').textContent = 'Raw price';
+    $('finalCostAmount').textContent = fmtBig(cost.rawPrice);
+    $('costUnit').textContent = state.mode === 'maunds' ? 'PKR per maund' : 'PKR per kg';
+  } else {
+    $('costTotalLabel').textContent = 'Final cost';
+    $('finalCostAmount').textContent = fmtBig(cost.finalCost);
+    $('costUnit').textContent = 'PKR per kg';
+  }
+
+  const linked = state.finishedOverride === null;
+  const finishedFieldVal = linked ? cost.finalCost : state.finishedOverride;
+  if(document.activeElement !== $('finishedPrice')){
+    $('finishedPrice').value = fmt(finishedFieldVal);
+  }
+  $('resyncLink').style.display = linked ? 'none' : 'inline';
+  const sourceName = state.direction === 'indirect' ? "the finished rice price entered in Indirect mode" : "the Cost Calculator's Final Cost";
+  $('finishedHint').textContent = linked
+    ? "Linked to " + sourceName + ". Type a different value to override."
+    : "Overridden. " + (state.direction === 'indirect' ? "Indirect mode's finished price" : "Cost Calculator's Final Cost") + " is " + fmt(cost.finalCost) + " PKR/kg.";
+
+  const selling = computeSelling(finishedFieldVal);
+  let sHtml = '';
+  sHtml += line('Finished price', ' ', fmt(finishedFieldVal));
+  sHtml += line('Packaging', '+', fmt(state.packaging));
+  sHtml += line(state.shipMode==='fob' ? 'FOB expenses' : 'CNF expenses + ocean freight', '+', fmt(selling.expenses));
+  sHtml += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Total PKR/kg</span><span class="val">${fmt(selling.totalPkr)}</span></div>`;
+  sHtml += line('USD rate', '÷', fmt(state.usdRate));
+  sHtml += `<div class="ledger-line"><span>USD per kg</span><span class="val">${selling.usdPerKg.toFixed(4)}</span></div>`;
+  sHtml += line('Per metric ton (1000 kg)', '×', '1000');
+  $('sellLedgerLines').innerHTML = sHtml;
+  $('exportPriceAmount').textContent = fmtBig(selling.sellingPrice);
+  $('sellBase').textContent = fmt(finishedFieldVal);
+  $('sellUsdKg').textContent = selling.usdPerKg.toFixed(4);
+  updateRateNote();
+}
+
+updateModeHint();
+updateFreightVisibility();
+updateByProductVisibility();
+renderShipFields();
+recalc();
+
+// ============== TAB NAVIGATION ==============
+const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records'};
+document.getElementById('tabNav').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+  const target = btn.dataset.view;
+  ['calculatorView','sellingView','recordsView'].forEach(v=>{
+    document.getElementById(v).style.display = target===v ? '' : 'none';
+  });
+  document.body.dataset.view = VIEW_TONE[target];
+  window.scrollTo(0,0);
+  if(target==='calculatorView') renderLoadFromRecordSelect();
+});
+
+document.getElementById('syncPill').addEventListener('click', ()=>{
+  const rb = document.querySelector('.tab-btn[data-view="recordsView"]'); if(rb) rb.click();
+  setTimeout(()=>{
+    const sp = document.getElementById('setupPanel');
+    if(window.__standalone && sp && SYNC.state !== 'on'){ sp.hidden = false; const sd = document.getElementById('setupDetails'); if(sd) sd.open = true; sp.scrollIntoView({behavior:'smooth', block:'start'}); }
+    else { const st = document.getElementById('syncStatus'); if(st) st.scrollIntoView({behavior:'smooth', block:'center'}); }
+  }, 80);
+});
+
+// ============== SLIM RESULT BAR (phones) ==============
+// Once the big result scrolls off the top, a thin bar keeps it on screen while you type.
+const heroByView = {};
+Object.keys(VIEW_TONE).forEach(id=>{ heroByView[id] = document.querySelector('#'+id+' .hero'); });
+function syncMini(){
+  const id = Object.keys(VIEW_TONE).find(v=>VIEW_TONE[v]===document.body.dataset.view) || 'calculatorView';
+  const hero = heroByView[id];
+  const narrow = window.matchMedia('(max-width:759px)').matches;
+  const rect = hero.getBoundingClientRect();
+  const show = narrow && rect.height > 0 && rect.bottom < 40;
+  if(show){
+    const cur = hero.querySelector('.cur');
+    document.getElementById('miniLabel').textContent = hero.querySelector('.hero-label').textContent;
+    document.getElementById('miniAmount').textContent = (cur ? cur.textContent + ' ' : '') + hero.querySelector('.amount').textContent;
+    document.getElementById('miniUnit').textContent = hero.querySelector('.unit').textContent;
+  }
+  document.getElementById('mini').classList.toggle('show', show);
+}
+let miniQueued = false;
+function queueMini(){
+  if(miniQueued) return;
+  miniQueued = true;
+  requestAnimationFrame(()=>{ miniQueued = false; syncMini(); });
+}
+window.addEventListener('scroll', queueMini, {passive:true});
+window.addEventListener('resize', queueMini);
+['input','change','click'].forEach(t=>document.addEventListener(t, queueMini, true));
+
+// ============== PROCESSING RECORDS (log only) ==============
+const REC_KEY = 'agarGlobal.processingRecords';
+let editingRecordId = null;
+const REC_PRODUCT_NAMES_KEY = 'agarGlobal.recordProductNames';
+function loadRecordProductNames(){
+  try{ const raw = localStorage.getItem(REC_PRODUCT_NAMES_KEY); return raw ? JSON.parse(raw) : []; }catch(e){ return []; }
+}
+function persistRecordProductNamesLocal(list){
+  try{ localStorage.setItem(REC_PRODUCT_NAMES_KEY, JSON.stringify(list)); }catch(e){}
+}
+function persistRecordProductNames(list){ persistRecordProductNamesLocal(list); queueNamesUp(); }
+let recordProductNames = loadRecordProductNames();
+function renderRecordProductNamesDatalist(){
+  const dl = document.getElementById('recordProductNames');
+  if(dl) dl.innerHTML = recordProductNames.map(n=>`<option value="${esc(n)}">`).join('');
+}
+function rememberProductName(name){
+  const val = (name||'').trim();
+  if(!val) return;
+  if(!recordProductNames.some(n=>n.toLowerCase()===val.toLowerCase())){
+    recordProductNames.push(val);
+    persistRecordProductNames(recordProductNames);
+    renderRecordProductNamesDatalist();
+  }
+}
+let recRowId = 1;
+let recState = {
+  raw: [{id: recRowId++, lot:'', product:'', qty:0, lessQty:0, bagWeight:50, manualMode:false, manualWeight:0, less:0}],
+  fin: [{id: recRowId++, lot:'', product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}],
+  by:  [{id: recRowId++, lot:'', product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}],
+  inv: [{id: recRowId++, desc:'Processing Charges', qty:0, weight:0, rate:0}],
+};
+
+function recFmt(n){ return fmtBig(n); }
+
+const BAG_WEIGHTS = [5,10,20,25,35,50,100];
+function cell(cls, label, inner){ return `<div class="cell ${cls}"><span class="cl">${label}</span>${inner}</div>`; }
+function bagSelect(row){
+  const opts = BAG_WEIGHTS.map(w=>`<option value="${w}" ${row.bagWeight==w?'selected':''}>${w} kg</option>`).join('');
+  return `<select aria-label="Bag weight" data-id="${row.id}" data-f="bagWeight" ${row.manualMode?'disabled':''}>${opts}</select>`;
+}
+function weightCell(row, action, table){
+  const val = row.manualMode
+    ? `<input type="number" inputmode="decimal" class="manual-weight-input" placeholder="Weight" aria-label="Weight" value="${row.manualWeight}" step="0.01" data-id="${row.id}" data-f="manualWeight">`
+    : `<span class="computed v" data-weight="${row.id}">0.00</span>`;
+  const tip = row.manualMode ? 'Weight entered by hand. Tap to calculate it from the bags instead.' : 'Weight calculated from the bags. Tap to enter it by hand.';
+  const tableAttr = table ? ` data-table="${table}"` : '';
+  return `<div class="wt-row">${val}<button type="button" class="weight-toggle ${row.manualMode?'manual':''}" data-id="${row.id}"${tableAttr} data-action="${action}" title="${tip}" aria-label="${tip}">${row.manualMode?'✎':'Σ'}</button></div>`;
+}
+function removeBtn(id, table){
+  return `<button type="button" class="icon-btn rm-btn" data-id="${id}" data-table="${table}" title="Remove line" aria-label="Remove line"><span class="x">×</span><span class="rm">Remove line</span></button>`;
+}
+function textIn(row, f, ph, extra){ return `<input type="text" placeholder="${ph}" aria-label="${ph}" value="${esc(row[f])}" data-id="${row.id}" data-f="${f}" ${extra||''}>`; }
+function numIn(row, f, ph, step, mode){ return `<input type="number" inputmode="${mode||'decimal'}" placeholder="0" aria-label="${ph}" value="${row[f]}" step="${step||'0.01'}" data-id="${row.id}" data-f="${f}">`; }
+
+function buildRawRow(row){
+  const div = document.createElement('div');
+  div.className = 'rec-row rec-cols-raw';
+  div.innerHTML =
+    cell('c2','Lot #', textIn(row,'lot','Lot #')) +
+    cell('c4','Product', textIn(row,'product','Product','list="recordProductNames"')) +
+    cell('c2','Qty (bags)', numIn(row,'qty','Qty','1','numeric')) +
+    cell('c2','Less (bags)', numIn(row,'lessQty','Less','1','numeric')) +
+    cell('c2 calc','Net qty', `<span class="computed v" data-netqty="${row.id}">0.00</span>`) +
+    cell('c3','Bag weight', bagSelect(row)) +
+    cell('c6 k-wt','Weight', weightCell(row,'toggleManual')) +
+    cell('c3','Tare', numIn(row,'less','Tare')) +
+    cell('c6 calc net k-net','Net weight', `<span class="computed v" data-netwt="${row.id}">0.00</span>`) +
+    removeBtn(row.id,'raw');
+  return div;
+}
+function buildFinByRow(row, table){
+  const div = document.createElement('div');
+  div.className = 'rec-row rec-cols-fin foldable' + (row.open ? '' : ' compact');
+  div.innerHTML =
+    `<button type="button" class="rec-sum" data-sum-toggle="${row.id}" aria-expanded="${row.open ? 'true' : 'false'}">
+       <span class="s-main"><span class="s-name" data-sname="${row.id}"></span><span class="s-qty" data-sqty="${row.id}"></span></span>
+       <span class="s-wt" data-swt="${row.id}"></span><span class="s-ratio" data-sratio="${row.id}"></span><span class="s-chev"></span>
+     </button>` +
+    cell('c2','Lot #', textIn(row,'lot','Lot #')) +
+    cell('c4','Product', textIn(row,'product','Product','list="recordProductNames"')) +
+    cell('c3','Qty (bags)', numIn(row,'qty','Qty','1','numeric')) +
+    cell('c3','Bag weight', bagSelect(row)) +
+    cell('c6 k-wt','Weight', weightCell(row,'toggleManualFinBy',table)) +
+    cell('c2','Tare', numIn(row,'less','Tare')) +
+    cell('c2 calc','Net weight', `<span class="computed v" data-netwt="${row.id}">0.00</span>`) +
+    cell('c2 calc','Ratio', `<span class="computed v" data-ratio="${row.id}">0.00%</span>`) +
+    removeBtn(row.id,table);
+  return div;
+}
+function buildInvRow(row){
+  const div = document.createElement('div');
+  div.className = 'rec-row rec-cols-inv';
+  div.innerHTML =
+    cell('c6','Description', textIn(row,'desc','Description')) +
+    cell('c2','Qty', numIn(row,'qty','Qty')) +
+    cell('c2','Weight', numIn(row,'weight','Weight')) +
+    cell('c2','Rate', numIn(row,'rate','Rate')) +
+    cell('c6 calc net','Amount', `<span class="computed v" data-amount="${row.id}">0.00</span>`) +
+    removeBtn(row.id,'inv');
+  return div;
+}
+
+function syncAutoLots(newLot){
+  ['fin','by'].forEach(t=>{
+    let changed = false;
+    recState[t].forEach(row=>{
+      if(row.lotAuto !== false){
+        row.lot = newLot;
+        changed = true;
+      }
+    });
+    if(changed) renderRecTable(t);
+  });
+}
+
+function renderRecTable(table){
+  const containerId = {raw:'recRawRows', fin:'recFinRows', by:'recByRows', inv:'recInvRows'}[table];
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  recState[table].forEach(row=>{
+    let el;
+    if(table==='raw') el = buildRawRow(row);
+    else if(table==='inv') el = buildInvRow(row);
+    else el = buildFinByRow(row, table);
+    c.appendChild(el);
+  });
+  c.querySelectorAll('input[data-f], select[data-f]').forEach(inp=>{
+    const evt = inp.tagName === 'SELECT' ? 'onchange' : 'oninput';
+    inp[evt] = e=>{
+      const id = parseInt(e.target.dataset.id);
+      const f = e.target.dataset.f;
+      const row = recState[table].find(r=>r.id===id);
+      const numeric = ['qty','lessQty','weight','less','rate','bagWeight','manualWeight'].includes(f);
+      row[f] = numeric ? (parseFloat(e.target.value)||0) : e.target.value;
+
+      if(table==='raw' && f==='lot' && row===recState.raw[0]){
+        syncAutoLots(row.lot);
+      }
+      if((table==='fin' || table==='by') && f==='lot'){
+        row.lotAuto = false; // user typed their own value, stop following raw lot
+      }
+      recalcRecords();
+    };
+    if(inp.dataset.f === 'product'){
+      inp.onblur = e=> rememberProductName(e.target.value);
+    }
+  });
+  c.querySelectorAll('button.icon-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.id);
+      const t = btn.dataset.table;
+      recState[t] = recState[t].filter(r=>r.id!==id);
+      renderRecTable(t);
+      recalcRecords();
+    };
+  });
+  c.querySelectorAll('.rec-sum').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.sumToggle);
+      const row = recState[table].find(r=>r.id===id);
+      if(!row) return;
+      row.open = !row.open;
+      btn.parentElement.classList.toggle('compact', !row.open);
+      btn.setAttribute('aria-expanded', row.open ? 'true' : 'false');
+    };
+  });
+  c.querySelectorAll('button[data-action="toggleManual"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.id);
+      const row = recState.raw.find(r=>r.id===id);
+      row.manualMode = !row.manualMode;
+      if(row.manualMode && !row.manualWeight){
+        // seed manual field with the current auto-calculated value as a starting point
+        const netQty = (row.qty||0) - (row.lessQty||0);
+        row.manualWeight = netQty * (row.bagWeight||0);
+      }
+      renderRecTable('raw');
+      recalcRecords();
+    };
+  });
+  c.querySelectorAll('button[data-action="toggleManualFinBy"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = parseInt(btn.dataset.id);
+      const t = btn.dataset.table;
+      const row = recState[t].find(r=>r.id===id);
+      row.manualMode = !row.manualMode;
+      if(row.manualMode && !row.manualWeight){
+        row.manualWeight = (row.qty||0) * (row.bagWeight||0);
+      }
+      renderRecTable(t);
+      recalcRecords();
+    };
+  });
+}
+
+function recalcRecords(){
+  // raw net weights + net qty (weight auto-derived from Net Qty × Bag Weight)
+  let rawNetTotal = 0, rawQtyTotal = 0, rawWeightTotal = 0, rawNetQtyTotal = 0;
+  recState.raw.forEach(row=>{
+    const netQty = (row.qty||0) - (row.lessQty||0);
+    const weight = row.manualMode ? (row.manualWeight||0) : netQty * (row.bagWeight||0);
+    const netWt = weight - (row.less||0);
+    rawNetTotal += netWt;
+    rawQtyTotal += row.qty||0;
+    rawWeightTotal += weight;
+    rawNetQtyTotal += netQty;
+    const wtSpan = document.querySelector(`[data-netwt="${row.id}"]`);
+    const qtySpan = document.querySelector(`[data-netqty="${row.id}"]`);
+    const weightSpan = document.querySelector(`[data-weight="${row.id}"]`);
+    if(wtSpan) wtSpan.textContent = recFmt(netWt);
+    if(qtySpan) qtySpan.textContent = recFmt(netQty);
+    if(weightSpan) weightSpan.textContent = recFmt(weight);
+  });
+
+  function sumFinBy(table){
+    let netTotal=0, qtyTotal=0, weightTotal=0;
+    recState[table].forEach(row=>{
+      const weight = row.manualMode ? (row.manualWeight||0) : (row.qty||0) * (row.bagWeight||0);
+      const netWt = weight - (row.less||0);
+      const ratio = rawNetTotal !== 0 ? (netWt/rawNetTotal*100) : 0;
+      netTotal += netWt; qtyTotal += row.qty||0; weightTotal += weight;
+      const weightSpan = document.querySelector(`[data-weight="${row.id}"]`);
+      const netSpan = document.querySelector(`[data-netwt="${row.id}"]`);
+      const ratioSpan = document.querySelector(`[data-ratio="${row.id}"]`);
+      if(weightSpan) weightSpan.textContent = recFmt(weight);
+      if(netSpan) netSpan.textContent = recFmt(netWt);
+      if(ratioSpan) ratioSpan.textContent = recFmt(ratio)+'%';
+      const nm = (row.product||'').trim();
+      const sn = document.querySelector(`[data-sname="${row.id}"]`);
+      if(sn){
+        sn.textContent = nm || 'New line';
+        document.querySelector(`[data-sqty="${row.id}"]`).textContent =
+          (row.qty ? row.qty + (row.qty===1 ? ' bag' : ' bags') : 'No bags yet') + (row.manualMode ? ' · by hand' : (row.qty ? ' × ' + (row.bagWeight||0) + ' kg' : ''));
+        document.querySelector(`[data-swt="${row.id}"]`).textContent = recFmt(netWt) + ' kg';
+        document.querySelector(`[data-sratio="${row.id}"]`).textContent = recFmt(ratio) + '%';
+      }
+    });
+    return {netTotal, qtyTotal, weightTotal};
+  }
+  const finTotals = sumFinBy('fin');
+  const byTotals = sumFinBy('by');
+
+  const tot = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = recFmt(v) + ' kg · ' + recFmt(rawNetTotal !== 0 ? v/rawNetTotal*100 : 0) + '%'; };
+  tot('recFinTotal', finTotals.netTotal); tot('recByTotal', byTotals.netTotal);
+  const grandNet = finTotals.netTotal + byTotals.netTotal;
+  const grandQty = finTotals.qtyTotal + byTotals.qtyTotal;
+  const grandRatio = rawNetTotal !== 0 ? (grandNet/rawNetTotal*100) : 0;
+  const weightDiff = rawNetTotal - grandNet;
+
+  const totalsEl = document.getElementById('recTotalsLines');
+  totalsEl.innerHTML = `
+    <div class="rec-totals-row"><span>Raw material — qty / net qty</span><span class="val">${recFmt(rawQtyTotal)} / ${recFmt(rawNetQtyTotal)}</span></div>
+    <div class="rec-totals-row"><span>Raw material — net wt.</span><span class="val">${recFmt(rawNetTotal)}</span></div>
+    <div class="rec-totals-row"><span>Finished products — net wt.</span><span class="val">${recFmt(finTotals.netTotal)}</span></div>
+    <div class="rec-totals-row"><span>By-products — net wt.</span><span class="val">${recFmt(byTotals.netTotal)}</span></div>
+    <div class="rec-totals-row highlight"><span>Grand total — net wt. / ratio</span><span class="val">${recFmt(grandNet)} (${recFmt(grandRatio)}%)</span></div>
+    <div class="rec-totals-row"><span>Weight difference</span><span class="val">${recFmt(weightDiff)}</span></div>
+  `;
+
+  // invoice
+  let invTotal = 0;
+  recState.inv.forEach(row=>{
+    const amount = (row.rate||0) * (row.weight||0);
+    invTotal += amount;
+    const span = document.querySelector(`[data-amount="${row.id}"]`);
+    if(span) span.textContent = recFmt(amount);
+  });
+  document.getElementById('recInvTotal').textContent = fmtBig(invTotal);
+  document.getElementById('recHeroRatio').textContent = recFmt(grandRatio);
+  document.getElementById('recHeroDiff').textContent = fmtBig(weightDiff);
+  document.getElementById('recHeroInv').textContent = fmtBig(invTotal);
+}
+
+document.getElementById('addRecRaw').onclick = ()=>{ recState.raw.push({id:recRowId++, lot:'', product:'', qty:0, lessQty:0, bagWeight:50, manualMode:false, manualWeight:0, less:0}); renderRecTable('raw'); recalcRecords(); };
+function currentRawLot(){
+  return (recState.raw[0] && recState.raw[0].lot) ? recState.raw[0].lot : '';
+}
+document.getElementById('addRecFin').onclick = ()=>{ recState.fin.push({id:recRowId++, lot:currentRawLot(), product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}); renderRecTable('fin'); recalcRecords(); };
+document.getElementById('addRecBy').onclick  = ()=>{ recState.by.push({id:recRowId++, lot:currentRawLot(), product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}); renderRecTable('by'); recalcRecords(); };
+document.getElementById('addRecInv').onclick = ()=>{ recState.inv.push({id:recRowId++, desc:'', qty:0, weight:0, rate:0}); renderRecTable('inv'); recalcRecords(); };
+
+function loadSavedRecords(){
+  try{ const raw = localStorage.getItem(REC_KEY); return raw ? JSON.parse(raw) : []; }catch(e){ return []; }
+}
+function persistSavedRecordsLocal(list){
+  try{ localStorage.setItem(REC_KEY, JSON.stringify(list)); }catch(e){}
+}
+function persistSavedRecords(list){ persistSavedRecordsLocal(list); queueRecordsUp(); }
+
+function itemBase(n){ return String(n || '').replace(/\s*\(.*$/, '').trim(); }
+function uniqNames(rows){
+  const seen = {}, out = [];
+  (rows || []).forEach(r=>{ const n = itemBase(r && r.product); const k = n.toLowerCase(); if(n && !seen[k]){ seen[k] = 1; out.push(n); } });
+  return out;
+}
+function recLots(rec){
+  const seen = {}, out = [];
+  const add = rows => (rows || []).forEach(r=>{ const l = String((r && r.lot) || '').trim(); if(l && !seen[l.toLowerCase()]){ seen[l.toLowerCase()] = 1; out.push(l); } });
+  add(rec.fin); add(rec.by);
+  if(!out.length) add(rec.raw);
+  return out;
+}
+function lotsLabel(rec){
+  const l = recLots(rec);
+  if(!l.length) return '';
+  return 'Lot ' + (l.length > 3 ? l.slice(0,3).join(', ') + ' +' + (l.length - 3) : l.join(', '));
+}
+function rebuildLotFilter(list){
+  const sel = document.getElementById('recFilterLot'); if(!sel) return;
+  const cur = sel.value, seen = {};
+  list.forEach(r=> recLots(r).forEach(l=>{ seen[l.toLowerCase()] = seen[l.toLowerCase()] || l; }));
+  const keys = Object.keys(seen).sort((a,b)=> a.localeCompare(b, undefined, {numeric:true}));
+  sel.innerHTML = '<option value="">All lots</option>' + keys.map(k=> '<option value="' + esc(k) + '">Lot ' + esc(seen[k]) + '</option>').join('');
+  if(cur && keys.indexOf(cur) >= 0) sel.value = cur;
+}
+function recordMatches(rec, role, key){
+  const rows = role === 'raw' ? rec.raw : role === 'fin' ? rec.fin : rec.by;
+  return uniqNames(rows).some(n=> n.toLowerCase() === key);
+}
+function rebuildItemFilter(list){
+  const sel = document.getElementById('recFilterItem'); if(!sel) return;
+  const cur = sel.value;
+  const groups = [['raw', 'Raw material'], ['fin', 'Finished products'], ['by', 'By-products']];
+  let html = '<option value="">All items</option>';
+  groups.forEach(g=>{
+    const names = {};
+    list.forEach(r=> uniqNames(g[0] === 'raw' ? r.raw : g[0] === 'fin' ? r.fin : r.by).forEach(n=>{ names[n.toLowerCase()] = names[n.toLowerCase()] || n; }));
+    const keys = Object.keys(names).sort();
+    if(keys.length) html += '<optgroup label="' + g[1] + '">' + keys.map(k=> '<option value="' + g[0] + ':' + esc(k) + '">' + esc(names[k]) + '</option>').join('') + '</optgroup>';
+  });
+  sel.innerHTML = html;
+  if(cur && Array.prototype.some.call(sel.options, o=> o.value === cur)) sel.value = cur;
+}
+function renderSavedRecordsList(){
+  updateBackupStatus();
+  const all = loadSavedRecords();
+  const el = document.getElementById('savedRecordsList');
+  const bar = document.getElementById('recFilters');
+  if(bar) bar.style.display = all.length ? '' : 'none';
+  if(all.length===0){ el.innerHTML = '<div class="empty">No records yet. Fill in the form and tap Save record.</div>'; return; }
+  rebuildItemFilter(all); rebuildLotFilter(all);
+  const lotF = ((document.getElementById('recFilterLot') || {}).value || '');
+  const q = ((document.getElementById('recSearch') || {}).value || '').trim().toLowerCase();
+  const f = ((document.getElementById('recFilterItem') || {}).value || '');
+  const fi = f.indexOf(':');
+  const list = all.filter(rec=>{
+    if(fi > 0 && !recordMatches(rec, f.slice(0, fi), f.slice(fi + 1))) return false;
+    if(lotF && recLots(rec).concat((rec.raw || []).map(r=> String(r.lot || '').trim())).map(x=>x.toLowerCase()).indexOf(lotF) < 0) return false;
+    if(q){
+      const hay = [rec.party, rec.processNo, rec.date, rec.note].concat((rec.raw || []).concat(rec.fin || [], rec.by || []).map(r=>r.lot), (rec.raw || []).map(r=>r.product), (rec.fin || []).map(r=>r.product), (rec.by || []).map(r=>r.product)).join(' ').toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  const cnt = document.getElementById('recFilterCount'), clr = document.getElementById('recFilterClear');
+  const filtering = !!(q || f || lotF);
+  if(cnt) cnt.textContent = filtering ? ('Showing ' + list.length + ' of ' + all.length + ' records') : (all.length + ' records');
+  if(clr) clr.hidden = !filtering;
+  el.innerHTML = '';
+  if(list.length === 0){ el.innerHTML = '<div class="empty">No records match. Change or clear the filter.</div>'; return; }
+  list.slice().reverse().forEach(rec=>{
+    const card = document.createElement('div');
+    card.className = 'saved-record-card';
+    const rawNames = uniqNames(rec.raw).join(', '), finNames = uniqNames(rec.fin).join(', ');
+    card.innerHTML = `
+      <div class="top-row"><span>${esc(rec.party) || '(no party)'} · #${esc(rec.processNo) || '—'}</span><span>${esc(rec.date)}</span></div>
+      ${lotsLabel(rec) ? '<div class="lots">' + esc(lotsLabel(rec)) + '</div>' : ''}
+      <div class="items">${esc(rawNames) || '(no item)'}${finNames ? ' <small>→ ' + esc(finNames) + '</small>' : ''}</div>
+      <div class="meta">Raw net ${fmtBig(rec.summary.rawNetTotal)} kg · accounted for ${recFmt(rec.summary.grandRatio)}% · invoice ${fmtBig(rec.summary.invTotal)}</div>
+      <div class="card-actions">
+        <button type="button" class="view-btn" data-viewid="${rec.id}">View report</button>
+        <button type="button" class="edit-btn" data-editid="${rec.id}">Edit</button>
+        <button type="button" class="print-btn" data-printid="${rec.id}">Print</button>
+        <button type="button" class="pdf-btn" data-pdfid="${rec.id}">Save as PDF</button>
+        <button type="button" class="del-btn" data-savedid="${rec.id}">Delete</button>
+      </div>
+    `;
+    card.querySelector('.view-btn').onclick = (ev)=>{ ev.stopPropagation(); openReport(rec); };
+    card.querySelector('.edit-btn').onclick = (ev)=>{ ev.stopPropagation(); loadRecordIntoForm(rec); };
+    card.querySelector('.print-btn').onclick = (ev)=>{ ev.stopPropagation(); openReport(rec); setTimeout(printReport, 250); };
+    card.querySelector('.pdf-btn').onclick = (ev)=>{ ev.stopPropagation(); saveRecordPdf(rec); };
+    card.querySelector('.del-btn').onclick = (ev)=>{
+      ev.stopPropagation();
+      const updated = loadSavedRecords().filter(r=>r.id!==rec.id);
+      persistSavedRecords(updated);
+      renderSavedRecordsList();
+      renderLoadFromRecordSelect();
+      if(editingRecordId === rec.id) clearRecordForm();
+    };
+    card.onclick = ()=> openReport(rec);
+    el.appendChild(card);
+  });
+}
+
+function todayLocal(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function enterEditMode(rec){
+  editingRecordId = rec.id;
+  document.getElementById('recFormTitle').textContent = 'Editing processing record';
+  document.getElementById('editingBanner').style.display = 'flex';
+  document.getElementById('editingBannerText').textContent =
+    'Editing ' + (rec.party || 'record') + ' · #' + (rec.processNo || '—') + (rec.date ? ' · ' + rec.date : '');
+  document.getElementById('saveRecordBtn').textContent = 'Update record';
+  document.getElementById('deleteRecordBtn').style.display = 'flex';
+}
+function exitEditMode(){
+  editingRecordId = null;
+  document.getElementById('recFormTitle').textContent = 'New processing record';
+  document.getElementById('editingBanner').style.display = 'none';
+  document.getElementById('saveRecordBtn').textContent = 'Save record';
+  document.getElementById('deleteRecordBtn').style.display = 'none';
+}
+function clearRecordForm(){
+  document.getElementById('recDate').value = todayLocal();
+  document.getElementById('recParty').value = '';
+  document.getElementById('recProcessNo').value = '';
+  document.getElementById('recNote').value = '';
+  recRowId = 1;
+  recState.raw = [{id:recRowId++, lot:'', product:'', qty:0, lessQty:0, bagWeight:50, manualMode:false, manualWeight:0, less:0}];
+  recState.fin = [{id:recRowId++, lot:'', product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}];
+  recState.by  = [{id:recRowId++, lot:'', product:'', qty:0, bagWeight:25, manualMode:false, manualWeight:0, less:0, lotAuto:true, open:true}];
+  recState.inv = [{id:recRowId++, desc:'Processing Charges', qty:0, weight:0, rate:0}];
+  renderRecTable('raw'); renderRecTable('fin'); renderRecTable('by'); renderRecTable('inv');
+  recalcRecords();
+  exitEditMode();
+}
+function scrollToRecordForm(){ const t = document.getElementById('recFormTitle'); if(t) t.scrollIntoView({behavior:'smooth', block:'start'}); }
+document.getElementById('cancelEditBtn').onclick = ()=>{ clearRecordForm(); scrollToRecordForm(); };
+
+function loadRecordIntoForm(rec){
+  document.getElementById('recDate').value = rec.date || '';
+  document.getElementById('recParty').value = rec.party || '';
+  document.getElementById('recProcessNo').value = rec.processNo || '';
+  document.getElementById('recNote').value = rec.note || '';
+  recRowId = 1;
+  recState.raw = (rec.raw||[]).map(r=>({bagWeight:50, lessQty:0, less:0, qty:0, lot:'', product:'', manualMode:false, manualWeight:0, ...r, id:recRowId++}));
+  recState.fin = (rec.fin||[]).map(r=>({bagWeight:25, manualMode:false, manualWeight:0, qty:0, lot:'', product:'', less:0, lotAuto:false, ...r, id:recRowId++}));
+  recState.by  = (rec.by||[]).map(r=>({bagWeight:25, manualMode:false, manualWeight:0, qty:0, lot:'', product:'', less:0, lotAuto:false, ...r, id:recRowId++}));
+  recState.inv = (rec.inv||[]).map(r=>({...r, id:recRowId++}));
+  renderRecTable('raw'); renderRecTable('fin'); renderRecTable('by'); renderRecTable('inv');
+  recalcRecords();
+  enterEditMode(rec);
+  scrollToRecordForm();
+}
+
+function rowWeight(row){
+  return row.manualMode ? (row.manualWeight||0) : (row.qty||0) * (row.bagWeight||0);
+}
+function rawRowWeight(row){
+  const netQty = (row.qty||0) - (row.lessQty||0);
+  return row.manualMode ? (row.manualWeight||0) : netQty * (row.bagWeight||0);
+}
+
+document.getElementById('saveRecordBtn').onclick = ()=>{
+  // compute summary figures to store alongside (using the same bag-weight-aware logic as recalcRecords)
+  let rawNetTotal=0;
+  recState.raw.forEach(r=> rawNetTotal += rawRowWeight(r) - (r.less||0));
+  let finNet=0, byNet=0;
+  recState.fin.forEach(r=> finNet += rowWeight(r) - (r.less||0));
+  recState.by.forEach(r=> byNet += rowWeight(r) - (r.less||0));
+  const grandNet = finNet+byNet;
+  const grandRatio = rawNetTotal!==0 ? (grandNet/rawNetTotal*100) : 0;
+  let invTotal=0;
+  recState.inv.forEach(r=> invTotal += (r.rate||0)*(r.weight||0));
+
+  const record = {
+    id: editingRecordId || ('rec_' + Date.now()),
+    updatedAt: Date.now(),
+    date: document.getElementById('recDate').value,
+    party: document.getElementById('recParty').value,
+    processNo: document.getElementById('recProcessNo').value,
+    note: document.getElementById('recNote').value,
+    raw: recState.raw.map(({id,...rest})=>rest),
+    fin: recState.fin.map(({id,open,...rest})=>rest),
+    by: recState.by.map(({id,open,...rest})=>rest),
+    inv: recState.inv.map(({id,...rest})=>rest),
+    summary: {rawNetTotal, grandRatio, invTotal}
+  };
+  const list = loadSavedRecords();
+  if(editingRecordId){
+    const idx = list.findIndex(r=>r.id===editingRecordId);
+    if(idx>=0) list[idx] = record; else list.push(record);
+  } else {
+    list.push(record);
+  }
+  persistSavedRecords(list);
+  renderSavedRecordsList();
+  renderLoadFromRecordSelect();
+
+  if(!editingRecordId) enterEditMode(record); // now editing the just-saved record
+  editingRecordId = record.id;
+
+  const btn = document.getElementById('saveRecordBtn');
+  const original = btn.textContent;
+  btn.textContent = '✓ Saved';
+  setTimeout(()=>{ btn.textContent = editingRecordId ? 'Update record' : original; }, 1200);
+};
+
+document.getElementById('deleteRecordBtn').onclick = ()=>{
+  if(!editingRecordId) return;
+  const list = loadSavedRecords().filter(r=>r.id!==editingRecordId);
+  persistSavedRecords(list);
+  renderSavedRecordsList();
+  renderLoadFromRecordSelect();
+  clearRecordForm();
+};
+
+
+// ============== PDF OF A RECORD (no outside library, so it also works offline) ==============
+const PDF_W = {reg:[278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584], bold:[278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584]};
+function pdfEnc(str){
+  let o = '';
+  for(const ch of String(str == null ? '' : str)){
+    const c = ch.codePointAt(0);
+    if(c >= 32 && c < 256 && c !== 127) o += String.fromCharCode(c);
+    else if(c === 0x2014) o += '\x97';
+    else if(c === 0x2013 || c === 0x2212) o += '-';
+    else if(c === 0x2019 || c === 0x2018) o += "'";
+    else if(c === 9 || c === 10) o += ' ';
+    else o += '?';
+  }
+  return o;
+}
+function pdfWidth(str, size, bold){
+  const t = pdfEnc(str); let w = 0;
+  const tab = bold ? PDF_W.bold : PDF_W.reg;
+  for(let i = 0; i < t.length; i++){
+    const c = t.charCodeAt(i);
+    w += (c >= 32 && c <= 126) ? tab[c-32] : (c === 0xD7 ? 584 : c === 0xB7 ? 278 : c === 0x97 ? 1000 : 556);
+  }
+  return w * size / 1000;
+}
+function pdfEsc(t){ return t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+function makePdf(){
+  const W = 595, H = 842, pages = []; let cur = null;
+  const f = n => (+n).toFixed(2);
+  const api = {
+    W, H, pages,
+    page(){ cur = []; pages.push(cur); return cur; },
+    use(i){ cur = pages[i]; },
+    rect(x,y,w,h,rgb){ cur.push(rgb.map(f).join(' ') + ' rg ' + f(x) + ' ' + f(H-y-h) + ' ' + f(w) + ' ' + f(h) + ' re f'); },
+    line(x1,y1,x2,y2,rgb,lw){ cur.push(rgb.map(f).join(' ') + ' RG ' + f(lw||0.6) + ' w ' + f(x1) + ' ' + f(H-y1) + ' m ' + f(x2) + ' ' + f(H-y2) + ' l S'); },
+    text(s,x,y,size,o){
+      o = o || {};
+      const t = pdfEnc(s), w = pdfWidth(s,size,o.bold);
+      const xx = o.align === 'right' ? x - w : (o.align === 'center' ? x - w/2 : x);
+      cur.push('BT /' + (o.bold ? 'F2' : 'F1') + ' ' + f(size) + ' Tf ' + (o.color || [0,0,0]).map(f).join(' ') + ' rg ' + f(xx) + ' ' + f(H-y) + ' Td (' + pdfEsc(t) + ') Tj ET');
+    },
+    fit(s,maxW,size,bold){
+      let t = String(s == null ? '' : s);
+      if(pdfWidth(t,size,bold) <= maxW) return t;
+      while(t.length > 1 && pdfWidth(t + '...',size,bold) > maxW) t = t.slice(0,-1);
+      return t + '...';
+    },
+    wrap(s,maxW,size,bold){
+      const out = []; let line = '';
+      String(s).split(/\s+/).forEach(w=>{
+        const test = line ? line + ' ' + w : w;
+        if(pdfWidth(test,size,bold) <= maxW || !line) line = test; else { out.push(line); line = w; }
+      });
+      if(line) out.push(line);
+      return out;
+    },
+    bytes(){
+      const objs = [], kids = [];
+      objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+      objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+      objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+      pages.forEach((p,i)=>{
+        const po = 5 + i*2, co = 6 + i*2, stream = p.join('\n');
+        kids.push(po + ' 0 R');
+        objs[po] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + co + ' 0 R >>';
+        objs[co] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+      });
+      objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
+      let out = '%PDF-1.4\n'; const offs = [];
+      for(let i = 1; i < objs.length; i++){ offs[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+      const xref = out.length;
+      out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+      for(let i = 1; i < objs.length; i++) out += String(offs[i]).padStart(10,'0') + ' 00000 n \n';
+      out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+      const u = new Uint8Array(out.length);
+      for(let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255;
+      return u;
+    }
+  };
+  return api;
+}
+
+function recordNumbers(rec){
+  const rawNet = (rec.raw||[]).reduce((s,r)=> s + rawRowWeight(r) - (r.less||0), 0);
+  const net = r => rowWeight(r) - (r.less||0);
+  const finNet = (rec.fin||[]).reduce((s,r)=> s + net(r), 0);
+  const byNet = (rec.by||[]).reduce((s,r)=> s + net(r), 0);
+  const invLines = (rec.inv||[]).filter(r=> r && (Number(r.rate)||Number(r.weight)||Number(r.qty)));
+  const invTotal = (rec.inv||[]).reduce((s,r)=> s + (Number(r.rate)||0)*(Number(r.weight)||0), 0);
+  const out = finNet + byNet;
+  return {rawNet, finNet, byNet, out, diff: out - rawNet, ratio: rawNet ? out/rawNet*100 : 0, invLines, invTotal};
+}
+
+function buildRecordPdf(rec){
+  const P = makePdf(), M = 34, CW = P.W - 2*M;
+  const INK = [0.07,0.13,0.10], GREY = [0.30,0.36,0.32], LIGHT = [0.80,0.85,0.81], FIELD = [0.945,0.957,0.941];
+  const GREEN = [0.055,0.231,0.161], MINT = [0.878,0.941,0.902], YEL = [1,0.82,0.25], WHITE = [1,1,1];
+  const n = recordNumbers(rec);
+  const kg = v => fmtBig(v);
+  const pct = v => (n.rawNet ? (v/n.rawNet*100).toFixed(2) : '0.00') + '%';
+  const qtyTxt = v => (Math.round(v) === v ? String(v) : String(v));
+  let y = 0, pageNo = 0;
+
+  function newPage(first){
+    P.page(); pageNo++;
+    y = first ? 0 : 40;
+  }
+  function ensure(h){ if(y + h > P.H - 48) newPage(false); }
+
+  newPage(true);
+  // header slab
+  P.rect(0,0,P.W,104,GREEN);
+  P.text(P.fit(String(rec.party || 'Processing record').toUpperCase(), 330, 21, true), M, 44, 21, {bold:true, color:WHITE});
+  P.text('Processing record  ·  ' + (rec.processNo || '—'), M, 62, 10, {color:[0.82,0.89,0.85]});
+  P.text('Accounted for', P.W-M, 30, 9, {align:'right', color:[0.82,0.89,0.85]});
+  P.text(n.ratio.toFixed(2) + '%', P.W-M, 58, 27, {align:'right', bold:true, color:YEL});
+  P.text('of raw weight', P.W-M, 71, 8.5, {align:'right', color:[0.82,0.89,0.85]});
+  const diffTxt = (n.diff > 0 ? '+' : (n.diff < 0 ? '-' : '')) + kg(Math.abs(n.diff)) + ' kg';
+  const chips = [['Weight difference', diffTxt], ['Finished', pct(n.finNet)], ['By-products', pct(n.byNet)], ['Invoice', kg(n.invTotal)]];
+  let cx = M;
+  chips.forEach(c=>{
+    const w = pdfWidth(c[0] + '  ' + c[1], 8.5, false) + 18;
+    P.rect(cx, 80, w, 16, [0.19,0.35,0.28]);
+    P.text(c[0], cx+9, 91, 8.5, {color:[0.88,0.93,0.90]});
+    P.text(c[1], cx+9+pdfWidth(c[0] + '  ', 8.5, false), 91, 8.5, {bold:true, color:WHITE});
+    cx += w + 6;
+  });
+  y = 122;
+
+  function heading(t, note){
+    y += 12;
+    ensure(44);
+    P.text(t, M, y+10, 11, {bold:true, color:INK});
+    if(note) P.text(note, P.W-M, y+10, 8, {align:'right', color:GREY});
+    y += 20;
+  }
+
+  // document details
+  heading('Document');
+  let dateTxt = rec.date || '';
+  try{ if(rec.date) dateTxt = new Date(rec.date + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }catch(e){}
+  const rawFirst = (rec.raw && rec.raw[0]) || {};
+  const cards = [['Date', dateTxt || '—'], ['Party', rec.party || '—'], ['Record number', rec.processNo || '—'], ['Item', rawFirst.product || '—']];
+  const cw = (CW - 3*8) / 4;
+  cards.forEach((c,i)=>{
+    const x = M + i*(cw+8);
+    P.rect(x, y, cw, 34, FIELD);
+    P.text(c[0], x+9, y+13, 7.5, {color:GREY});
+    P.text(P.fit(c[1], cw-18, 10.5, true), x+9, y+27, 10.5, {bold:true, color:INK});
+  });
+  y += 34;
+
+  function table(cols, rows, o){
+    o = o || {};
+    ensure(22 + 18);
+    let x = M;
+    cols.forEach(c=>{ c.x = x; x += c.w; });
+    const cellX = c => c.align === 'left' ? c.x + 4 : c.x + c.w - 4;
+    cols.forEach(c=> P.text(c.h.toUpperCase(), cellX(c), y+12, 7, {align:c.align === 'left' ? 'left' : 'right', bold:true, color:GREY}));
+    P.line(M, y+17, M+CW, y+17, INK, 1);
+    y += 17;
+    if(!rows.length && o.empty){
+      P.text(o.empty, M+4, y+14, 9.5, {color:GREY});
+      P.line(M, y+20, M+CW, y+20, LIGHT, 0.5);
+      y += 20;
+    }
+    rows.forEach(r=>{
+      ensure(20);
+      if(r.sub) P.rect(M, y, CW, 20, MINT);
+      cols.forEach((c,i)=>{
+        const v = r.v[i]; if(v === '' || v == null) return;
+        const bold = r.sub || (c.bold === true);
+        const t = P.fit(v, c.w - 8, 9.5, bold);
+        P.text(t, cellX(c), y+14, 9.5, {align:c.align === 'left' ? 'left' : 'right', bold, color: (c.grey && !r.sub) ? GREY : INK});
+      });
+      if(!r.sub) P.line(M, y+20, M+CW, y+20, LIGHT, 0.5);
+      y += 20;
+    });
+  }
+
+  // raw material
+  heading('Raw material', (rawFirst.manualMode ? 'Weight entered by hand' : ''));
+  table([
+    {h:'Lot #', w:40, align:'left'}, {h:'Product', w:110, align:'left'}, {h:'Qty (bags)', w:50}, {h:'Less', w:40},
+    {h:'Net qty', w:50}, {h:'Bag wt.', w:50}, {h:'Weight', w:62}, {h:'Tare', w:40}, {h:'Net wt.', w:85, bold:true}
+  ], (rec.raw||[]).map(r=>{
+    const netQty = (r.qty||0) - (r.lessQty||0);
+    const w = rawRowWeight(r);
+    return {v:[r.lot||'', r.product||'', qtyTxt(r.qty||0), qtyTxt(r.lessQty||0), qtyTxt(netQty), r.manualMode ? 'Manual' : (r.bagWeight||0) + ' kg', kg(w), kg(r.less||0), kg(w-(r.less||0))]};
+  }), {empty:'No raw material entered'});
+
+  function finBy(title, list, totalLabel, totalVal){
+    heading(title);
+    const rows = (list||[]).map(r=>{
+      const w = rowWeight(r), net = w - (r.less||0);
+      return {v:[r.lot||'', r.product||'', qtyTxt(r.qty||0), r.manualMode ? 'Manual' : (r.bagWeight||0) + ' kg', kg(w), kg(r.less||0), kg(net), n.rawNet ? (net/n.rawNet*100).toFixed(2) + '%' : '0.00%']};
+    });
+    if(rows.length > 1) rows.push({sub:true, v:['', totalLabel, '', '', '', '', kg(totalVal), pct(totalVal)]});
+    table([
+      {h:'Lot #', w:40, align:'left'}, {h:'Product', w:159, align:'left'}, {h:'Qty (bags)', w:48}, {h:'Bag wt.', w:55},
+      {h:'Weight', w:62}, {h:'Tare', w:38}, {h:'Net wt.', w:70, bold:true}, {h:'Ratio', w:55, bold:true}
+    ], rows, {empty:'None entered'});
+  }
+  finBy('Finished products', rec.fin, 'Finished total', n.finNet);
+  finBy('By-products', rec.by, 'By-products total', n.byNet);
+
+  // invoice
+  heading('Invoice');
+  const invRows = n.invLines.map(r=> ({v:[r.desc||'', qtyTxt(Number(r.qty)||0), kg(Number(r.weight)||0), kg(Number(r.rate)||0), kg((Number(r.rate)||0)*(Number(r.weight)||0))]}));
+  invRows.push({sub:true, v:['Invoice total', '', '', '', kg(n.invTotal)]});
+  table([
+    {h:'Description', w:250, align:'left'}, {h:'Qty', w:55}, {h:'Weight', w:80}, {h:'Rate', w:70}, {h:'Amount', w:72, bold:true}
+  ], invRows, {});
+  if(!n.invLines.length){
+    P.text('No invoice lines were entered for this record.', M+4, y+13, 8.5, {color:GREY});
+    y += 16;
+  }
+
+  // totals
+  heading('Totals');
+  const diffLabel = n.diff > 0 ? 'Output over raw weight' : (n.diff < 0 ? 'Output short of raw weight' : 'Weight difference');
+  const tot = [
+    ['Raw material (net)', kg(n.rawNet) + ' kg'], ['Finished products', kg(n.finNet) + ' kg'],
+    ['By-products', kg(n.byNet) + ' kg'], ['Total output', kg(n.out) + ' kg'],
+    [diffLabel, (n.diff > 0 ? '+' : (n.diff < 0 ? '-' : '')) + kg(Math.abs(n.diff)) + ' kg'], ['Accounted for', n.ratio.toFixed(2) + '%'],
+    ['Invoice total', kg(n.invTotal)], ['', '']
+  ];
+  ensure(4*22 + 8);
+  const colW = (CW - 30) / 2;
+  tot.forEach((t,i)=>{
+    if(!t[0]) return;
+    const col = i % 2, row = Math.floor(i/2);
+    const x = M + col*(colW+30), yy = y + row*22;
+    const strong = (i === 4 || i === 5 || i === 6);
+    P.text(t[0], x, yy+14, 9.5, {bold:strong, color:INK});
+    P.text(t[1], x+colW, yy+14, 9.5, {align:'right', bold:true, color:INK});
+    P.line(x, yy+20, x+colW, yy+20, LIGHT, 0.5);
+  });
+  y += 4*22 + 6;
+
+  // note
+  const noteLines = rec.note ? P.wrap('Note: ' + rec.note, CW - 24, 9, false) : [];
+  if(noteLines.length){
+    const h = noteLines.length * 12 + 14;
+    ensure(h + 6);
+    P.rect(M, y, CW, h, FIELD);
+    noteLines.forEach((l,i)=> P.text(l, M+12, y+16+i*12, 9, {color:INK}));
+    y += h + 6;
+  }
+
+  // footer on every page
+  const printed = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+  for(let i = 0; i < P.pages.length; i++){
+    P.use(i);
+    P.line(M, P.H-36, M+CW, P.H-36, [0.5,0.56,0.52], 0.5);
+    P.text('Agar Global calculator  ·  Records  ·  printed ' + printed, M, P.H-24, 8, {color:GREY});
+    P.text('Page ' + (i+1) + ' of ' + P.pages.length, P.W-M, P.H-24, 8, {align:'right', color:GREY});
+  }
+  return P.bytes();
+}
+
+function toast(text){
+  let t = document.getElementById('toast');
+  if(!t){ t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=> t.classList.remove('show'), 4500);
+}
+
+// The record as it is on screen right now (saved or not)
+function formToRecord(){
+  const copy = list => list.map(({id,open,...rest})=>rest);
+  return {
+    date: document.getElementById('recDate').value,
+    party: document.getElementById('recParty').value,
+    processNo: document.getElementById('recProcessNo').value,
+    note: document.getElementById('recNote').value,
+    raw: copy(recState.raw), fin: copy(recState.fin), by: copy(recState.by), inv: copy(recState.inv)
+  };
+}
+
+async function saveRecordPdf(rec){
+  let bytes;
+  try{ bytes = buildRecordPdf(rec); }catch(e){ toast('Could not make the PDF.'); return; }
+  const base = String(rec.processNo || rec.party || 'record').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'record';
+  const name = 'processing-record-' + base + '.pdf';
+  let framed = false;
+  try{
+    if(window.claude && typeof window.claude.use === 'function'){
+      framed = true;
+      const dl = await window.claude.use('downloads');
+      if(dl){ await dl.save({filename: name, data: bytes}); toast('PDF saved: ' + name); return; }
+    }
+  }catch(e){
+    if(e && e.code === 'declined'){ toast('No file was saved. Tap Save as PDF again when you are ready.'); return; }
+  }
+  try{
+    const url = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 8000);
+    toast(framed ? 'This view may not be able to save files. If nothing was saved, open the calculator from its own link and try again.' : 'PDF created. Look for ' + name + ' in your Downloads.');
+  }catch(e){ toast('Could not save the PDF here.'); }
+}
+document.getElementById('pdfRecordBtn').onclick = ()=> saveRecordPdf(formToRecord());
+
+// ============== VIEW A SAVED REPORT (read-only) ==============
+let viewingRecord = null;
+function reportHtml(rec){
+  const n = recordNumbers(rec);
+  const kg = v => fmtBig(v);
+  const ratio = v => (n.rawNet ? (v/n.rawNet*100).toFixed(2) : '0.00') + '%';
+  const qty = v => String(v || 0);
+  let dateTxt = rec.date || '';
+  try{ if(rec.date) dateTxt = new Date(rec.date + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }catch(e){}
+  const rawFirst = (rec.raw && rec.raw[0]) || {};
+  const line = (name, sub, kgTxt, ratioTxt, extra)=>
+    '<div class="rv-line' + (extra || '') + '"><div class="rv-main"><b>' + (esc(name) || '—') + '</b><small>' + esc(sub) + '</small></div>' +
+    '<div class="rv-kg">' + kgTxt + '</div>' + (ratioTxt ? '<div class="rv-ratio">' + ratioTxt + '</div>' : '<div></div>') + '</div>';
+  const bagTxt = r => r.manualMode ? qty(r.qty) + ' bags · weight by hand' : qty(r.qty) + (r.qty === 1 ? ' bag' : ' bags') + ' × ' + (r.bagWeight || 0) + ' kg';
+  const lotTxt = r => r.lot ? 'Lot ' + r.lot + ' · ' : '';
+  const tareTxt = r => (r.less ? ' · tare ' + kg(r.less) : '');
+
+  const rawLines = (rec.raw||[]).map(r=>{
+    const netQty = (r.qty||0) - (r.lessQty||0);
+    const w = rawRowWeight(r) - (r.less||0);
+    const sub = lotTxt(r) + (r.manualMode ? qty(r.qty) + ' bags · weight by hand' : qty(netQty) + ' bags × ' + (r.bagWeight||0) + ' kg') + (r.lessQty ? ' (less ' + r.lessQty + ' bags)' : '') + tareTxt(r);
+    return line(r.product, sub, kg(w) + ' kg', '');
+  }).join('') || '<div class="rv-empty">None entered</div>';
+  const fbLines = (list, label, total)=>{
+    const rows = (list||[]).map(r=>{
+      const net = rowWeight(r) - (r.less||0);
+      const lot = String(r.lot || rawFirst.lot || '').trim();
+      const html = line(r.product, bagTxt(r) + tareTxt(r), kg(net) + ' kg', ratio(net));
+      return lot ? html.replace('</b><small>', '</b><span class="rv-lot">Lot ' + esc(lot) + '</span><small>') : html;
+    });
+    if(rows.length > 1) rows.push(line(label, '', kg(total) + ' kg', ratio(total), ' rv-sum'));
+    return rows.join('') || '<div class="rv-empty">None entered</div>';
+  };
+  const invLines = n.invLines.map(r=>{
+    const amt = (Number(r.rate)||0) * (Number(r.weight)||0);
+    return line(r.desc, qty(Number(r.qty)||0) + ' qty · ' + kg(Number(r.weight)||0) + ' × ' + kg(Number(r.rate)||0), kg(amt), '');
+  }).join('') || '<div class="rv-empty">No invoice lines were entered for this record.</div>';
+  const sign = n.diff > 0 ? '+' : (n.diff < 0 ? '-' : '');
+  const diffLabel = n.diff > 0 ? 'Output over raw weight' : (n.diff < 0 ? 'Output short of raw weight' : 'Weight difference');
+
+  return '' +
+  '<section class="hero"><div class="hero-label">Accounted for</div>' +
+  '<div class="hero-figure"><span class="amount">' + n.ratio.toFixed(2) + '</span><span class="unit">% of raw weight</span></div>' +
+  '<div class="chips"><span class="chip">Difference <b>' + sign + kg(Math.abs(n.diff)) + ' kg</b></span>' +
+  '<span class="chip">Finished <b>' + ratio(n.finNet) + '</b></span><span class="chip">By-products <b>' + ratio(n.byNet) + '</b></span>' +
+  '<span class="chip">Invoice <b>' + kg(n.invTotal) + '</b></span></div></section>' +
+  '<div class="rv-sec"><h3>Document</h3><div class="rv-info">' +
+  '<div><small>Date</small><b>' + esc(dateTxt || '—') + '</b></div><div><small>Party</small><b>' + (esc(rec.party) || '—') + '</b></div>' +
+  '<div><small>Processing no.</small><b>' + (esc(rec.processNo) || '—') + '</b></div>' + (recLots(rec).length ? '<div><small>Lot no.</small><b>' + esc(recLots(rec).join(', ')) + '</b></div>' : '') + '<div><small>Item</small><b>' + (esc(rawFirst.product) || '—') + '</b></div></div></div>' +
+  '<div class="rv-sec"><h3>Raw material</h3>' + rawLines + '</div>' +
+  '<div class="rv-sec"><h3>Finished products <small>' + kg(n.finNet) + ' kg · ' + ratio(n.finNet) + '</small></h3>' + fbLines(rec.fin, 'Finished total', n.finNet) + '</div>' +
+  '<div class="rv-sec"><h3>By-products <small>' + kg(n.byNet) + ' kg · ' + ratio(n.byNet) + '</small></h3>' + fbLines(rec.by, 'By-products total', n.byNet) + '</div>' +
+  '<div class="rv-sec"><h3>Invoice <small>Total ' + kg(n.invTotal) + '</small></h3>' + invLines + '</div>' +
+  '<div class="rv-sec"><h3>Totals</h3>' +
+  '<div class="rv-tot"><span>Raw material (net)</span><b>' + kg(n.rawNet) + ' kg</b></div>' +
+  '<div class="rv-tot"><span>Finished products</span><b>' + kg(n.finNet) + ' kg</b></div>' +
+  '<div class="rv-tot"><span>By-products</span><b>' + kg(n.byNet) + ' kg</b></div>' +
+  '<div class="rv-tot"><span>Total output</span><b>' + kg(n.out) + ' kg</b></div>' +
+  '<div class="rv-tot strong"><span>' + diffLabel + '</span><b>' + sign + kg(Math.abs(n.diff)) + ' kg</b></div>' +
+  '<div class="rv-tot strong"><span>Accounted for</span><b>' + n.ratio.toFixed(2) + '%</b></div>' +
+  '<div class="rv-tot strong"><span>Invoice total</span><b>' + kg(n.invTotal) + '</b></div></div>' +
+  (rec.note ? '<div class="rv-note"><b>Note:</b> ' + esc(rec.note) + '</div>' : '');
+}
+function openReport(rec, opts){
+  opts = opts || {};
+  viewingRecord = rec;
+  renderReportBanner(opts);
+  document.getElementById('rvTitle').textContent = (rec.party || 'Milling report') + ' · ' + (rec.processNo || '—');
+  document.getElementById('rvBody').innerHTML = reportHtml(rec);
+  const rv = document.getElementById('reportView');
+  rv.hidden = false; rv.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  try{ if(location.hash !== '#report') history.pushState({rv:1}, '', '#report'); }catch(e){}
+  document.getElementById('rvBack').focus();
+}
+function renderReportBanner(opts){
+  const el = document.getElementById('rvBanner');
+  if(!opts.banner){ el.innerHTML = ''; return; }
+  const list = (opts.warnings || []).length ? '<ul>' + opts.warnings.map(w=>'<li>' + esc(w) + '</li>').join('') + '</ul>' : '';
+  el.innerHTML = '<div class="rv-banner' + (opts.tone === 'warn' ? ' warn' : '') + '"><b>' + esc(opts.title || '') + '</b>' + esc(opts.banner) + list +
+    (opts.photoUrl ? '<img class="rv-photo" id="rvPhoto" alt="Your photo of the sheet" src="' + opts.photoUrl + '">' : '') + '</div>';
+  const ph = document.getElementById('rvPhoto');
+  if(ph) ph.onclick = ()=> ph.classList.toggle('big');
+}
+function closeReport(fromPop){
+  const rv = document.getElementById('reportView');
+  if(rv.hidden) return;
+  rv.hidden = true;
+  document.body.style.overflow = '';
+  if(!fromPop){ try{ if(location.hash === '#report') history.back(); }catch(e){} }
+}
+document.getElementById('rvBack').onclick = ()=> closeReport();
+function printReport(){
+  if(!viewingRecord) return;
+  const t = document.getElementById('rvPrintTitle');
+  if(t) t.textContent = 'Agar Global · Milling report · ' + (viewingRecord.party || '') + ' · #' + (viewingRecord.processNo || '');
+  const prevTitle = document.title;
+  document.title = 'Milling-report-' + String(viewingRecord.processNo || 'record');
+  try{ window.print(); }
+  catch(e){ toast('Printing is not available in this view. Use Save as PDF, then print the PDF.'); }
+  setTimeout(()=>{ document.title = prevTitle; }, 1500);
+}
+document.getElementById('rvPrint').onclick = printReport;
+document.getElementById('rvPdf').onclick = ()=>{ if(viewingRecord) saveRecordPdf(viewingRecord); };
+document.getElementById('rvEdit').onclick = ()=>{ const r = viewingRecord; closeReport(); if(r) loadRecordIntoForm(r); };
+window.addEventListener('popstate', ()=> closeReport(true));
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeReport(); });
+
+// ============== BACKUP AND RESTORE ==============
+const BACKUP_META_KEY = 'agarGlobal.lastBackup';
+function loadBackupMeta(){ try{ return JSON.parse(localStorage.getItem(BACKUP_META_KEY) || 'null'); }catch(e){ return null; } }
+function saveBackupMeta(meta){ try{ localStorage.setItem(BACKUP_META_KEY, JSON.stringify(meta)); }catch(e){} }
+
+function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+
+function backupCounts(){
+  const recs = loadSavedRecords().length;
+  const names = new Set(recordProductNames.concat(savedByProducts).map(n=>String(n).toLowerCase())).size;
+  return {recs, names};
+}
+
+function buildBackupPayload(){
+  return {
+    app: 'agar-global',
+    format: 1,
+    exportedAt: new Date().toISOString(),
+    data: {
+      records: loadSavedRecords(),
+      recordProductNames: recordProductNames.slice(),
+      savedByProducts: savedByProducts.slice()
+    }
+  };
+}
+function backupJson(){ return JSON.stringify(buildBackupPayload(), null, 1); }
+function backupFileName(){
+  const d = new Date();
+  return 'agar-global-backup-' + d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + '.json';
+}
+
+function showBackupMsg(kind, text){
+  const m = document.getElementById('backupMsg');
+  m.className = 'msg ' + kind;
+  m.textContent = text;
+  m.style.display = '';
+}
+
+function updateBackupStatus(){
+  const counts = backupCounts();
+  const meta = loadBackupMeta();
+  let text, warn = false, nudge = '';
+  if(!meta){
+    if(counts.recs === 0 && counts.names === 0){
+      text = 'Nothing to back up yet.';
+    } else {
+      warn = true;
+      text = "You haven't made a backup yet. " + plural(counts.recs,'record','records') + ' and ' +
+             plural(counts.names,'saved name','saved names') + ' exist only on this phone.';
+      nudge = plural(counts.recs,'record is','records are') + ' only on this phone.';
+    }
+  } else {
+    const when = new Date(meta.at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+    text = 'Last backup: ' + when + '.';
+    const fresh = counts.recs - (meta.records || 0);
+    if(fresh > 0){
+      warn = true;
+      text += ' ' + plural(fresh,'new record','new records') + ' since then.';
+      nudge = plural(fresh,'record','records') + ' not backed up yet.';
+    }
+  }
+  const st = document.getElementById('backupStatus');
+  st.textContent = text;
+  st.classList.toggle('warn', warn);
+  const showNudge = warn && counts.recs > 0 && !(typeof SYNC !== 'undefined' && SYNC.state === 'on');
+  document.getElementById('backupNudge').style.display = showNudge ? '' : 'none';
+  document.getElementById('backupNudgeText').textContent = nudge;
+}
+
+function openBackupText(text){
+  document.getElementById('backupTextBox').open = true;
+  const ta = document.getElementById('backupText');
+  ta.value = text;
+  ta.focus();
+  ta.select();
+}
+
+function markBackupDone(){
+  const c = backupCounts();
+  saveBackupMeta({at: Date.now(), records: c.recs, names: c.names});
+  updateBackupStatus();
+}
+
+// Save a backup file. A page shown inside Claude has to ask the viewer to save it;
+// a downloaded or installed copy can save directly.
+async function saveBackupFile(){
+  const text = backupJson();
+  const name = backupFileName();
+  const c = backupCounts();
+  const summary = plural(c.recs,'record','records') + ' and ' + plural(c.names,'saved name','saved names');
+
+  let framed = false;
+  try{
+    if(window.claude && typeof window.claude.use === 'function'){
+      framed = true;
+      const dl = await window.claude.use('downloads');
+      if(dl){
+        await dl.save({filename: name, data: text});
+        markBackupDone();
+        showBackupMsg('ok', 'Backup file saved: ' + summary + '.');
+        return;
+      }
+    }
+  }catch(e){
+    if(e && e.code === 'declined'){
+      showBackupMsg('err', 'No file was saved. Tap Save backup file again when you are ready.');
+      return;
+    }
+    // any other problem: try the other routes below
+  }
+
+  try{
+    const blob = new Blob([text], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  }catch(e){}
+
+  if(framed){
+    // we cannot tell whether a page inside another app was allowed to save, so also offer the text route
+    openBackupText(text);
+    showBackupMsg('err', 'This view may not be able to save files. If nothing was saved, copy the text below and keep it in Notes or an email to yourself.');
+  } else {
+    markBackupDone();
+    showBackupMsg('ok', 'Backup file created (' + summary + '). Look for ' + name + ' in your Downloads.');
+  }
+}
+
+function idStamp(rec){ return parseInt(String(rec.id).replace(/\D/g,''), 10) || 0; }
+
+// Restore adds what is missing. It never deletes or replaces anything already on this phone.
+function applyRestore(text){
+  let payload;
+  try{ payload = JSON.parse(text); }
+  catch(e){ showBackupMsg('err', 'That does not look like a backup. Nothing was changed.'); return; }
+  if(!payload || payload.app !== 'agar-global' || !payload.data || typeof payload.data !== 'object'){
+    showBackupMsg('err', 'That is not an Agar Global backup. Nothing was changed.');
+    return;
+  }
+  const d = payload.data;
+  const incoming = Array.isArray(d.records) ? d.records : [];
+
+  const current = loadSavedRecords();
+  const have = new Set(current.map(r=>r.id));
+  let added = 0, already = 0, skipped = 0, covered = 0;
+  incoming.forEach(r=>{
+    if(!r || typeof r.id !== 'string' || !r.summary || typeof r.summary !== 'object'){ skipped++; return; }
+    covered++;
+    if(have.has(r.id)){ already++; return; }
+    current.push(r); have.add(r.id); added++;
+  });
+  current.sort((a,b)=> idStamp(a) - idStamp(b));
+  persistSavedRecords(current);
+
+  function mergeNames(target, list){
+    let n = 0;
+    (Array.isArray(list) ? list : []).forEach(item=>{
+      const name = (typeof item === 'string' ? item : (item && item.name) || '').trim();
+      if(name && !target.some(x=>x.toLowerCase() === name.toLowerCase())){ target.push(name); n++; }
+    });
+    return n;
+  }
+  const namesAdded = mergeNames(recordProductNames, d.recordProductNames) + mergeNames(savedByProducts, d.savedByProducts);
+  persistRecordProductNames(recordProductNames);
+  persistSavedByProducts();
+
+  // the file we just read counts as a backup of what it contains
+  const at = Date.parse(payload.exportedAt) || Date.now();
+  const meta = loadBackupMeta();
+  if(!meta || at > meta.at){
+    const c = backupCounts();
+    saveBackupMeta({at, records: covered, names: c.names});
+  }
+
+  renderSavedRecordsList();
+  renderLoadFromRecordSelect();
+  renderRecordProductNamesDatalist();
+  renderSavedSelect();
+
+  let msg = 'Restored: ' + plural(added,'record','records') + ' added';
+  if(already) msg += ', ' + already + ' already on this phone';
+  msg += ', ' + plural(namesAdded,'saved name','saved names') + ' added.';
+  if(skipped) msg += ' ' + plural(skipped,'entry','entries') + ' in the file could not be used.';
+  showBackupMsg('ok', msg);
+}
+
+document.getElementById('exportBackupBtn').onclick = saveBackupFile;
+document.getElementById('importBackupBtn').onclick = ()=> document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = async e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  let text;
+  try{ text = await f.text(); }
+  catch(err){ showBackupMsg('err', 'That file could not be read. Nothing was changed.'); e.target.value = ''; return; }
+  e.target.value = '';           // lets you pick the same file again later
+  applyRestore(text);
+};
+document.getElementById('showBackupTextBtn').onclick = ()=> openBackupText(backupJson());
+document.getElementById('copyBackupTextBtn').onclick = async ()=>{
+  const ta = document.getElementById('backupText');
+  if(!ta.value.trim()) ta.value = backupJson();
+  ta.focus(); ta.select();
+  let ok = false;
+  try{ await navigator.clipboard.writeText(ta.value); ok = true; }
+  catch(e){ try{ ok = document.execCommand('copy'); }catch(_){} }
+  if(ok){
+    let isBackup = false;
+    try{ isBackup = JSON.parse(ta.value).app === 'agar-global'; }catch(_){}
+    if(isBackup) markBackupDone();
+    showBackupMsg('ok', 'Copied. Paste it into Notes or an email to yourself.');
+  } else {
+    showBackupMsg('err', 'Could not copy automatically. The text is selected, so press and hold it and choose Copy.');
+  }
+};
+document.getElementById('restoreTextBtn').onclick = ()=>{
+  const t = document.getElementById('backupText').value;
+  if(!t.trim()){ showBackupMsg('err', 'Paste your backup text into the box first.'); return; }
+  applyRestore(t);
+};
+document.getElementById('goBackupBtn').onclick = ()=>{
+  document.getElementById('backupPanel').scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+renderRecTable('raw');
+renderRecTable('fin');
+renderRecTable('by');
+renderRecTable('inv');
+recalcRecords();
+renderSavedRecordsList();
+renderRecordProductNamesDatalist();
+renderLoadFromRecordSelect();
+document.getElementById('recDate').value = todayLocal();
+
+// roomy screens show the working by default; phones keep it tucked away
+if(window.matchMedia('(min-width:760px)').matches){
+  document.querySelectorAll('details.working').forEach(d=>{ d.open = true; });
+}
+// tapping a number field selects it, so a new value simply replaces the old one
+document.addEventListener('focusin', e=>{
+  if(e.target.matches && e.target.matches('input[type=number]')){ try{ e.target.select(); }catch(_){} }
+});
+
+// Records that ship with the app. Each is added once, so deleting one keeps it deleted.
+const SEED_DATA = {"records":[{"id":"rec_1795000004264","date":"2026-11-06","party":"S.A. Rice Mill","processNo":"331","note":"Mill job ref J#4186 (lot 838). 135 kg extra on the output side: jute bags use. S-G is 5 bags of 50 kg plus 1 bag of 35 kg.","raw":[{"lot":"838","product":"1121 Steam","qty":760,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":37980,"less":0}],"fin":[{"lot":"838","product":"HR 1","qty":722,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"838","product":"S-G","qty":6,"bagWeight":50,"manualMode":true,"manualWeight":285,"less":0,"lotAuto":true},{"lot":"838","product":"B1 MIX","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B1","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B2","qty":9,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B2 CSR","qty":1,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"CSR 1","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"NIKKO","qty":3,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"POWDER","qty":6,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":37980,"grandRatio":100.35545023696682,"invTotal":0}},{"id":"rec_1796201961280","updatedAt":1796201961280,"date":"2026-10-19","party":"S.A. Rice Mill","processNo":"326","note":"Mill job ref J#4181. Reprocessing of by-products: no finished rice. S-G is 101 bags of 25 kg plus 10 kg, B1 Mix 162 bags of 25 kg plus 15 kg, B1 142 bags of 25 kg plus 20 kg.","raw":[{"lot":"4181","product":"Mixed steam by-products (J#4175 S-G and B1 Mix, J#4165 B1, J#4131 B2)","qty":205,"lessQty":0,"bagWeight":25,"manualMode":true,"manualWeight":10275,"less":0}],"fin":[],"by":[{"lot":"4181","product":"S-G","qty":101,"bagWeight":25,"manualMode":true,"manualWeight":2535,"less":0,"lotAuto":true},{"lot":"4181","product":"B1 MIX","qty":162,"bagWeight":25,"manualMode":true,"manualWeight":4065,"less":0,"lotAuto":true},{"lot":"4181","product":"B1","qty":142,"bagWeight":25,"manualMode":true,"manualWeight":3570,"less":0,"lotAuto":true},{"lot":"4181","product":"SWEEPING","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":10275,"grandRatio":99.95133819951339,"invTotal":0}},{"id":"rec_1796201961281","updatedAt":1796201961281,"date":"2026-10-20","party":"S.A. Rice Mill","processNo":"327","note":"Mill job ref J#4182. Jazaa Foods. Lots L3221 (1080 bags, 55,770 kg), L3222 (974 bags, 48,570 kg), L3224 (252 bags, 12,630 kg), L5363 (99 bags, 4,935 kg). Shortage 160 kg. Finished 20 to 23 Oct.","raw":[{"lot":"4182","product":"C9 Sella","qty":2438,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":121905,"less":0}],"fin":[{"lot":"4182","product":"HR 1","qty":2019,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4182","product":"B2","qty":199,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"B2 CSR","qty":28,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"CSR 1","qty":36,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"CSR 2","qty":68,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"NIKKO","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"POWDER","qty":75,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"PC","qty":3,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"SWEEPING","qty":33,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"SHIVERD","qty":3,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"STONE","qty":1,"bagWeight":35,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":121905,"grandRatio":99.86875025634716,"invTotal":0}},{"id":"rec_1796201961282","updatedAt":1796201961282,"date":"2026-10-28","party":"S.A. Rice Mill","processNo":"329","note":"Mill job ref J#4184. Jaza Food. Includes J#4182 sweeping 33 bags (1,650 kg) and lots L3224 to L3233. Finished 28 to 31 Oct.","raw":[{"lot":"4184","product":"C9 Sella (many lots)","qty":6162,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":308130,"less":0}],"fin":[{"lot":"4184","product":"HR 1","qty":10650,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4184","product":"B2","qty":415,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"B2 CSR","qty":57,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"CSR 1","qty":76,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"CSR 2","qty":161,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"NIKKO","qty":31,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"POWDER","qty":133,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"PC","qty":7,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"SHIVERD","qty":7,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"STONE","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":308130,"grandRatio":100.0,"invTotal":0}},{"id":"rec_1796201961283","updatedAt":1796201961283,"date":"2026-10-31","party":"S.A. Rice Mill","processNo":"330","note":"Mill job ref J#4185. Shortage 4,260 kg (also 34 bags / 1,700 kg of J#4155 noted). Finished 31 Oct to 5 Nov.","raw":[{"lot":"4185","product":"C9 Sella (many lots)","qty":7988,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":403730,"less":0}],"fin":[{"lot":"4185","product":"HR 1","qty":6504,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"HR 2","qty":1920,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4185","product":"B2","qty":205,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"B2 CSR","qty":54,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"CSR 1","qty":120,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"CSR 2","qty":168,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"NIKKO","qty":255,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"PC","qty":9,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"SWEEPING","qty":42,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"SHIVERD","qty":13,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"STONE","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":403730,"grandRatio":98.9448393728482,"invTotal":0}},{"id":"rec_1796201961284","updatedAt":1796201961284,"date":"2026-11-10","party":"S.A. Rice Mill","processNo":"332","note":"Mill job ref J#4187. Zeeshan Rice. Shortage 270 kg. Finished 10 to 12 Nov.","raw":[{"lot":"4187","product":"1509 Steam (many lots)","qty":7755,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":391760,"less":0}],"fin":[{"lot":"4187","product":"HR 1","qty":5368,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4187","product":"S-G","qty":318,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B1 MIX","qty":348,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B1","qty":257,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B2","qty":205,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B2 CSR","qty":57,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"CSR 1","qty":135,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"CSR 2","qty":121,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"NIKKO","qty":249,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"POWDER","qty":1426,"bagWeight":25,"manualMode":true,"manualWeight":35340,"less":0,"lotAuto":true},{"lot":"4187","product":"PC","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"SWEEPING","qty":49,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"SHIVERD","qty":20,"bagWeight":15,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"STONE","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":391760,"grandRatio":99.93108025321625,"invTotal":0}},{"id":"rec_1796201961285","updatedAt":1796201961285,"date":"2026-11-13","party":"S.A. Rice Mill","processNo":"333","note":"Mill job ref J#4188. Lot J#1219, 800 bags. Shortage 180 kg. Finished 13 to 15 Nov.","raw":[{"lot":"4188","product":"1847","qty":800,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":39950,"less":0}],"fin":[{"lot":"4188","product":"HR 1","qty":368,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"HR 2","qty":53,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4188","product":"S-G","qty":41,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B1 MIX","qty":46,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B1","qty":38,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B2","qty":35,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B2 CSR","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"CSR 1","qty":15,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"CSR 2","qty":19,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"NIKKO","qty":70,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"POWDER","qty":167,"bagWeight":25,"manualMode":true,"manualWeight":4170,"less":0,"lotAuto":true},{"lot":"4188","product":"SWEEPING","qty":25,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":39950,"grandRatio":99.54943679599499,"invTotal":0}},{"id":"rec_1796201961286","updatedAt":1796201961286,"date":"2026-11-17","party":"S.A. Rice Mill","processNo":"334","note":"Mill job ref J#4190. Output is 5 kg over the raw weight. 17 Nov.","raw":[{"lot":"4190","product":"Super (lot J#7384)","qty":130,"lessQty":0,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0}],"fin":[{"lot":"4190","product":"HR 1","qty":201,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4190","product":"B1 MIX","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"B1","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"B2","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"POWDER","qty":1,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"SWEEPING","qty":13,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":6500,"grandRatio":100.07692307692308,"invTotal":0}},{"id":"rec_1796201961287","updatedAt":1796201961287,"date":"2026-11-17","party":"S.A. Rice Mill","processNo":"335","note":"Mill job ref J#4191. Also J#4182 10 bags (500 kg) C9 Sella noted. Rows add up to 471,920 kg but the sheet shows 471,980 kg: please check the sheet.","raw":[{"lot":"4191","product":"C9 Sella (many lots)","qty":9446,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":472340,"less":0}],"fin":[{"lot":"4191","product":"HR 1","qty":5939,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"HR 2","qty":4424,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4191","product":"B2","qty":357,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"B2 CSR","qty":86,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"CSR 1","qty":120,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"CSR 2","qty":155,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"NIKKO","qty":352,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"PC","qty":40,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"SWEEPING","qty":38,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":472340,"grandRatio":99.91108100097388,"invTotal":0}},{"id":"rec_1796201961288","updatedAt":1796201961288,"date":"2026-11-26","party":"S.A. Rice Mill","processNo":"336","note":"Mill job ref J#4192. Shortage 5 kg. 26 Nov.","raw":[{"lot":"4192","product":"1509 Steam (lot J#1228)","qty":800,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":39930,"less":0}],"fin":[{"lot":"4192","product":"HR 1","qty":496,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4192","product":"S-G","qty":33,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B1 MIX","qty":37,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B1","qty":30,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B2","qty":25,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B2 CSR","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"CSR 1","qty":7,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"CSR 2","qty":10,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"NIKKO","qty":30,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"POWDER","qty":223,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"SWEEPING","qty":15,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":39930,"grandRatio":99.98747808665163,"invTotal":0}}],"recordProductNames":["1121 Steam","HR 1","S-G","B1 MIX","B1","B2","B2 CSR","CSR 1","NIKKO","POWDER","HR 2","CSR 2","PC","SWEEPING","SHIVERD","STONE","C9 Sella","1509 Steam","1847"],"savedByProducts":["S-G","B1 MIX","B1","B2","B2 CSR","CSR 1","NIKKO","POWDER","CSR 2","PC","SWEEPING","SHIVERD","STONE"]};
+function migrateSeedNumbers(){
+  try{
+    const list = loadSavedRecords(); let changed = false;
+    SEED_DATA.records.forEach(sr=>{
+      const x = list.find(r=> r.id === sr.id);
+      if(x && x.processNo !== sr.processNo && /^AG-\d+$/.test(String(x.processNo || ''))){ x.processNo = sr.processNo; x.updatedAt = Date.now(); changed = true; }
+    });
+    if(changed){ persistSavedRecords(list); renderSavedRecordsList(); renderLoadFromRecordSelect(); }
+  }catch(e){}
+}
+function seedRecords(){
+  try{
+    const FLAG = 'agarGlobal.seeded';
+    let done = [];
+    try{ done = JSON.parse(localStorage.getItem(FLAG) || '[]'); }catch(e){}
+    const list = loadSavedRecords();
+    let changed = false;
+    SEED_DATA.records.forEach(r=>{
+      if(done.indexOf(r.id) >= 0) return;
+      if(!list.some(x=>x.id === r.id || (x.processNo && x.processNo === r.processNo))) { list.push(r); changed = true; }
+      done.push(r.id);
+    });
+    if(changed){
+      list.sort((a,b)=> idStamp(a) - idStamp(b));
+      persistSavedRecords(list);
+      const add = (target, arr)=> (arr||[]).forEach(n=>{ if(!target.some(x=>x.toLowerCase()===n.toLowerCase())) target.push(n); });
+      add(recordProductNames, SEED_DATA.recordProductNames); add(savedByProducts, SEED_DATA.savedByProducts);
+      persistRecordProductNames(recordProductNames); persistSavedByProducts();
+      renderSavedRecordsList(); renderLoadFromRecordSelect(); renderRecordProductNamesDatalist(); renderSavedSelect();
+      updateBackupStatus();
+    }
+    try{ localStorage.setItem(FLAG, JSON.stringify(done)); }catch(e){}
+  }catch(e){}
+}
+document.getElementById('recSearch').oninput = ()=> renderSavedRecordsList();
+document.getElementById('recFilterItem').onchange = ()=> renderSavedRecordsList();
+document.getElementById('recFilterLot').onchange = ()=> renderSavedRecordsList();
+document.getElementById('recFilterClear').onclick = ()=>{ document.getElementById('recSearch').value = ''; document.getElementById('recFilterItem').value = ''; document.getElementById('recFilterLot').value = ''; renderSavedRecordsList(); };
+migrateSeedNumbers();
+seedRecords();
+$('usdRate').value = state.usdRate;   // the box always starts on the rate the app is really using
+
+// ============== SCAN A SHEET (photo -> numbered report) ==============
+const SHEET_FINISHED = /^(HR|R)\s?\d$/i;
+let scanSample = null, scanCtl = null;
+function nextRecordNumber(){
+  let max = 0, any = false, ag = 0;
+  loadSavedRecords().forEach(r=>{
+    const t = String(r.processNo || '').trim();
+    if(/^\d+$/.test(t)){ any = true; max = Math.max(max, parseInt(t, 10)); }
+    const g = /^AG-(\d+)$/.exec(t); if(g) ag = Math.max(ag, parseInt(g[1], 10));
+  });
+  return any ? String(max + 1) : 'AG-' + String(ag + 1).padStart(4, '0');
+}
+function numOrNull(v){
+  if(v === null || v === undefined || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''));
+  return isFinite(n) ? n : null;
+}
+function sheetPrompt(){
+  return 'You are reading a photo of a handwritten rice milling processing sheet from S.A. Rice Mill in Pakistan. Today\'s date is ' + todayLocal() + '. Dates on the sheet are day-month-year.\n\n' +
+  'The sheet has a header (Date, Party Name, Job No, Item, Weight, Quantity, Packing, Less Wt. Empty Bardana, Total wt.) and a table with these printed row names: HR 1, HR 2, R 1, S-G, B1 MIX, B1, B2, B2 2, B2 CSR, CSR 1, CSR 2, NIKKO, CHOBA, PADDY, POWDER, PC, SWEEPING, SHIVERD, STONE. Beside them are handwritten Quantity, Weight and Percentage columns. Only rows with something written in them count. A quantity such as "722+50" means 722 bags of 50 kg; "5+50 1+35" means 5 bags of 50 kg plus 1 bag of 35 kg. Use the printed row names exactly as listed above (write "B 1 MIX" as "B1 MIX").\n\n' +
+  'Reply with only one JSON object of exactly this shape:\n' +
+  '{"date": "YYYY-MM-DD" or null, "party": string or null, "jobNo": the mill job number as written, string or null, "item": e.g. "1121 Steam", "lot": lot number if written, string or null, ' +
+  '"rawBags": number or null, "rawWeightKg": number or null, "packingKg": number or null, "lessBardanaKg": number or null, "totalWeightKg": number or null, ' +
+  '"rows": [{"name": "HR 1", "parts": [{"bags": 722, "bagKg": 50}], "weightKg": 36100, "percent": 95}], ' +
+  '"writtenOutputTotalKg": the total written under the table, number or null, "remarks": handwritten remarks below the table, string or null, "doubts": [short sentences naming any field you were unsure how to read]}\n\n' +
+  'Rules: numbers are plain numbers without commas. Use null when something is missing or unreadable. Never invent a value. Copy what is written even if the arithmetic looks wrong. Do not add up or correct anything yourself.';
+}
+function sheetToRecord(d){
+  const warnings = [];
+  (d.doubts || []).forEach(x=>{ if(x) warnings.push(String(x)); });
+  const packing = numOrNull(d.packingKg) || 50;
+  const rawBags = numOrNull(d.rawBags) || 0;
+  let rawW = numOrNull(d.rawWeightKg);
+  if(rawW == null) rawW = numOrNull(d.totalWeightKg);
+  if(rawW == null) rawW = 0;
+  const lot = d.lot ? String(d.lot) : '';
+  const raw = [{lot: lot, product: d.item ? String(d.item) : '', qty: rawBags, lessQty: 0, bagWeight: packing,
+                manualMode: rawW !== rawBags * packing, manualWeight: rawW, less: numOrNull(d.lessBardanaKg) || 0}];
+  const fin = [], by = [], details = [];
+  let sumRows = 0;
+  (d.rows || []).forEach(r=>{
+    const name = String((r && r.name) || '').trim();
+    if(!name) return;
+    const parts = ((r.parts) || []).map(p=>({bags: numOrNull(p.bags) || 0, bagKg: numOrNull(p.bagKg) || 0})).filter(p=>p.bags || p.bagKg);
+    const calc = parts.reduce((t,p)=> t + p.bags * p.bagKg, 0);
+    let w = numOrNull(r.weightKg);
+    if(w == null){ w = calc; warnings.push(name + ': no weight was written, so it was worked out from the bags.'); }
+    if(calc && Math.abs(calc - w) > 0.5) warnings.push(name + ': the bags come to ' + fmtBig(calc) + ' kg but the sheet says ' + fmtBig(w) + ' kg.');
+    const pr = numOrNull(r.percent);
+    if(pr != null && rawW && Math.abs(w / rawW * 100 - pr) > 0.6) warnings.push(name + ': the sheet says ' + pr + '% but the weight works out to ' + (w / rawW * 100).toFixed(2) + '%.');
+    const single = parts.length === 1 && calc === w;
+    const line = {lot: lot, product: name, qty: parts.reduce((t,p)=> t + p.bags, 0), bagWeight: parts[0] ? parts[0].bagKg : packing,
+                  manualMode: !single, manualWeight: single ? 0 : w, less: 0, lotAuto: true};
+    if(parts.length > 1) details.push(name + ': ' + parts.map(p=> p.bags + '×' + p.bagKg).join(' + '));
+    sumRows += w;
+    (SHEET_FINISHED.test(name) ? fin : by).push(line);
+  });
+  const written = numOrNull(d.writtenOutputTotalKg);
+  if(written != null && Math.abs(written - sumRows) > 0.5) warnings.push('The rows add up to ' + fmtBig(sumRows) + ' kg but the total written on the sheet is ' + fmtBig(written) + ' kg.');
+  if(!fin.length) warnings.push('No finished product row (HR 1, HR 2 or R 1) was found.');
+  if(!rawW) warnings.push('The raw material weight could not be read.');
+  let date = String(d.date || '');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ date = todayLocal(); warnings.push('The date could not be read, so today\'s date was used.'); }
+  const jobNo = d.jobNo ? String(d.jobNo).replace(/^J?#?\s*/i, '').trim() : '';
+  const note = [jobNo ? 'Mill job ref J#' + jobNo + (lot ? ' (lot ' + lot + ')' : '') + '.' : '', d.remarks ? String(d.remarks) : '', details.join('. ')].filter(Boolean).join(' ');
+  const rec = {id: 'rec_' + Date.now(), updatedAt: Date.now(), date: date, party: d.party ? String(d.party) : '', processNo: nextRecordNumber(),
+               note: note, raw: raw, fin: fin, by: by, inv: [{desc: 'Processing Charges', qty: 0, weight: 0, rate: 0}]};
+  const n = recordNumbers(rec);
+  rec.summary = {rawNetTotal: n.rawNet, grandRatio: n.ratio, invTotal: n.invTotal};
+  return {rec: rec, warnings: warnings, jobNo: jobNo};
+}
+async function prepPhoto(file){
+  try{
+    const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(res=> c.toBlob(res, 'image/jpeg', 0.92));
+    if(blob) return blob;
+  }catch(e){}
+  return file;
+}
+function setScanUi(busy, text){
+  document.getElementById('scanBtn').disabled = busy || !scanSample;
+  document.getElementById('scanStop').hidden = !busy;
+  if(text != null) document.getElementById('scanStatus').textContent = text;
+}
+const SCAN_READY = 'Ready. Lay the sheet flat in good light and fill the photo with it.';
+function scanErrorText(e){
+  const c = e && e.code;
+  if(c === 'cancelled') return 'Stopped. Nothing was saved.';
+  if(c === 'not_granted') return 'Reading photos was not allowed. Allow it when asked, or turn it on from the Permissions menu on this page.';
+  if(c === 'rate_limited') return 'Too many requests or your Claude usage limit is reached. Try again in a little while.';
+  if(c === 'session_expired') return 'Please sign in to claude.ai again, then try again.';
+  if(c === 'image_rejected') return 'That photo could not be used. Try another photo.';
+  if(c === 'images_unavailable' || c === 'sampling_disabled') return 'Photo reading is not available for this account.';
+  if(c === 'bad_key') return 'The Anthropic API key was refused. Check the key in Connect below.';
+  if(c === 'network') return 'Could not reach the internet or Anthropic. Check the connection and try again.';
+  if(c === 'api_error') return 'Anthropic said: ' + (e.message || 'error') + '. Nothing was saved.';
+  if(c === 'invalid_json' || c === 'empty_completion' || c === 'refused') return 'The sheet could not be read from that photo. Try a clearer, straight-on photo.';
+  return 'Something went wrong while reading the photo. Nothing was saved. Try again.';
+}
+async function runScan(file){
+  scanCtl = new AbortController();
+  setScanUi(true, 'Reading the sheet… this can take up to a minute.');
+  const photoUrl = URL.createObjectURL(file);
+  try{
+    const img = await prepPhoto(file);
+    const data = await scanSample.json(sheetPrompt(), {images: img, signal: scanCtl.signal, cache: false});
+    if(!data || typeof data !== 'object' || Array.isArray(data)) throw {code: 'invalid_json'};
+    const res = sheetToRecord(data);
+    const rec = res.rec, n = recordNumbers(rec);
+    // the same sheet scanned twice
+    const dup = res.jobNo ? loadSavedRecords().find(r=> (r.note || '').indexOf('J#' + res.jobNo) >= 0 && Math.abs(recordNumbers(r).rawNet - n.rawNet) < 0.5) : null;
+    if(dup){
+      setScanUi(false, 'This sheet was already saved as ' + (dup.processNo || 'a report') + '.');
+      openReport(dup, {title: 'Already saved', banner: 'This sheet (mill job ' + res.jobNo + ') is already saved as ' + (dup.processNo || 'a report') + ', so it was not saved again.', tone: 'warn', photoUrl: photoUrl});
+      return;
+    }
+    const list = loadSavedRecords();
+    list.push(rec);
+    list.sort((a,b)=> idStamp(a) - idStamp(b));
+    persistSavedRecords(list);
+    let namesChanged = false;
+    if(rec.raw[0].product && unionNames(recordProductNames, [rec.raw[0].product])) namesChanged = true;
+    rec.fin.concat(rec.by).forEach(r=>{ if(unionNames(recordProductNames, [r.product])) namesChanged = true; });
+    const byNames = rec.by.map(r=>r.product);
+    if(unionNames(savedByProducts, byNames)){ persistSavedByProducts(); renderSavedSelect(); }
+    if(namesChanged){ persistRecordProductNames(recordProductNames); renderRecordProductNamesDatalist(); }
+    renderSavedRecordsList(); renderLoadFromRecordSelect();
+    setScanUi(false, 'Saved as ' + rec.processNo + '. Scan another sheet any time.');
+    const ok = !res.warnings.length;
+    openReport(rec, {
+      title: 'Saved as ' + rec.processNo + ' from your photo',
+      banner: ok ? 'Everything added up. Please still compare it with the sheet below.' : 'Please check these against the sheet. Tap Edit this record to fix anything.',
+      warnings: res.warnings, tone: ok ? '' : 'warn', photoUrl: photoUrl
+    });
+  }catch(e){
+    setScanUi(false, scanErrorText(e));
+  }finally{
+    scanCtl = null;
+  }
+}
+async function initScan(){
+  const btn = document.getElementById('scanBtn'), st = document.getElementById('scanStatus');
+  let why = '';
+  try{
+    if(!(window.claude && typeof window.claude.use === 'function')) why = 'this page is not running inside claude.ai';
+    else{
+      scanSample = await window.claude.use('sample');
+      if(!scanSample) why = 'Claude is not available to this page here (the Claude app may not allow it yet, or you are not signed in)';
+    }
+  }catch(e){ scanSample = null; why = 'the check failed (' + ((e && (e.code || e.message)) || 'unknown') + ')'; }
+  if(scanSample){
+    try{
+      const lim = await scanSample.limits();
+      if(!(lim && lim.images)){ why = 'this view does not allow Claude to read photos'; scanSample = null; }
+    }catch(e){ why = 'the photo check failed (' + ((e && (e.code || e.message)) || 'unknown') + ')'; scanSample = null; }
+  }
+  btn.disabled = !scanSample;
+  if(window.__standalone && !scanSample){ btn.disabled = true; st.textContent = 'Photo reading needs an Anthropic API key. Open "Connect" below and add it.'; return; }
+  st.textContent = scanSample ? SCAN_READY + (window.__standalone ? ' Each photo costs a few cents on your Anthropic account.' : ' Reading uses your own Claude account.') :
+    'Photo reading is not available here: ' + why + '. Meanwhile, send the photo to Claude in the chat and it will be added as the next report.';
+}
+document.getElementById('scanBtn').onclick = ()=> document.getElementById('scanFile').click();
+document.getElementById('scanFile').onchange = e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f && scanSample) runScan(f); };
+document.getElementById('scanStop').onclick = ()=>{ if(scanCtl) scanCtl.abort(); };
+
+// ============== SHARED STORAGE (both people see the same reports) ==============
+// Every phone keeps its own copy, so the app still works offline or without access.
+// When the shared database is available, saves are also sent to it, and the other person's saves arrive live.
+function setSyncStatus(state){
+  SYNC.state = state;
+  const el = document.getElementById('syncStatus');
+  if(!el) return;
+  const L = {
+    connecting: ['Connecting…', '', 'Looking for shared storage.'],
+    on: ['Shared storage connected', 'ok', 'Reports you save are kept for both of you and appear on each phone by themselves.'],
+    readonly: ['Shared storage disconnected (view only)', 'bad', 'You can see the shared reports, but you are not allowed to save to them. Reports you save stay on this phone. Ask the owner to share the calculator with you as an Editor or Contributor.'],
+    off: ['Shared storage disconnected', 'bad', 'Reports are saved on this phone only. Open the calculator link while signed in to claude.ai, or use Connect in the standalone app, to turn it on.']
+  }[state];
+  if(window.__standalone && state === 'off') L[2] = 'Reports are saved on this phone only. Open "Connect" below and add the database address and room code, or paste the setup code from your colleague.';
+  if(window.__standalone && state === 'readonly') L[2] = 'The shared database refused the save. Check its rules in Firebase (see SETUP.txt). Reports you save stay on this phone.';
+  el.innerHTML = '';
+  const b = document.createElement('span'); b.className = 'sync-label ' + L[1]; b.textContent = L[0];
+  el.appendChild(b); el.appendChild(document.createTextNode(L[2]));
+  if(window.__standalone){ const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'btn btn-primary btn-sm'; cb.style.cssText = 'display:block;margin-top:10px'; cb.textContent = state === 'on' ? 'Connection settings' : 'Connect now'; cb.onclick = function(){ const sp = document.getElementById('setupPanel'); const sd = document.getElementById('setupDetails'); if(sp){ sp.hidden = false; } if(sd){ sd.open = true; } if(sp) sp.scrollIntoView({behavior:'smooth', block:'start'}); }; el.appendChild(cb); }
+  el.classList.toggle('warn', state === 'readonly');
+  const pill = document.getElementById('syncPill');
+  if(pill){
+    pill.textContent = state === 'on' ? 'Connected' : state === 'connecting' ? 'Connecting…' : 'Disconnected';
+    pill.className = 'sync-pill ' + (state === 'on' ? 'ok' : state === 'connecting' ? '' : 'bad');
+  }
+  try{ updateBackupStatus(); }catch(e){}
+}
+function queueRecordsUp(){
+  if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
+  SYNC.queue = SYNC.queue.then(async ()=>{
+    const list = loadSavedRecords();
+    for(const rec of list){
+      if(!rec || !rec.id) continue;
+      const body = JSON.stringify(rec);
+      const rem = SYNC.remote[rec.id];
+      if(rem !== undefined){
+        let remUpdated = 0; try{ remUpdated = JSON.parse(rem).updatedAt || 0; }catch(e){}
+        if(rem === body || (rec.updatedAt || 0) <= remUpdated) continue;   // the shared copy is the same or newer
+      }
+      try{
+        await SYNC.db.doc('records/' + rec.id).set(JSON.parse(body));
+        SYNC.remote[rec.id] = body;
+      }catch(e){
+        if(e && e.code === 'invalid_argument'){ setSyncStatus('readonly'); return; }
+      }
+    }
+  });
+}
+function mergeRemoteRecords(snap){
+  const list = loadSavedRecords();
+  let changed = false;
+  snap.docs.forEach(d=>{
+    if(!d.exists) return;
+    const raw = d.data(); if(!raw) return;
+    const rec = JSON.parse(JSON.stringify(raw));
+    SYNC.remote[d.id] = JSON.stringify(rec);
+    const i = list.findIndex(x=>x.id === rec.id);
+    if(i < 0){ list.push(rec); changed = true; }
+    else if((rec.updatedAt || 0) > (list[i].updatedAt || 0)){ list[i] = rec; changed = true; }
+  });
+  if(changed){
+    list.sort((a,b)=> idStamp(a) - idStamp(b));
+    persistSavedRecordsLocal(list);
+    renderSavedRecordsList(); renderLoadFromRecordSelect();
+  }
+}
+function unionNames(target, arr){
+  let changed = false;
+  (arr || []).forEach(n=>{
+    if(n && !target.some(x=>String(x).toLowerCase() === String(n).toLowerCase())){ target.push(n); changed = true; }
+  });
+  return changed;
+}
+function mergeRemoteNames(snap){
+  if(!snap.exists) return;
+  const d = snap.data() || {};
+  SYNC.namesRemote = {products:(d.products || []).slice(), byProducts:(d.byProducts || []).slice()};
+  if(unionNames(recordProductNames, d.products)){ persistRecordProductNamesLocal(recordProductNames); renderRecordProductNamesDatalist(); }
+  if(unionNames(savedByProducts, d.byProducts)){ persistSavedByProductsLocal(); renderSavedSelect(); }
+}
+function queueNamesUp(){
+  if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
+  SYNC.queue = SYNC.queue.then(async ()=>{
+    const products = SYNC.namesRemote.products.slice(), by = SYNC.namesRemote.byProducts.slice();
+    const a = unionNames(products, recordProductNames), b = unionNames(by, savedByProducts);
+    if(!a && !b) return;
+    try{
+      await SYNC.db.doc('meta/names').set({products, byProducts:by});
+      SYNC.namesRemote = {products, byProducts:by};
+    }catch(e){
+      if(e && e.code === 'invalid_argument') setSyncStatus('readonly');
+    }
+  });
+}
+async function initSharedStorage(){
+  let db = null;
+  try{ db = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('db') : null; }catch(e){}
+  if(!db){ setSyncStatus('off'); return; }
+  SYNC.db = db;
+  let canWrite = null;
+  try{
+    const u = await window.claude.use('user');
+    if(u && typeof u.can === 'function') canWrite = await u.can('data.write');
+  }catch(e){}
+  let gotRecords = false, gotNames = false;
+  const afterFirst = ()=>{
+    if(gotRecords && gotNames && !SYNC.first){
+      SYNC.first = true;
+      setSyncStatus(canWrite === false ? 'readonly' : 'on');
+      queueRecordsUp(); queueNamesUp();   // sends this phone's existing reports the first time
+    }
+  };
+  try{
+    db.collection('records').onSnapshot(snap=>{ mergeRemoteRecords(snap); gotRecords = true; afterFirst(); }, ()=> setSyncStatus('off'));
+    db.doc('meta/names').onSnapshot(snap=>{ mergeRemoteNames(snap); gotNames = true; afterFirst(); }, ()=>{ gotNames = true; afterFirst(); });
+  }catch(e){ setSyncStatus('off'); }
+}
+
+// ============== CONNECT PANEL (standalone app only) ==============
+(function(){
+  if(!window.__standalone) return;
+  const $q = id => document.getElementById(id);
+  $q('setupPanel').hidden = false;
+  const c = window.__cfg();
+  $q('setupKey').value = c.k || ''; $q('setupDb').value = c.u || ''; $q('setupRoom').value = c.r || ''; $q('setupModel').value = c.m || '';
+  if(!(c.k && c.u && c.r)) $q('setupDetails').open = true;
+  const msg = t=>{ const m = $q('setupMsg'); m.style.display = ''; m.textContent = t; };
+  function save(o){ try{ localStorage.setItem(window.__cfgKey, JSON.stringify(o)); return true; }catch(e){ return false; } }
+  function current(){ return {k: $q('setupKey').value.trim(), u: $q('setupDb').value.trim(), r: $q('setupRoom').value.trim(), m: $q('setupModel').value.trim()}; }
+  $q('setupSave').onclick = ()=>{
+    const o = current();
+    if(o.u && !/^https:\/\/.+/.test(o.u)){ msg('The database address must start with https://'); return; }
+    if(o.u && !o.r){ msg('Add a room code too (or tap "Make a new room code").'); return; }
+    if(!save(o)){ msg('This browser would not save the settings.'); return; }
+    msg('Saved. Restarting…'); setTimeout(()=> location.reload(), 500);
+  };
+  $q('setupNewRoom').onclick = ()=>{
+    const a = new Uint8Array(16); crypto.getRandomValues(a);
+    $q('setupRoom').value = Array.from(a, b=> b.toString(36).padStart(2, '0')).join('').slice(0, 22);
+    msg('New room code made. Tap Save and restart, then send the setup code to your colleague.');
+  };
+  $q('setupCopy').onclick = async ()=>{
+    const o = current(); if(!o.u || !o.r){ msg('Fill in the database address and room code first, and save.'); return; }
+    const pack = {u: o.u, r: o.r, m: o.m}; if($q('setupInclKey').checked && o.k) pack.k = o.k;
+    const code = 'AG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
+    try{ await navigator.clipboard.writeText(code); msg('Setup code copied. Send it to your colleague privately.'); }
+    catch(e){ $q('setupPaste').value = code; msg('Could not copy by itself. The code is in the Setup code box above: select it and copy it.'); }
+  };
+  $q('setupApply').onclick = ()=>{
+    const t = $q('setupPaste').value.trim();
+    try{
+      if(t.indexOf('AG1.') !== 0) throw 0;
+      const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
+      if(!o.u || !o.r) throw 0;
+      const cur = window.__cfg();
+      if(!save({k: o.k || cur.k || '', u: o.u, r: o.r, m: o.m || cur.m || ''})) throw 1;
+      msg('Setup applied. Restarting…'); setTimeout(()=> location.reload(), 500);
+    }catch(e){ msg('That setup code is not valid. Copy the whole code again.'); }
+  };
+})();
+
+initSharedStorage();
+initScan();
+maybeFetchRate();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>

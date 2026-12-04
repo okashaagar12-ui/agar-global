@@ -1,0 +1,39 @@
+AGAR GLOBAL - STANDALONE APP SETUP
+===================================
+This copy works anywhere (not only inside Claude): photo reading and shared storage for you and your colleague.
+Do the three steps once. Takes about 15 minutes.
+
+STEP 1 - Put the app on the internet (free)
+  a) On your phone or computer open  app.netlify.com/drop  and sign up (free).
+  b) Unzip this file. Drag the whole folder onto the Netlify Drop page.
+  c) It gives you a web address (https://something.netlify.app). Open it on your phone in Chrome.
+  d) Chrome menu (three dots) > "Install app" / "Add to Home screen".
+  (GitHub Pages works the same way if you prefer.)
+
+STEP 2 - Shared storage (free Firebase database)
+  a) Go to console.firebase.google.com, sign in with a Google account, "Create a project" (any name, turn Analytics off).
+  b) Left menu: Build > Realtime Database > Create Database. Pick any location. Choose "Start in locked mode".
+  c) Open the "Rules" tab, delete everything, paste this, and press Publish:
+
+     {"rules":{"rooms":{"$room":{".read":true,".write":true}}}}
+
+     (Only someone who knows your long secret room code can read or write. Do not share the code publicly.)
+  d) On the "Data" tab copy the address at the top, like  https://yourproject-default-rtdb.firebaseio.com
+
+STEP 3 - Photo reading (Anthropic API key)
+  a) Go to console.anthropic.com, create an account, add a few dollars of credit under Billing.
+     (This is separate from a Claude chat subscription.)
+  b) API Keys > Create key. Copy it (starts with sk-ant-).
+  Each photo costs a few cents.
+
+CONNECT THE APP
+  Open the app > Records tab > "Connect". Paste the API key and the database address,
+  tap "Make a new room code", then "Save and restart".
+  Then tap "Copy setup code for my colleague" and send him the code privately (WhatsApp).
+  He opens the app, goes to Records > Connect, pastes it into "Setup code", taps "Use this code". Done.
+  From then on both phones share the same reports automatically.
+
+NOTES
+  - Your existing reports on this phone are uploaded the first time it connects.
+  - Keep the API key private. If it leaks, delete it in the Anthropic console and make a new one.
+  - Photo scans read handwriting: always compare the saved report with the sheet.

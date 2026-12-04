@@ -943,7 +943,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 6.0</div>
+<div class="foot">Agar Global calculator · version 6.1</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -1282,8 +1282,20 @@ $('addByProductRow').onclick = ()=>{
 };
 renderByProductRows();
 renderSavedSelect();
-$('milling').oninput = e=>{ state.milling = parseFloat(e.target.value)||0; recalc(); };
-$('freight').oninput = e=>{ state.freight = parseFloat(e.target.value)||0; recalc(); };
+// Milling and freight stay as you left them
+const COST_DEF_KEY = 'agarGlobal.costDefaults';
+function saveCostDefaults(){ try{ localStorage.setItem(COST_DEF_KEY, JSON.stringify({milling: state.milling, freight: state.freight})); }catch(e){} }
+(function(){
+  try{
+    const d = JSON.parse(localStorage.getItem(COST_DEF_KEY) || 'null');
+    if(d){
+      if(isFinite(d.milling)){ state.milling = +d.milling; $('milling').value = state.milling; }
+      if(isFinite(d.freight)){ state.freight = +d.freight; $('freight').value = state.freight; }
+    }
+  }catch(e){}
+})();
+$('milling').oninput = e=>{ state.milling = parseFloat(e.target.value)||0; saveCostDefaults(); recalc(); };
+$('freight').oninput = e=>{ state.freight = parseFloat(e.target.value)||0; saveCostDefaults(); recalc(); };
 
 $('finishedPrice').oninput = e=>{
   const v = parseFloat(e.target.value);

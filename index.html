@@ -446,11 +446,11 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
 .bx-row select{flex:1;min-width:0}
-.sh-tabs{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.sh-tabs button{flex:none;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--ink2);cursor:pointer;white-space:nowrap}
+.sh-tabs{display:flex;gap:2px;overflow-x:auto;margin-top:6px;padding:4px 0;-webkit-overflow-scrolling:touch}
+.sh-tabs button{flex:none;border:0;border-radius:0 0 10px 10px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--ink2);cursor:pointer;white-space:nowrap}
 .sh-tabs button.on{background:var(--accent);color:#fff}
-body.sh-full #shTabs{position:fixed;left:0;right:0;top:52px;z-index:66;margin:0;padding:6px 8px;background:var(--sheet);border-bottom:1px solid var(--line)}
-body.sh-full .sh-wrap{top:100px !important}
+body.sh-full #shTabs{position:fixed;left:0;right:0;bottom:0;z-index:66;margin:0;padding:0 8px 4px;background:var(--field);border-top:1px solid var(--line)}
+body.sh-full .sh-wrap{bottom:46px !important}
 .sh-top{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
 .sh-top select,.sh-top input{width:100%;min-width:0}
 .sh-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
@@ -465,8 +465,9 @@ body.sh-full .sh-wrap{top:100px !important}
 .sh-tbl tr.hd td:not(.rn){font-weight:700;background:var(--field)}
 .sh-tbl tr.sel td,.sh-tbl td.sel,.sh-tbl th.sel{background:var(--accent-soft)}
 body.sh-full{overflow:hidden}
+body.sh-full #tabNav{display:none !important}
 body.sh-full .sh-wrap{position:fixed;left:0;right:0;top:52px;bottom:0;max-height:none;border-radius:0;border-width:1px 0 0;z-index:60}
-body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:8px;z-index:70;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:54px;z-index:70;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .sh-fullbar{position:fixed;left:0;right:0;top:0;height:52px;z-index:65;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--sheet);border-bottom:1px solid var(--line)}
 .sh-fullbar[hidden]{display:none}
 .sh-fullbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
@@ -640,7 +641,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -882,7 +883,6 @@ body.role-saved .sync-pill{pointer-events:none}
           <button data-top="export" type="button">Export</button>
           <button data-top="stock" type="button">Stock</button>
         </div>
-        <div class="sh-tabs" id="shTabs"></div>
         <div class="sh-top">
           <input type="text" id="repSearch" placeholder="Search in sheet" aria-label="Search" autocomplete="off">
         </div>
@@ -896,6 +896,7 @@ body.role-saved .sync-pill{pointer-events:none}
         <input type="file" id="shFile" accept=".xlsx,.csv" hidden>
         <div class="sh-bar" id="shBar" hidden></div>
         <div class="sh-wrap" id="shWrap"></div>
+        <div class="sh-tabs" id="shTabs"></div>
         <div class="btn-row" style="margin:10px 0 0">
           <button class="btn btn-secondary btn-sm" id="shAddRow" type="button">+ Row</button>
           <button class="btn btn-secondary btn-sm" id="shAddCol" type="button">+ Column</button>
@@ -4192,10 +4193,10 @@ async function shHandleFile(file){
 function shDoImport(){
   if(!shPending) return;
   const picks = Array.from(document.querySelectorAll('#repForm input[data-i]')).filter(b=>b.checked).map(b=>shPending[Number(b.dataset.i)]);
-  let last = '';
+  let last = ''; const ordBase = Date.now();
   picks.forEach(x=>{
     const ex = shList(shGroup).find(s=>s.name.toLowerCase() === x.name.toLowerCase());
-    const s = ex || {id: shId(), group: shGroup, name: x.name, ord: Date.now() + Math.random()};
+    const s = ex || {id: shId(), group: shGroup, name: x.name, ord: ordBase + picks.indexOf(x)};
     s.rows = shNorm(x.rows.map(r=>r.slice())); SHEETS[s.id] = s; shTouch(s); last = s.id;
   });
   $('repSheet').hidden = true; shPending = null;

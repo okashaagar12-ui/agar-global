@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roles": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('roles').child(auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'"
+      }
+    },
+    "people": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'"
+    },
+    "rooms": {
+      "$room": {
+        "records": {
+          ".read": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'",
+          ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'"
+        },
+        "meta": {
+          ".read": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'",
+          ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'"
+        },
+        "calcs": {
+          ".read": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'saved')",
+          ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'saved')"
+        }
+      }
+    }
+  }
+}

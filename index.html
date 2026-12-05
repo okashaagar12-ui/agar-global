@@ -468,6 +468,14 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .q-actions{display:flex;gap:16px;margin-top:10px}
 .q-actions button{padding:4px 0;border:0;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)}
 .q-actions .q-del{color:var(--danger)}
+body.role-saved .tab-btn:not([data-view="savedView"]){display:none}
+body.role-saved .nav{grid-template-columns:1fr !important}
+body.role-saved .q-open{display:none}
+body.role-saved .sync-pill{pointer-events:none}
+.auth-box{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}
+.auth-box button{border:0;background:var(--field);color:var(--ink);font:inherit;font-weight:700;font-size:12px;padding:6px 10px;border-radius:999px;cursor:pointer}
+.auth-box .em{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){.auth-box .em{display:none}}
 .rv-lot{align-self:flex-start;display:inline-block;margin-top:3px;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .saved-record-card .lots{font-size:13px;font-weight:700;color:var(--accent);margin-top:2px}
 @media print{
@@ -596,7 +604,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v7.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v8.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -906,6 +914,8 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
             <input type="text" id="setupDb" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false">
             <label class="small" for="setupRoom" style="margin-top:12px">Room code (the same on both phones)</label>
             <input type="text" id="setupRoom" placeholder="a long secret code" autocomplete="off" spellcheck="false">
+            <label class="small" for="setupAuth" style="margin-top:12px">Firebase Web API key (turns on logins)</label>
+            <input type="text" id="setupAuth" placeholder="AIza…" autocomplete="off" spellcheck="false">
             <label class="small" for="setupModel" style="margin-top:12px">Model</label>
             <input type="text" id="setupModel" placeholder="claude-sonnet-5-5" autocomplete="off" spellcheck="false">
             <div class="btn-row">
@@ -918,6 +928,19 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
             <label class="small"><input type="checkbox" id="setupInclKey" checked style="width:auto;height:auto;vertical-align:middle;margin-right:8px">Include my API key in the setup code</label>
             <div class="btn-row"><button class="btn btn-secondary btn-sm" id="setupCopy" type="button">Copy setup code for my colleague</button></div>
             <p class="hint">The code holds your room code (and key, if ticked). Send it only to your colleague, privately.</p>
+          </div>
+          <div class="field-group" id="peopleBox" hidden>
+            <h3 class="field-label">People who can log in</h3>
+            <div id="peopleList"></div>
+            <label class="small" for="pplEmail" style="margin-top:12px">Email</label>
+            <input type="text" id="pplEmail" autocomplete="off" inputmode="email" autocapitalize="off" spellcheck="false">
+            <label class="small" for="pplPw" style="margin-top:12px">Password (at least 8 characters)</label>
+            <input type="password" id="pplPw" autocomplete="new-password">
+            <label class="small" for="pplRole" style="margin-top:12px">Access</label>
+            <select id="pplRole"><option value="saved">Saved tab only</option><option value="admin">Admin (everything)</option></select>
+            <div class="btn-row"><button class="btn btn-primary btn-sm" id="pplAdd" type="button">Add person</button><button class="btn btn-secondary btn-sm" id="pplInvite" type="button">Copy invite link</button></div>
+            <div class="status compact" id="pplMsg" role="status" style="display:none"></div>
+            <p class="hint">Give the person their email and password, and send the invite link. Removing someone cuts their access straight away.</p>
           </div>
         </details>
       </div>
@@ -1102,15 +1125,76 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   if(window.claude) return;
   window.__standalone = true;
   var KEY = 'agarGlobal.setup';
+  var AK = 'agarGlobal.auth';
+  // an invite link (#setup=AG1....) fills in the connection details for a new device
+  try{
+    if(location.hash.indexOf('#setup=') === 0){
+      var tt = decodeURIComponent(location.hash.slice(7));
+      if(tt.indexOf('AG1.') === 0){
+        var oo = JSON.parse(decodeURIComponent(escape(atob(tt.slice(4)))));
+        if(oo.u && oo.r){
+          var cu = {}; try{ cu = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
+          if(cu.u !== oo.u || cu.r !== oo.r || cu.a !== (oo.a || '')) localStorage.removeItem(AK);
+          localStorage.setItem(KEY, JSON.stringify({k: oo.k || cu.k || '', u: oo.u, r: oo.r, m: oo.m || cu.m || '', a: oo.a || cu.a || ''}));
+        }
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }catch(e){}
   function cfg(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } }
   window.__cfg = cfg; window.__cfgKey = KEY;
   var c = cfg();
   function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
-  var base = (c.u && c.r) ? String(c.u).trim().replace(/\/+$/, '') + '/rooms/' + encodeURIComponent(String(c.r).trim()) : null;
-  async function rq(method, path, body){
+  var DBU = c.u ? String(c.u).trim().replace(/\/+$/, '') : '';
+  var base = (c.u && c.r) ? DBU + '/rooms/' + encodeURIComponent(String(c.r).trim()) : null;
+  // ---- logins (only when a Firebase Web API key is part of the setup)
+  var API = c.a ? String(c.a).trim() : '';
+  var authMode = !!API;
+  window.__authMode = authMode;
+  function sess(){ try{ return JSON.parse(localStorage.getItem(AK) || 'null'); }catch(e){ return null; } }
+  function putSess(o){ try{ if(o) localStorage.setItem(AK, JSON.stringify(o)); else localStorage.removeItem(AK); }catch(e){} }
+  var S = authMode ? sess() : null;
+  window.__role = authMode ? ((S && S.role) || '') : undefined;
+  window.__restricted = authMode && window.__role !== 'admin';
+  var IDT = 'https://identitytoolkit.googleapis.com/v1/';
+  async function authCall(ep, body){
     var res;
+    try{ res = await fetch(IDT + ep + '?key=' + encodeURIComponent(API), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
+    catch(e){ throw err('network', 'Could not reach Firebase. Check the internet connection.'); }
+    var j = {}; try{ j = await res.json(); }catch(e){}
+    if(!res.ok){ var m = (j && j.error && j.error.message) || ('HTTP ' + res.status); throw err(String(m).split(' ')[0].split(':')[0], m); }
+    return j;
+  }
+  async function refreshTok(){
+    var cur = sess(); if(!cur || !cur.refreshToken) throw err('expired');
+    var res;
+    try{ res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(API), {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cur.refreshToken)}); }
+    catch(e){ throw err('network'); }
+    if(!res.ok) throw err('expired');
+    var j = await res.json();
+    cur.idToken = j.id_token; cur.refreshToken = j.refresh_token || cur.refreshToken; cur.exp = Date.now() + (Number(j.expires_in) || 3600) * 1000;
+    putSess(cur); S = cur; return cur.idToken;
+  }
+  function signOut(){
+    var role = window.__role;
+    putSess(null);
+    if(role === 'saved'){ try{ localStorage.removeItem('agarGlobal.savedCalcs'); }catch(e){} }
+    location.reload();
+  }
+  async function token(){
+    var cur = sess(); if(!cur) throw err('invalid_argument', 'signed out');
+    if(Date.now() > cur.exp - 60000){
+      try{ return await refreshTok(); }
+      catch(e){ if(e && e.code === 'expired'){ signOut(); } throw err('network', 'offline'); }
+    }
+    return cur.idToken;
+  }
+  async function rq(method, path, body, root){
+    var res;
+    var url = (root ? DBU : base) + path + '.json';
+    if(authMode){ url += '?auth=' + encodeURIComponent(await token()); }
     try{
-      res = await fetch(base + path + '.json', {method: method, headers: body !== undefined ? {'Content-Type': 'application/json'} : undefined, body: body !== undefined ? JSON.stringify(body) : undefined});
+      res = await fetch(url, {method: method, headers: body !== undefined ? {'Content-Type': 'application/json'} : undefined, body: body !== undefined ? JSON.stringify(body) : undefined});
     }catch(e){ throw err('network', 'offline'); }
     if(res.status === 401 || res.status === 403) throw err('invalid_argument', 'not allowed');
     if(!res.ok) throw err('network', 'HTTP ' + res.status);
@@ -1130,7 +1214,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
     return function(){ stopped = true; clearInterval(t); };
   }
-  var db = base ? {
+  var db = (base && (!authMode || S)) ? {
     doc: function(path){ return {
       set: function(o){ return rq('PUT', '/' + path, {json: JSON.stringify(o), updatedAt: (o && o.updatedAt) || 0}); },
       onSnapshot: function(cb, eb){ return poll('/' + path, function(v){ var d = parse(v); cb({exists: !!d, data: function(){ return d; }}); }, eb); }
@@ -1170,6 +1254,95 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
     }
   } : null;
   window.claude = {use: async function(n){ if(n === 'db') return db; if(n === 'sample') return sample; return null; }};
+
+  // ---- sign-in screen, sign-out, people (admin)
+  if(authMode){
+    var errText = function(e){
+      var k = e && e.code;
+      if(k === 'INVALID_LOGIN_CREDENTIALS' || k === 'INVALID_PASSWORD' || k === 'EMAIL_NOT_FOUND' || k === 'INVALID_EMAIL' || k === 'MISSING_PASSWORD') return 'Wrong email or password.';
+      if(k === 'TOO_MANY_ATTEMPTS_TRY_LATER') return 'Too many tries. Wait a few minutes and try again.';
+      if(k === 'USER_DISABLED') return 'This account has been switched off.';
+      if(k === 'EMAIL_EXISTS') return 'That email already has an account.';
+      if(k === 'WEAK_PASSWORD') return 'The password is too short. Use at least 8 characters.';
+      if(k === 'OPERATION_NOT_ALLOWED') return 'Email and password sign-in is switched off in Firebase (Authentication, Sign-in method).';
+      if(k === 'network') return 'Could not reach Firebase. Check the internet connection.';
+      return (e && e.message) || 'Something went wrong.';
+    };
+    var roleOf = async function(uid, idToken){
+      var res; try{ res = await fetch(DBU + '/roles/' + encodeURIComponent(uid) + '.json?auth=' + encodeURIComponent(idToken)); }catch(e){ throw err('network'); }
+      if(!res.ok) return null;
+      var v = await res.json(); return (v === 'admin' || v === 'saved') ? v : null;
+    };
+    var el = function(id){ return document.getElementById(id); };
+    if(!S){
+      var g = document.createElement('div'); g.id = 'loginGate';
+      g.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:var(--bg,#fff);overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px';
+      g.innerHTML = '<div style="width:100%;max-width:380px"><div style="font-weight:800;font-size:26px;letter-spacing:.04em;margin-bottom:6px">AGAR GLOBAL</div>' +
+        '<p class="hint" style="margin:0 0 18px">Sign in to continue.</p>' +
+        '<label class="small" for="lgEmail">Email</label><input type="text" id="lgEmail" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false">' +
+        '<label class="small" for="lgPw" style="margin-top:12px">Password</label><input type="password" id="lgPw" autocomplete="current-password">' +
+        '<div class="btn-row" style="margin-top:16px"><button type="button" class="btn btn-primary" id="lgGo" style="width:100%">Sign in</button></div>' +
+        '<div class="status compact" id="lgMsg" role="status" style="display:none;margin-top:12px"></div></div>';
+      document.body.appendChild(g);
+      var msg = function(t){ var m = el('lgMsg'); m.style.display = ''; m.textContent = t; };
+      var go = async function(){
+        var email = el('lgEmail').value.trim(), pw = el('lgPw').value;
+        if(!email || !pw){ msg('Enter your email and password.'); return; }
+        el('lgGo').disabled = true; msg('Signing in…');
+        try{
+          var j = await authCall('accounts:signInWithPassword', {email: email, password: pw, returnSecureToken: true});
+          var role = await roleOf(j.localId, j.idToken);
+          if(!role){ msg('Your login works, but you have not been given access yet. Send this ID to the person who runs the app: ' + j.localId); el('lgGo').disabled = false; return; }
+          putSess({email: j.email || email, uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (Number(j.expiresIn) || 3600) * 1000, role: role});
+          location.reload();
+        }catch(e){ msg(errText(e)); el('lgGo').disabled = false; }
+      };
+      el('lgGo').onclick = go;
+      el('lgPw').addEventListener('keydown', function(ev){ if(ev.key === 'Enter') go(); });
+      el('lgEmail').addEventListener('keydown', function(ev){ if(ev.key === 'Enter') el('lgPw').focus(); });
+    } else {
+      // signed in: show who, with a sign-out button; re-check the role in the background
+      var wrap = document.querySelector('.status-wrap');
+      if(wrap){
+        var ab = document.createElement('span'); ab.className = 'auth-box';
+        ab.innerHTML = '<span class="em"></span><button type="button" id="signOutBtn">Sign out</button>';
+        ab.querySelector('.em').textContent = S.email || '';
+        wrap.insertBefore(ab, wrap.firstChild);
+        ab.querySelector('#signOutBtn').onclick = signOut;
+      }
+      (async function(){
+        try{
+          var idt = await token();
+          var rl = await roleOf(S.uid, idt);
+          if(!rl){ signOut(); return; }
+          if(rl !== S.role){ var cur = sess(); cur.role = rl; putSess(cur); location.reload(); }
+        }catch(e){}
+      })();
+      if(S.role === 'admin'){
+        window.__people = {
+          list: async function(){ return (await rq('GET', '/people', undefined, true)) || {}; },
+          put: function(uid, role, email){
+            return rq('PUT', '/roles/' + encodeURIComponent(uid), role, true).then(function(){ return rq('PUT', '/people/' + encodeURIComponent(uid), {email: email, role: role, at: Date.now()}, true); });
+          },
+          remove: function(uid){ return rq('DELETE', '/roles/' + encodeURIComponent(uid), undefined, true).then(function(){ return rq('DELETE', '/people/' + encodeURIComponent(uid), undefined, true); }); },
+          add: async function(email, pw, role){
+            var uid;
+            try{ var j = await authCall('accounts:signUp', {email: email, password: pw, returnSecureToken: false}); uid = j.localId; }
+            catch(e){
+              if(e && e.code === 'EMAIL_EXISTS'){
+                try{ var k = await authCall('accounts:signInWithPassword', {email: email, password: pw, returnSecureToken: true}); uid = k.localId; }
+                catch(e2){ throw err('EMAIL_EXISTS_OTHER', 'That email already has an account with a different password. Use Reset password for it, then add them again with their current password.'); }
+              } else throw e;
+            }
+            if(uid === S.uid) throw err('SELF', 'That is your own account. Your access cannot be changed here.');
+            await this.put(uid, role, email); return uid;
+          },
+          reset: function(email){ return authCall('accounts:sendOobCode', {requestType: 'PASSWORD_RESET', email: email}); },
+          me: S.uid, errText: errText
+        };
+      }
+    }
+  }
 })();
 </script>
 <script>
@@ -1758,6 +1931,7 @@ document.getElementById('tabNav').addEventListener('click', e=>{
 });
 
 document.getElementById('syncPill').addEventListener('click', ()=>{
+  if(window.__role === 'saved') return;
   const rb = document.querySelector('.tab-btn[data-view="recordsView"]'); if(rb) rb.click();
   setTimeout(()=>{
     const sp = document.getElementById('setupPanel');
@@ -2986,6 +3160,7 @@ document.addEventListener('focusin', e=>{
 // Records that ship with the app. Each is added once, so deleting one keeps it deleted.
 const SEED_DATA = {"records":[{"id":"rec_1795000004264","date":"2026-11-06","party":"S.A. Rice Mill","processNo":"331","note":"Mill job ref J#4186 (lot 838). 135 kg extra on the output side: jute bags use. S-G is 5 bags of 50 kg plus 1 bag of 35 kg.","raw":[{"lot":"838","product":"1121 Steam","qty":760,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":37980,"less":0}],"fin":[{"lot":"838","product":"HR 1","qty":722,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"838","product":"S-G","qty":6,"bagWeight":50,"manualMode":true,"manualWeight":285,"less":0,"lotAuto":true},{"lot":"838","product":"B1 MIX","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B1","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B2","qty":9,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"B2 CSR","qty":1,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"CSR 1","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"NIKKO","qty":3,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"838","product":"POWDER","qty":6,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":37980,"grandRatio":100.35545023696682,"invTotal":0}},{"id":"rec_1796201961280","updatedAt":1796201961280,"date":"2026-10-19","party":"S.A. Rice Mill","processNo":"326","note":"Mill job ref J#4181. Reprocessing of by-products: no finished rice. S-G is 101 bags of 25 kg plus 10 kg, B1 Mix 162 bags of 25 kg plus 15 kg, B1 142 bags of 25 kg plus 20 kg.","raw":[{"lot":"4181","product":"Mixed steam by-products (J#4175 S-G and B1 Mix, J#4165 B1, J#4131 B2)","qty":205,"lessQty":0,"bagWeight":25,"manualMode":true,"manualWeight":10275,"less":0}],"fin":[],"by":[{"lot":"4181","product":"S-G","qty":101,"bagWeight":25,"manualMode":true,"manualWeight":2535,"less":0,"lotAuto":true},{"lot":"4181","product":"B1 MIX","qty":162,"bagWeight":25,"manualMode":true,"manualWeight":4065,"less":0,"lotAuto":true},{"lot":"4181","product":"B1","qty":142,"bagWeight":25,"manualMode":true,"manualWeight":3570,"less":0,"lotAuto":true},{"lot":"4181","product":"SWEEPING","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":10275,"grandRatio":99.95133819951339,"invTotal":0}},{"id":"rec_1796201961281","updatedAt":1796201961281,"date":"2026-10-20","party":"S.A. Rice Mill","processNo":"327","note":"Mill job ref J#4182. Jazaa Foods. Lots L3221 (1080 bags, 55,770 kg), L3222 (974 bags, 48,570 kg), L3224 (252 bags, 12,630 kg), L5363 (99 bags, 4,935 kg). Shortage 160 kg. Finished 20 to 23 Oct.","raw":[{"lot":"4182","product":"C9 Sella","qty":2438,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":121905,"less":0}],"fin":[{"lot":"4182","product":"HR 1","qty":2019,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4182","product":"B2","qty":199,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"B2 CSR","qty":28,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"CSR 1","qty":36,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"CSR 2","qty":68,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"NIKKO","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"POWDER","qty":75,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"PC","qty":3,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"SWEEPING","qty":33,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"SHIVERD","qty":3,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4182","product":"STONE","qty":1,"bagWeight":35,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":121905,"grandRatio":99.86875025634716,"invTotal":0}},{"id":"rec_1796201961282","updatedAt":1796201961282,"date":"2026-10-28","party":"S.A. Rice Mill","processNo":"329","note":"Mill job ref J#4184. Jaza Food. Includes J#4182 sweeping 33 bags (1,650 kg) and lots L3224 to L3233. Finished 28 to 31 Oct.","raw":[{"lot":"4184","product":"C9 Sella (many lots)","qty":6162,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":308130,"less":0}],"fin":[{"lot":"4184","product":"HR 1","qty":10650,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4184","product":"B2","qty":415,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"B2 CSR","qty":57,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"CSR 1","qty":76,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"CSR 2","qty":161,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"NIKKO","qty":31,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"POWDER","qty":133,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"PC","qty":7,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"SHIVERD","qty":7,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4184","product":"STONE","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":308130,"grandRatio":100.0,"invTotal":0}},{"id":"rec_1796201961283","updatedAt":1796201961283,"date":"2026-10-31","party":"S.A. Rice Mill","processNo":"330","note":"Mill job ref J#4185. Shortage 4,260 kg (also 34 bags / 1,700 kg of J#4155 noted). Finished 31 Oct to 5 Nov.","raw":[{"lot":"4185","product":"C9 Sella (many lots)","qty":7988,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":403730,"less":0}],"fin":[{"lot":"4185","product":"HR 1","qty":6504,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"HR 2","qty":1920,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4185","product":"B2","qty":205,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"B2 CSR","qty":54,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"CSR 1","qty":120,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"CSR 2","qty":168,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"NIKKO","qty":255,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"PC","qty":9,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"SWEEPING","qty":42,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"SHIVERD","qty":13,"bagWeight":20,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4185","product":"STONE","qty":8,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":403730,"grandRatio":98.9448393728482,"invTotal":0}},{"id":"rec_1796201961284","updatedAt":1796201961284,"date":"2026-11-10","party":"S.A. Rice Mill","processNo":"332","note":"Mill job ref J#4187. Zeeshan Rice. Shortage 270 kg. Finished 10 to 12 Nov.","raw":[{"lot":"4187","product":"1509 Steam (many lots)","qty":7755,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":391760,"less":0}],"fin":[{"lot":"4187","product":"HR 1","qty":5368,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4187","product":"S-G","qty":318,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B1 MIX","qty":348,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B1","qty":257,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B2","qty":205,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"B2 CSR","qty":57,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"CSR 1","qty":135,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"CSR 2","qty":121,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"NIKKO","qty":249,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"POWDER","qty":1426,"bagWeight":25,"manualMode":true,"manualWeight":35340,"less":0,"lotAuto":true},{"lot":"4187","product":"PC","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"SWEEPING","qty":49,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"SHIVERD","qty":20,"bagWeight":15,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4187","product":"STONE","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":391760,"grandRatio":99.93108025321625,"invTotal":0}},{"id":"rec_1796201961285","updatedAt":1796201961285,"date":"2026-11-13","party":"S.A. Rice Mill","processNo":"333","note":"Mill job ref J#4188. Lot J#1219, 800 bags. Shortage 180 kg. Finished 13 to 15 Nov.","raw":[{"lot":"4188","product":"1847","qty":800,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":39950,"less":0}],"fin":[{"lot":"4188","product":"HR 1","qty":368,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"HR 2","qty":53,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4188","product":"S-G","qty":41,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B1 MIX","qty":46,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B1","qty":38,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B2","qty":35,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"B2 CSR","qty":2,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"CSR 1","qty":15,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"CSR 2","qty":19,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"NIKKO","qty":70,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4188","product":"POWDER","qty":167,"bagWeight":25,"manualMode":true,"manualWeight":4170,"less":0,"lotAuto":true},{"lot":"4188","product":"SWEEPING","qty":25,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":39950,"grandRatio":99.54943679599499,"invTotal":0}},{"id":"rec_1796201961286","updatedAt":1796201961286,"date":"2026-11-17","party":"S.A. Rice Mill","processNo":"334","note":"Mill job ref J#4190. Output is 5 kg over the raw weight. 17 Nov.","raw":[{"lot":"4190","product":"Super (lot J#7384)","qty":130,"lessQty":0,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0}],"fin":[{"lot":"4190","product":"HR 1","qty":201,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4190","product":"B1 MIX","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"B1","qty":6,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"B2","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"POWDER","qty":1,"bagWeight":30,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4190","product":"SWEEPING","qty":13,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":6500,"grandRatio":100.07692307692308,"invTotal":0}},{"id":"rec_1796201961287","updatedAt":1796201961287,"date":"2026-11-17","party":"S.A. Rice Mill","processNo":"335","note":"Mill job ref J#4191. Also J#4182 10 bags (500 kg) C9 Sella noted. Rows add up to 471,920 kg but the sheet shows 471,980 kg: please check the sheet.","raw":[{"lot":"4191","product":"C9 Sella (many lots)","qty":9446,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":472340,"less":0}],"fin":[{"lot":"4191","product":"HR 1","qty":5939,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"HR 2","qty":4424,"bagWeight":40,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4191","product":"B2","qty":357,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"B2 CSR","qty":86,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"CSR 1","qty":120,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"CSR 2","qty":155,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"NIKKO","qty":352,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"PC","qty":40,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4191","product":"SWEEPING","qty":38,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":472340,"grandRatio":99.91108100097388,"invTotal":0}},{"id":"rec_1796201961288","updatedAt":1796201961288,"date":"2026-11-26","party":"S.A. Rice Mill","processNo":"336","note":"Mill job ref J#4192. Shortage 5 kg. 26 Nov.","raw":[{"lot":"4192","product":"1509 Steam (lot J#1228)","qty":800,"lessQty":0,"bagWeight":50,"manualMode":true,"manualWeight":39930,"less":0}],"fin":[{"lot":"4192","product":"HR 1","qty":496,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"by":[{"lot":"4192","product":"S-G","qty":33,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B1 MIX","qty":37,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B1","qty":30,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B2","qty":25,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"B2 CSR","qty":4,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"CSR 1","qty":7,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"CSR 2","qty":10,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"NIKKO","qty":30,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"POWDER","qty":223,"bagWeight":25,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true},{"lot":"4192","product":"SWEEPING","qty":15,"bagWeight":50,"manualMode":false,"manualWeight":0,"less":0,"lotAuto":true}],"inv":[{"desc":"Processing Charges","qty":0,"weight":0,"rate":0}],"summary":{"rawNetTotal":39930,"grandRatio":99.98747808665163,"invTotal":0}}],"recordProductNames":["1121 Steam","HR 1","S-G","B1 MIX","B1","B2","B2 CSR","CSR 1","NIKKO","POWDER","HR 2","CSR 2","PC","SWEEPING","SHIVERD","STONE","C9 Sella","1509 Steam","1847"],"savedByProducts":["S-G","B1 MIX","B1","B2","B2 CSR","CSR 1","NIKKO","POWDER","CSR 2","PC","SWEEPING","SHIVERD","STONE"]};
 function migrateSeedNumbers(){
+  if(window.__restricted) return;
   try{
     const list = loadSavedRecords(); let changed = false;
     SEED_DATA.records.forEach(sr=>{
@@ -2996,6 +3171,7 @@ function migrateSeedNumbers(){
   }catch(e){}
 }
 function seedRecords(){
+  if(window.__restricted) return;
   try{
     const FLAG = 'agarGlobal.seeded';
     let done = [];
@@ -3573,6 +3749,7 @@ function mergeRemoteBuyers(snap){
   }
 }
 function queueBuyersUp(){
+  if(window.__role === 'saved') return;
   if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
   SYNC.queue = SYNC.queue.then(async ()=>{
     if((buyerData.updatedAt || 0) <= (SYNC.buyersAt || 0)) return;
@@ -3584,6 +3761,7 @@ function queueBuyersUp(){
   });
 }
 function queueRecordsUp(){
+  if(window.__role === 'saved') return;
   if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
   SYNC.queue = SYNC.queue.then(async ()=>{
     const list = loadSavedRecords();
@@ -3637,6 +3815,7 @@ function mergeRemoteNames(snap){
   if(unionNames(savedByProducts, d.byProducts)){ persistSavedByProductsLocal(); renderSavedSelect(); }
 }
 function queueNamesUp(){
+  if(window.__role === 'saved') return;
   if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
   SYNC.queue = SYNC.queue.then(async ()=>{
     const products = SYNC.namesRemote.products.slice(), by = SYNC.namesRemote.byProducts.slice();
@@ -3660,7 +3839,8 @@ async function initSharedStorage(){
     const u = await window.claude.use('user');
     if(u && typeof u.can === 'function') canWrite = await u.can('data.write');
   }catch(e){}
-  let gotRecords = false, gotNames = false, gotBuyers = false, gotCalcs = false;
+  const savedOnly = window.__role === 'saved';
+  let gotRecords = savedOnly, gotNames = savedOnly, gotBuyers = savedOnly, gotCalcs = false;
   const afterFirst = ()=>{
     if(gotRecords && gotNames && gotBuyers && gotCalcs && !SYNC.first){
       SYNC.first = true;
@@ -3669,6 +3849,10 @@ async function initSharedStorage(){
     }
   };
   try{
+    if(savedOnly){
+      db.collection('calcs').onSnapshot(snap=>{ mergeRemoteCalcs(snap); gotCalcs = true; afterFirst(); }, ()=> setSyncStatus('off'));
+      return;
+    }
     db.collection('records').onSnapshot(snap=>{ mergeRemoteRecords(snap); gotRecords = true; afterFirst(); }, ()=> setSyncStatus('off'));
     db.doc('meta/names').onSnapshot(snap=>{ mergeRemoteNames(snap); gotNames = true; afterFirst(); }, ()=>{ gotNames = true; afterFirst(); });
     db.collection('calcs').onSnapshot(snap=>{ mergeRemoteCalcs(snap); gotCalcs = true; afterFirst(); }, ()=>{ gotCalcs = true; afterFirst(); });
@@ -3706,6 +3890,10 @@ initBuyersUI();
   };
 })();
 initSavedUI();
+if(window.__role === 'saved'){
+  document.body.classList.add('role-saved');
+  const sb = document.querySelector('.tab-btn[data-view="savedView"]'); if(sb) sb.click();
+}
 
 // ============== CONNECT PANEL (standalone app only) ==============
 (function(){
@@ -3713,11 +3901,11 @@ initSavedUI();
   const $q = id => document.getElementById(id);
   $q('setupPanel').hidden = false;
   const c = window.__cfg();
-  $q('setupKey').value = c.k || ''; $q('setupDb').value = c.u || ''; $q('setupRoom').value = c.r || ''; $q('setupModel').value = c.m || '';
+  $q('setupKey').value = c.k || ''; $q('setupDb').value = c.u || ''; $q('setupRoom').value = c.r || ''; $q('setupModel').value = c.m || ''; $q('setupAuth').value = c.a || '';
   if(!(c.k && c.u && c.r)) $q('setupDetails').open = true;
   const msg = t=>{ const m = $q('setupMsg'); m.style.display = ''; m.textContent = t; };
   function save(o){ try{ localStorage.setItem(window.__cfgKey, JSON.stringify(o)); return true; }catch(e){ return false; } }
-  function current(){ return {k: $q('setupKey').value.trim(), u: $q('setupDb').value.trim(), r: $q('setupRoom').value.trim(), m: $q('setupModel').value.trim()}; }
+  function current(){ return {k: $q('setupKey').value.trim(), u: $q('setupDb').value.trim(), r: $q('setupRoom').value.trim(), m: $q('setupModel').value.trim(), a: $q('setupAuth').value.trim()}; }
   $q('setupSave').onclick = ()=>{
     const o = current();
     if(o.u && !/^https:\/\/.+/.test(o.u)){ msg('The database address must start with https://'); return; }
@@ -3732,7 +3920,7 @@ initSavedUI();
   };
   $q('setupCopy').onclick = async ()=>{
     const o = current(); if(!o.u || !o.r){ msg('Fill in the database address and room code first, and save.'); return; }
-    const pack = {u: o.u, r: o.r, m: o.m}; if($q('setupInclKey').checked && o.k) pack.k = o.k;
+    const pack = {u: o.u, r: o.r, m: o.m, a: o.a}; if($q('setupInclKey').checked && o.k) pack.k = o.k;
     const code = 'AG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
     try{ await navigator.clipboard.writeText(code); msg('Setup code copied. Send it to your colleague privately.'); }
     catch(e){ $q('setupPaste').value = code; msg('Could not copy by itself. The code is in the Setup code box above: select it and copy it.'); }
@@ -3744,10 +3932,58 @@ initSavedUI();
       const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
       if(!o.u || !o.r) throw 0;
       const cur = window.__cfg();
-      if(!save({k: o.k || cur.k || '', u: o.u, r: o.r, m: o.m || cur.m || ''})) throw 1;
+      if(!save({k: o.k || cur.k || '', u: o.u, r: o.r, m: o.m || cur.m || '', a: o.a || cur.a || ''})) throw 1;
       msg('Setup applied. Restarting…'); setTimeout(()=> location.reload(), 500);
     }catch(e){ msg('That setup code is not valid. Copy the whole code again.'); }
   };
+
+  // people (admin only)
+  const P = window.__people;
+  if(P){
+    $q('peopleBox').hidden = false;
+    const pm = t=>{ const m = $q('pplMsg'); m.style.display = ''; m.textContent = t; };
+    const roleTxt = r=> r === 'admin' ? 'Admin' : 'Saved only';
+    async function drawPeople(){
+      const box = $q('peopleList');
+      let all = {}; try{ all = await P.list(); }catch(e){ box.textContent = 'Could not load the list.'; return; }
+      const ids = Object.keys(all);
+      box.innerHTML = '';
+      if(!ids.length){ box.innerHTML = '<div class="hint" style="margin:0">Nobody added yet. You are the only one with access.</div>'; return; }
+      ids.sort((a,b)=> String(all[a].email||'').localeCompare(String(all[b].email||''))).forEach(uid=>{
+        const p = all[uid] || {};
+        const row = document.createElement('div'); row.className = 'bx-card';
+        const me = uid === P.me;
+        row.innerHTML = '<div style="font-weight:700;overflow-wrap:anywhere"></div><div class="bx-row" style="margin-top:8px"><select><option value="saved">Saved tab only</option><option value="admin">Admin (everything)</option></select></div>' +
+          (me ? '<div class="hint" style="margin:0">This is you.</div>' : '<div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" data-act="reset">Reset password</button><button type="button" class="btn btn-secondary btn-sm" data-act="del" style="color:var(--danger)">Remove</button></div>');
+        row.firstChild.textContent = p.email || uid;
+        const sel = row.querySelector('select'); sel.value = p.role === 'admin' ? 'admin' : 'saved'; sel.disabled = me;
+        sel.onchange = async ()=>{ try{ await P.put(uid, sel.value, p.email); pm((p.email || 'Person') + ' is now: ' + roleTxt(sel.value) + '.'); }catch(e){ pm('Could not change it. ' + P.errText(e)); } };
+        const rb = row.querySelector('[data-act="reset"]'); if(rb) rb.onclick = async ()=>{ try{ await P.reset(p.email); pm('A password reset email was sent to ' + p.email + '.'); }catch(e){ pm('Could not send it. ' + P.errText(e)); } };
+        const db2 = row.querySelector('[data-act="del"]'); if(db2) db2.onclick = async ()=>{
+          if(db2.dataset.sure !== '1'){ db2.dataset.sure = '1'; db2.textContent = 'Tap again to remove'; setTimeout(()=>{ db2.dataset.sure = ''; db2.textContent = 'Remove'; }, 3000); return; }
+          try{ await P.remove(uid); pm((p.email || 'Person') + ' no longer has access.'); drawPeople(); }catch(e){ pm('Could not remove. ' + P.errText(e)); }
+        };
+        box.appendChild(row);
+      });
+    }
+    $q('pplAdd').onclick = async ()=>{
+      const em = $q('pplEmail').value.trim(), pw = $q('pplPw').value, role = $q('pplRole').value;
+      if(!/^\S+@\S+\.\S+$/.test(em)){ pm('Enter a valid email.'); return; }
+      if(pw.length < 8){ pm('The password must be at least 8 characters.'); return; }
+      $q('pplAdd').disabled = true; pm('Adding…');
+      try{ await P.add(em, pw, role); $q('pplEmail').value = ''; $q('pplPw').value = ''; pm(em + ' added (' + roleTxt(role) + '). Give them the email and password, and send the invite link.'); drawPeople(); }
+      catch(e){ pm(P.errText(e)); }
+      $q('pplAdd').disabled = false;
+    };
+    $q('pplInvite').onclick = async ()=>{
+      const o = {u: $q('setupDb').value.trim(), r: $q('setupRoom').value.trim(), m: '', a: $q('setupAuth').value.trim()};
+      if(!o.u || !o.r || !o.a){ pm('Save the database address, room code and Firebase Web API key first.'); return; }
+      const link = location.origin + location.pathname + '#setup=' + encodeURIComponent('AG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+      try{ await navigator.clipboard.writeText(link); pm('Invite link copied. It only works together with a login.'); }
+      catch(e){ $q('setupPaste').value = link; pm('Could not copy by itself. The link is in the Setup code box above: select it and copy it.'); }
+    };
+    drawPeople();
+  }
 })();
 
 initSharedStorage();

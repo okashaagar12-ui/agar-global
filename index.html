@@ -474,6 +474,44 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   #reportView .rv-wrap{max-width:none;padding:0}
   .rv-sec,.hero{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .rv-print-title{display:block !important}
+  /* one A4 page: two columns, tighter lines, same readable type */
+  @page{size:A4;margin:8mm}
+  html,body{height:auto !important;min-height:0 !important;overflow:visible !important;padding:0 !important;margin:0 !important}
+  #reportView{height:auto !important;min-height:0 !important;inset:auto !important}
+  #rvBody .rv-main{display:block}
+  #rvBody .rv-main b{display:inline}
+  #rvBody .rv-main small{display:block}
+  #reportView,#reportView *{box-shadow:none !important;text-shadow:none !important}
+  #reportView .rv-wrap{padding:0 !important}
+  .rv-print-title{font-size:20.7px;margin:0 0 4px}
+  #rvBody{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;align-items:start;font-size:13.4px}
+  #rvBody > .hero,#rvBody > .rv-note,#rvBody > .rv-sec.rv-wide{grid-column:1 / -1}
+  #rvBody .hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0;padding:6px 10px;border:1px solid #999;border-radius:6px;background:#f2f2f2 !important;color:#000 !important}
+  #rvBody .hero *{color:#000 !important}
+  #rvBody .hero-label{font-size:13.4px;margin:0}
+  #rvBody .hero-figure{margin:0}
+  #rvBody .hero-figure .amount{font-size:24.4px}
+  #rvBody .hero-figure .unit{font-size:13.4px}
+  #rvBody .chips{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px}
+  #rvBody .chip{font-size:13.4px;padding:0;background:none !important}
+  #rvBody .rv-sec{margin:0;padding:3px 9px 4px;border:1px solid #999;border-radius:6px;background:#fff !important;color:#000 !important}
+  #rvBody .rv-sec h3{margin:3px 0 1px;font-size:14.6px}
+  #rvBody .rv-sec h3 small{font-size:12.2px;color:#333}
+  #rvBody .rv-info{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:3px 0}
+  #rvBody .rv-info div{padding:3px 6px;border-radius:4px;background:#f2f2f2 !important}
+  #rvBody .rv-info small{font-size:11.6px;color:#333}
+  #rvBody .rv-info b{font-size:14px}
+  #rvBody .rv-line{padding:4px 0;gap:0 8px}
+  #rvBody .rv-main b{font-size:14px}
+  #rvBody .rv-main small{font-size:11.6px;color:#333}
+  #rvBody .rv-kg{font-size:14px}
+  #rvBody .rv-ratio{font-size:12.2px;min-width:40px;color:#000}
+  #rvBody .rv-lot{margin-left:5px;padding:0 5px;font-size:11.6px;background:#e8e8e8 !important;color:#000}
+  #rvBody .rv-line.rv-sum{margin:2px -9px 0;padding:3px 9px;background:#eee !important;border-radius:0 0 5px 5px;grid-column:1 / -1}
+  #rvBody .rv-sec.rv-two{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+  #rvBody .rv-sec.rv-two > h3{grid-column:1 / -1}
+  #rvBody .rv-tot{padding:2px 0;font-size:13.4px}
+  #rvBody .rv-note{margin:0;padding:5px 9px;font-size:12.8px;line-height:1.35;border:1px solid #999;border-radius:6px;background:#fff !important}
 }
 .rv-print-title{display:none;font-size:20px;font-weight:800;margin:0 0 6px}
 .rv-tot{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -1016,7 +1054,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 6.3</div>
+<div class="foot">Agar Global calculator · version 6.4</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -2548,12 +2586,12 @@ function reportHtml(rec){
   '<div class="chips"><span class="chip">Difference <b>' + sign + kg(Math.abs(n.diff)) + ' kg</b></span>' +
   '<span class="chip">Finished <b>' + ratio(n.finNet) + '</b></span><span class="chip">By-products <b>' + ratio(n.byNet) + '</b></span>' +
   '<span class="chip">Invoice <b>' + kg(n.invTotal) + '</b></span></div></section>' +
-  '<div class="rv-sec"><h3>Document</h3><div class="rv-info">' +
+  '<div class="rv-sec rv-wide"><h3>Document</h3><div class="rv-info">' +
   '<div><small>Date</small><b>' + esc(dateTxt || '—') + '</b></div><div><small>Party</small><b>' + (esc(rec.party) || '—') + '</b></div>' +
   '<div><small>Processing no.</small><b>' + (esc(rec.processNo) || '—') + '</b></div>' + (recLots(rec).length ? '<div><small>Lot no.</small><b>' + esc(recLots(rec).join(', ')) + '</b></div>' : '') + '<div><small>Item</small><b>' + (esc(rawFirst.product) || '—') + '</b></div></div></div>' +
   '<div class="rv-sec"><h3>Raw material</h3>' + rawLines + '</div>' +
   '<div class="rv-sec"><h3>Finished products <small>' + kg(n.finNet) + ' kg · ' + ratio(n.finNet) + '</small></h3>' + fbLines(rec.fin, 'Finished total', n.finNet) + '</div>' +
-  '<div class="rv-sec"><h3>By-products <small>' + kg(n.byNet) + ' kg · ' + ratio(n.byNet) + '</small></h3>' + fbLines(rec.by, 'By-products total', n.byNet) + '</div>' +
+  '<div class="rv-sec rv-wide rv-two"><h3>By-products <small>' + kg(n.byNet) + ' kg · ' + ratio(n.byNet) + '</small></h3>' + fbLines(rec.by, 'By-products total', n.byNet) + '</div>' +
   '<div class="rv-sec"><h3>Invoice <small>Total ' + kg(n.invTotal) + '</small></h3>' + invLines + '</div>' +
   '<div class="rv-sec"><h3>Totals</h3>' +
   '<div class="rv-tot"><span>Raw material (net)</span><b>' + kg(n.rawNet) + ' kg</b></div>' +

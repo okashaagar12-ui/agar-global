@@ -433,7 +433,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-body{padding:4px 14px 14px}
 .bx-body h4{margin:14px 0 8px;font-size:13px;letter-spacing:.02em;color:var(--ink2);text-transform:uppercase}
 .bx-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.bx-row input[type=text],input[type=password]{flex:1;min-width:0}
+.bx-row input[type=text]{flex:1;min-width:0}
 .bx-row input[type=number]{width:96px;flex:none}
 .bx-x{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--sheet);color:var(--danger);font-size:18px;cursor:pointer}
 .bx-card{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sheet)}
@@ -448,7 +448,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .sheet h3{margin:0 0 4px;font-size:18px}
 .sheet .sheet-sum{font-size:13px;color:var(--ink2);margin:0 0 12px;line-height:1.4}
 .sheet label.small{display:block;margin:10px 0 4px}
-.sheet input[type=text],input[type=password]{width:100%}
+.sheet input[type=text]{width:100%}
 .sheet-actions{display:flex;gap:10px;margin-top:16px}
 .sheet-actions .btn{flex:1}
 .save-bar{margin-top:16px}
@@ -1016,7 +1016,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 6.2</div>
+<div class="foot">Agar Global calculator · version 6.3</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -2758,11 +2758,17 @@ function applyRestore(text){
 
   const current = loadSavedRecords();
   const have = new Set(current.map(r=>r.id));
-  let added = 0, already = 0, skipped = 0, covered = 0;
+  let added = 0, already = 0, skipped = 0, covered = 0, updated = 0;
   incoming.forEach(r=>{
     if(!r || typeof r.id !== 'string' || !r.summary || typeof r.summary !== 'object'){ skipped++; return; }
     covered++;
-    if(have.has(r.id)){ already++; return; }
+    if(have.has(r.id)){
+      // a newer copy of a record already here replaces it; otherwise the one here is kept
+      const idx = current.findIndex(x=>x.id === r.id);
+      if(idx >= 0 && (Number(r.updatedAt)||0) > (Number(current[idx].updatedAt)||0)){ current[idx] = r; updated++; }
+      else already++;
+      return;
+    }
     current.push(r); have.add(r.id); added++;
   });
   current.sort((a,b)=> idStamp(a) - idStamp(b));
@@ -2806,6 +2812,7 @@ function applyRestore(text){
   renderSavedSelect();
 
   let msg = 'Restored: ' + plural(added,'record','records') + ' added';
+  if(updated) msg += ', ' + plural(updated,'record','records') + ' updated to the newer copy';
   if(already) msg += ', ' + already + ' already on this phone';
   msg += ', ' + plural(namesAdded,'saved name','saved names') + ' added.';
   if(skipped) msg += ' ' + plural(skipped,'entry','entries') + ' in the file could not be used.';

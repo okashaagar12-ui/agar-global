@@ -509,6 +509,9 @@ body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
 .sh-tbl td.ed{user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow:visible;outline:2px solid var(--accent);outline-offset:-2px;background:var(--sheet) !important;color:var(--ink) !important;text-overflow:clip}
 .sh-tbl td.rn i.rr{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:row-resize;touch-action:none}
 .sh-tbl td.rn{position:sticky}
+.sh-tbl td.fh{position:relative;touch-action:none}
+.sh-tbl td.fh::after{content:'';position:absolute;right:0;bottom:0;width:9px;height:9px;background:var(--accent);border:1px solid #fff;box-sizing:border-box;cursor:crosshair}
+@media (pointer:coarse){.sh-tbl td.fh::after{width:16px;height:16px}}
 #repForm label.bx-tick{cursor:pointer}
 .exp-menu summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .exp-menu summary b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;text-align:right}
@@ -678,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -4477,7 +4480,7 @@ function shFreezeApply(){
 }
 function paintSel(){
   const wrap = $('shWrap'); const rc = selRect();
-  wrap.querySelectorAll('td.rg').forEach(t=> t.classList.remove('rg')); wrap.querySelectorAll('.sel').forEach(t=> t.classList.remove('sel')); wrap.querySelectorAll('td.ac').forEach(t=> t.classList.remove('ac'));
+  wrap.querySelectorAll('td.rg').forEach(t=> t.classList.remove('rg')); wrap.querySelectorAll('.sel').forEach(t=> t.classList.remove('sel')); wrap.querySelectorAll('td.ac').forEach(t=> t.classList.remove('ac')); wrap.querySelectorAll('td.fh').forEach(t=> t.classList.remove('fh'));
   if(!rc) return;
   wrap.querySelectorAll('tbody tr').forEach(tr=>{
     const r = Number(tr.dataset.r); if(r < rc.r1 || r > rc.r2) return;
@@ -4487,6 +4490,7 @@ function paintSel(){
   });
   if(sel.kind === 'col') wrap.querySelectorAll('th[data-col]').forEach(th=>{ if(inRect(rc, 0, Number(th.dataset.col))) th.classList.add('sel'); });
   const a = wrap.querySelector('tr[data-r="' + sel.ar + '"] td[data-c="' + sel.ac + '"]'); if(a && sel.kind !== 'row' && sel.kind !== 'col') a.classList.add('ac');
+  if(sel.kind === 'cell'){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
 }
 function setSel(r1, c1, r2, c2, kind, ar, ac){
   sel = {r1, c1, r2, c2, kind: kind || 'cell', ar: ar === undefined ? r1 : ar, ac: ac === undefined ? c1 : ac};
@@ -4715,6 +4719,48 @@ function shFillRight(){
     }
   });
   renderGrid();
+}
+// ---- fill handle (drag to fill down or right, like Excel's autofill)
+const FILL_LISTS = [['monday','tuesday','wednesday','thursday','friday','saturday','sunday'],['mon','tue','wed','thu','fri','sat','sun'],['january','february','march','april','may','june','july','august','september','october','november','december'],['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']];
+function fillSeries(src){
+  const n = src.length, vals = src.map(x=> x.v == null ? '' : String(x.v)), nums = vals.map(numOf);
+  if(src.some(x=>x.f)) return (t, k)=> vals[k];
+  const fmt = x=> String(Math.round(x * 1e9) / 1e9);
+  if(vals.every((v, i)=> v !== '' && !isNaN(nums[i]))){
+    if(n >= 2){ const step = (nums[n-1] - nums[0]) / (n - 1); return t=> fmt(nums[n-1] + step * (t + 1)); }
+    return (t, k)=> vals[k];
+  }
+  const m = vals.map(v=> /^(.*?)(\d+)$/.exec(v));
+  if(m.every(x=>x && x[1] === m[0][1])){
+    const ns = m.map(x=> Number(x[2])), last = m[n-1][2], step = n >= 2 ? (ns[n-1] - ns[0]) / (n - 1) : 1;
+    return t=>{ const v = String(Math.max(0, Math.round(ns[n-1] + step * (t + 1)))); return m[0][1] + (last.length > 1 && last.charAt(0) === '0' ? v.padStart(last.length, '0') : v); };
+  }
+  const lw = vals[n-1].trim().toLowerCase();
+  for(const L of FILL_LISTS){
+    const ix = L.indexOf(lw); if(ix < 0) continue;
+    const prev = n >= 2 ? L.indexOf(vals[n-2].trim().toLowerCase()) : -1; const step = prev >= 0 ? ((ix - prev) + L.length) % L.length || 1 : 1;
+    const o = vals[n-1].trim();
+    return t=>{ const w = L[(ix + step * (t + 1)) % L.length]; return o === o.toUpperCase() && o.length > 1 ? w.toUpperCase() : o.charAt(0) === o.charAt(0).toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w; };
+  }
+  return (t, k)=> vals[k];
+}
+function shAutoFill(rc, nr, nc){
+  const s = shGet(); if(!s || (nr === rc.r2 && nc === rc.c2)) return;
+  const vertical = nr > rc.r2; const n = vertical ? rc.r2 - rc.r1 + 1 : rc.c2 - rc.c1 + 1;
+  shMut(s, ()=>{
+    const lanes = []; for(let L = vertical ? rc.c1 : rc.r1; L <= (vertical ? rc.c2 : rc.r2); L++) lanes.push(L);
+    lanes.forEach(L=>{
+      const src = []; for(let k = 0; k < n; k++){ const r = vertical ? rc.r1 + k : L, c = vertical ? L : rc.c1 + k; src.push({r, c, v:(s.rows[r] || [])[c], f:s.fx[r + ',' + c], st:(s.fm[r] || [])[c] || 0}); }
+      const gen = fillSeries(src); const total = vertical ? nr - rc.r2 : nc - rc.c2;
+      for(let t = 0; t < total; t++){
+        const tr = vertical ? rc.r2 + 1 + t : L, tc = vertical ? L : rc.c2 + 1 + t, k = t % n, sc = src[k], key = tr + ',' + tc;
+        ensureCell(s, tr, tc);
+        if(sc.f){ s.fx[key] = shiftRefs(sc.f, tr - sc.r, tc - sc.c); s.rows[tr][tc] = ''; } else { delete s.fx[key]; s.rows[tr][tc] = gen(t, k); }
+        if(sc.st || (s.fm[tr] && s.fm[tr][tc])){ const row = s.fm[tr] || (s.fm[tr] = []); while(row.length <= tc) row.push(0); row[tc] = sc.st; }
+      }
+    });
+  });
+  setSel(rc.r1, rc.c1, nr, nc, 'cell', rc.r1, rc.c1); renderGrid();
 }
 // ---- find and replace
 function shFixTop(){ const t = $('shTools'); if(document.body.classList.contains('sh-full') && t) document.documentElement.style.setProperty('--shtop', Math.ceil(t.getBoundingClientRect().bottom) + 'px'); }
@@ -5039,7 +5085,7 @@ function initReportsUI(){
     else if(!e.target.closest('#shTools button[data-t="fill"],#shTools button[data-t="fg"]')) p.hidden = true;
   });
   // ---- Excel-style selection, keyboard and editing
-  const wrap = $('shWrap'); let drag = null, rsz = null, lastPt = 'mouse', wasActive = false;
+  const wrap = $('shWrap'); let drag = null, rsz = null, fillDrag = null, lastPt = 'mouse', wasActive = false;
   const fb = $('shFx'), addr = $('shAddr');
   document.querySelectorAll('#repSeg button').forEach(b=> b.onclick = ()=>{ if(ed) endEdit(true, null); shGroup = b.dataset.top; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; renderReports(); });
   $('shTabs').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; if(ed) endEdit(true, null); shCur = b.dataset.id; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; if(document.body.classList.contains('sh-full')) $('shFullTitle').textContent = SHEETS[shCur].name; renderReports(); };
@@ -5050,6 +5096,7 @@ function initReportsUI(){
     if(cr){ const c = Number(cr.dataset.cr); e.preventDefault(); rsz = {k:'c', c, x:e.clientX, w:s.cw[c] || 96, col: wrap.querySelectorAll('col')[c + 1]}; try{ cr.setPointerCapture(e.pointerId); }catch(_){} return; }
     if(rr){ const r = Number(rr.dataset.rr); const tr = rr.closest('tr'); e.preventDefault(); rsz = {k:'r', r, y:e.clientY, h:(s.rh[r] || tr.getBoundingClientRect().height / shZoom), tr}; try{ rr.setPointerCapture(e.pointerId); }catch(_){} return; }
     const td = e.target.closest && e.target.closest('td[data-c]'); if(!td) return;
+    if(td.classList.contains('fh') && !ed && !shRange){ const b = td.getBoundingClientRect(), hit = e.pointerType === 'mouse' ? 12 : 26; if(e.clientX > b.right - hit && e.clientY > b.bottom - hit){ e.preventDefault(); fillDrag = {rc: selRect()}; return; } }
     if(ed && ed.td === td) return;
     if(ed) endEdit(true, null);
     if(shRange) return;
@@ -5070,7 +5117,16 @@ function initReportsUI(){
     if(rsz.k === 'c'){ const w = Math.max(40, Math.min(600, rsz.w + (e.clientX - rsz.x) / shZoom)); rsz.cur = w; if(rsz.col) rsz.col.style.width = w + 'px'; }
     else { const h = Math.max(14, Math.min(500, rsz.h + (e.clientY - rsz.y) / shZoom)); rsz.cur = h; rsz.tr.style.height = h + 'px'; }
   });
+  document.addEventListener('pointermove', e=>{
+    if(!fillDrag) return;
+    const wr = wrap.getBoundingClientRect(); if(e.clientY > wr.bottom - 24) wrap.scrollTop += 24; else if(e.clientY < wr.top + 60) wrap.scrollTop -= 24; if(e.clientX > wr.right - 24) wrap.scrollLeft += 24;
+    const el = document.elementFromPoint(e.clientX, e.clientY); const td = el && el.closest && el.closest('#shWrap td[data-c]'); if(!td) return;
+    const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c), rc = fillDrag.rc;
+    const dr = Math.max(0, r - rc.r2), dc = Math.max(0, c - rc.c2); let nr = rc.r2, nc = rc.c2; if(dr || dc){ if(dr >= dc) nr = r; else nc = c; }
+    fillDrag.nr = nr; fillDrag.nc = nc; setSel(rc.r1, rc.c1, nr, nc, 'cell', rc.r1, rc.c1);
+  });
   const endPtr = ()=>{
+    if(fillDrag){ const F = fillDrag; fillDrag = null; if(F.nr !== undefined) shAutoFill(F.rc, F.nr, F.nc); }
     if(rsz){ const s = shGet(); const R = rsz; rsz = null;
       if(s && R.cur){ if(R.k === 'c' && R.cur !== (s.cw[R.c] || 96)){ shMut(s, ()=>{ s.cw[R.c] = Math.round(R.cur); }); renderGrid(); } else if(R.k === 'r' && Math.round(R.cur) !== Math.round(R.h)){ shMut(s, ()=>{ s.rh[R.r] = Math.round(R.cur); }); renderGrid(); } } }
     drag = null; wrap.classList.remove('dragging');

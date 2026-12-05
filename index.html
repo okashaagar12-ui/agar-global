@@ -664,7 +664,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -935,6 +935,7 @@ body.role-saved .sync-pill{pointer-events:none}
           </select>
         </div>
         <div class="sh-scroll">
+          <button type="button" data-t="zout" title="Zoom out">−</button><button type="button" data-t="z100" title="Reset zoom">100%</button><button type="button" data-t="zin" title="Zoom in">+</button>
           <button type="button" data-t="undo" title="Undo">↶</button><button type="button" data-t="redo" title="Redo">↷</button>
           <button type="button" data-t="b" title="Bold"><b>B</b></button><button type="button" data-t="i" title="Italic"><i>I</i></button><button type="button" data-t="u" title="Underline"><u>U</u></button>
           <button type="button" data-t="fill" title="Fill colour">Fill</button><button type="button" data-t="fg" title="Text colour">Text</button>
@@ -4078,6 +4079,8 @@ const SH_GROUPS = {leads:'Leads', export:'Export', stock:'Stock'};
 const ST_COL = {g:{bg:'#c6efce', fg:'#006100', name:'Payment received'}, y:{bg:'#ffeb9c', fg:'#7f6000', name:'Partly received'}, r:{bg:'#ffc7ce', fg:'#9c0006', name:'Shipment stuck / cancelled'}};
 function shLoad(){ try{ const d = JSON.parse(localStorage.getItem(SH_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; }catch(e){ return {}; } }
 let SHEETS = shLoad();
+let shZoom = Math.max(0.4, Math.min(2.5, Number(localStorage.getItem('agarGlobal.shZoom')) || 1));
+function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
 let shGroup = 'leads', shCur = '', sel = null, shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};
 function shFix(s){
@@ -4353,7 +4356,7 @@ function renderGrid(){
   const head = {}, cover = {};
   if(!filtering) s.mg.forEach(m=>{ head[m.r + ',' + m.c] = m; for(let i = 0; i < m.rs; i++) for(let j = 0; j < m.cs; j++) if(i || j) cover[(m.r+i) + ',' + (m.c+j)] = 1; });
   let tw = 44; const cols = []; for(let c = 0; c < w; c++){ const cw = s.cw[c] || 96; tw += cw; cols.push('<col style="width:' + cw + 'px">'); }
-  let h = '<table class="sh-tbl" style="width:' + tw + 'px"><colgroup><col style="width:44px">' + cols.join('') + '</colgroup><thead><tr><th class="rn"></th>';
+  let h = '<table class="sh-tbl" style="zoom:' + shZoom + ';width:' + tw + 'px"><colgroup><col style="width:44px">' + cols.join('') + '</colgroup><thead><tr><th class="rn"></th>';
   for(let c = 0; c < w; c++) h += '<th data-col="' + c + '" class="' + (sel && sel.kind === 'col' && inRect(rc, 0, c) ? 'sel' : '') + '">' + colName(c) + '<i class="cr" data-cr="' + c + '"></i></th>';
   h += '</tr></thead><tbody>';
   let shown = 0, matched = 0;
@@ -4382,7 +4385,7 @@ function renderGrid(){
   wrap.scrollLeft = sx; wrap.scrollTop = sy;
   const more = $('shMore'); more.hidden = matched <= shown; more.textContent = 'Show more rows (' + (matched - shown + (s.frz ? Math.min(s.frz, s.rows.length) : 0)).toLocaleString('en-US') + ' left)';
   $('shNote').textContent = filtering ? matched.toLocaleString('en-US') + ' rows match' : 'Tap a cell to edit. Tap a row number or column letter to select it.';
-  shFreezeApply(); paintSel();
+  shFreezeApply(); paintSel(); const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%';
 }
 function shFreezeApply(){
   const s = shGet(); if(!s || !s.frz) return; const wrap = $('shWrap'); const th = wrap.querySelector('thead th'); let top = th ? th.offsetHeight : 0;
@@ -4631,7 +4634,7 @@ async function xlsxRead(buf){
     const xfs = sd.getElementsByTagName('cellXfs')[0];
     if(xfs) Array.from(kids(xfs, 'xf')).forEach(x=>{
       const st = {}; const f = fonts[Number(x.getAttribute('fontId') || 0)] || {};
-      if(f.b) st.b = 1; if(f.i) st.i = 1; if(f.u) st.u = 1; if(f.fg && f.fg !== '#000000' && f.fg !== '#ffffff') st.fg = f.fg;
+      if(f.b) st.b = 1; if(f.i) st.i = 1; if(f.u) st.u = 1; if(f.fg && f.fg !== '#000000') st.fg = f.fg;
       const fl = fills[Number(x.getAttribute('fillId') || 0)]; if(fl) st.bg = fl;
       if(borders[Number(x.getAttribute('borderId') || 0)]) st.bd = 1;
       const al = kids(x, 'alignment')[0]; if(al){ const h = al.getAttribute('horizontal'); if(h === 'center' || h === 'right' || h === 'left') st.al = h; if(al.getAttribute('wrapText') === '1') st.wr = 1; }
@@ -4648,10 +4651,11 @@ async function xlsxRead(buf){
     let target = relMap[rid]; if(!target) continue; target = target.replace(/^\/?(xl\/)?/, 'xl/');
     const raw = await get(target); if(!raw) continue;
     const sd = xml(raw); const rows = [], fmR = [], fx = {}, rh = {}; const pal = [], palMap = new Map(), xfToId = {};
-    let maxC = 0, maxR = -1; const shared = {}; const styled = [];
+    let maxC = 0, maxR = -1; const shared = {}; const styled = []; const seen = new Set(); const rowSt = {}, colSt = {};
     const styId = xi=>{ if(xfToId[xi] !== undefined) return xfToId[xi]; const x = xfSty[xi]; let id = 0; if(x && Object.keys(x.st).length){ const j = JSON.stringify(x.st); let ix = palMap.get(j); if(ix === undefined){ pal.push(x.st); ix = pal.length - 1; palMap.set(j, ix); } id = ix + 1; } xfToId[xi] = id; return id; };
     Array.from(sd.getElementsByTagName('row')).forEach((rw, ri)=>{
       const r = rw.getAttribute('r') ? Number(rw.getAttribute('r')) - 1 : ri; if(r > 100000) return;
+      if(rw.getAttribute('customFormat') === '1' && rw.getAttribute('s')) rowSt[r] = Number(rw.getAttribute('s'));
       if(rw.getAttribute('customHeight') === '1' && rw.getAttribute('ht')) rh[r] = Math.round(Number(rw.getAttribute('ht')) * 96 / 72);
       Array.from(rw.getElementsByTagName('c')).forEach(c=>{
         const t = c.getAttribute('t'); const vEl = c.getElementsByTagName('v')[0]; const fEl = c.getElementsByTagName('f')[0]; const xi = Number(c.getAttribute('s') || 0); const xs = xfSty[xi];
@@ -4662,7 +4666,7 @@ async function xlsxRead(buf){
           if(t === 's') v = ss[Number(rv)] || ''; else if(t === 'str' || t === 'e') v = rv; else if(t === 'b') v = rv === '1' ? 'TRUE' : 'FALSE';
           else { const num = Number(rv); v = isNaN(num) ? rv : (xs && xs.date ? fmtDate(num) : String(Math.round(num * 1e9) / 1e9)); }
         }
-        v = String(v).replace(/\r/g, ''); const ci = cIdx(c.getAttribute('r') || 'A1');
+        v = String(v).replace(/\r/g, ''); const ci = cIdx(c.getAttribute('r') || 'A1'); seen.add(r * 100000 + ci);
         if(fEl){
           let f = fEl.textContent; const ft = fEl.getAttribute('t');
           if(ft === 'shared'){ const si = fEl.getAttribute('si'); if(f){ shared[si] = {f, r, c: ci}; } else if(shared[si]) f = shiftRefs('=' + shared[si].f, r - shared[si].r, ci - shared[si].c).slice(1); else f = ''; }
@@ -4675,7 +4679,18 @@ async function xlsxRead(buf){
         if(ci + 1 > maxC) maxC = ci + 1; if(r > maxR) maxR = r;
       });
     });
+    const colsEl0 = sd.getElementsByTagName('cols')[0];
+    if(colsEl0) Array.from(colsEl0.getElementsByTagName('col')).forEach(cl=>{ const st = cl.getAttribute('style'); if(!st) return; const mn = Number(cl.getAttribute('min')) - 1, mx = Math.min(Number(cl.getAttribute('max')) - 1, 59); for(let i = mn; i <= mx; i++) colSt[i] = Number(st); });
+    const visible = sid=> { const o = sid ? pal[sid - 1] : null; return !!(o && (o.bg || o.bd)); };
+    // coloured or bordered blank cells just beyond the data are part of the sheet's look
+    styled.forEach(([r, ci, sid])=>{ if(visible(sid) && r < 3000 && ci < 60){ if(r > maxR) maxR = r; if(ci + 1 > maxC) maxC = ci + 1; } });
+    Object.keys(rowSt).forEach(r=>{ if(visible(styId(rowSt[r])) && Number(r) < 3000 && Number(r) <= maxR + 0){ } });
     styled.forEach(([r, ci, sid])=>{ if(r <= maxR && ci < maxC){ while(fmR.length <= r) fmR.push(null); const fr = fmR[r] || (fmR[r] = []); while(fr.length <= ci) fr.push(0); fr[ci] = sid; } });
+    // row and column default styles for cells that have no cell element of their own
+    for(let r = 0; r <= maxR; r++) for(let ci = 0; ci < maxC; ci++){
+      if(seen.has(r * 100000 + ci)) continue; const xi = rowSt[r] !== undefined ? rowSt[r] : colSt[ci]; if(xi === undefined) continue;
+      const sid = styId(xi); if(!sid) continue; while(fmR.length <= r) fmR.push(null); const fr = fmR[r] || (fmR[r] = []); while(fr.length <= ci) fr.push(0); fr[ci] = sid;
+    }
     const trimmed = []; for(let r = 0; r <= maxR; r++){ const x = (rows[r] || []).slice(); while(x.length < maxC) x.push(''); trimmed.push(x); }
     const fm = []; for(let r = 0; r <= maxR; r++) fm.push(fmR[r] || null);
     const cw = {}; const colsEl = sd.getElementsByTagName('cols')[0];
@@ -4842,6 +4857,7 @@ function initReportsUI(){
     else if(t === 'copy'){ if(shCopy()) toast('Copied.'); else toast('Tap a cell first.'); }
     else if(t === 'paste'){ if(!sel){ toast('Tap a cell first.'); return; } if(shClip) shPaste(null); else if(navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(x=>shPaste(x)).catch(()=> toast('Copy something in the sheet first.')); else toast('Copy something in the sheet first.'); }
     else if(t === 'range'){ shRange = !shRange; shRangeStep = 0; b.classList.toggle('on', shRange); toast(shRange ? 'Range on: tap the first cell, then the last cell.' : 'Range off.'); renderGrid(); }
+    else if(t === 'zin') shSetZoom(shZoom * 1.15); else if(t === 'zout') shSetZoom(shZoom / 1.15); else if(t === 'z100') shSetZoom(1);
     else if(t === 'freeze') shFreeze(); else if(t === 'merge') shMerge();
   });
   document.addEventListener('click', e=>{
@@ -4894,7 +4910,12 @@ function initReportsUI(){
     if(!drag.moved && r === drag.ar && c === drag.ac) return;
     drag.moved = true; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); wrap.classList.add('dragging'); setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac);
   });
-  wrap.addEventListener('pointermove', e=>{ if(rsz){ const w = Math.max(40, Math.min(600, rsz.w + e.clientX - rsz.x)); rsz.cur = w; if(rsz.col) rsz.col.style.width = w + 'px'; } });
+  wrap.addEventListener('wheel', e=>{ if(e.ctrlKey || e.metaKey){ e.preventDefault(); shSetZoom(shZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, {passive:false});
+  let pinch = null;
+  wrap.addEventListener('touchstart', e=>{ if(e.touches.length === 2){ pinch = {d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: shZoom}; } }, {passive:true});
+  wrap.addEventListener('touchmove', e=>{ if(pinch && e.touches.length === 2){ e.preventDefault(); const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); shSetZoom(pinch.z * d / pinch.d); } }, {passive:false});
+  wrap.addEventListener('touchend', ()=>{ pinch = null; }, {passive:true});
+  wrap.addEventListener('pointermove', e=>{ if(rsz){ const w = Math.max(40, Math.min(600, rsz.w + (e.clientX - rsz.x) / shZoom)); rsz.cur = w; if(rsz.col) rsz.col.style.width = w + 'px'; } });
   const endPtr = ()=>{ if(rsz){ const s = shGet(); if(s && rsz.cur && rsz.cur !== (s.cw[rsz.c] || 96)){ shMut(s, ()=>{ s.cw[rsz.c] = rsz.cur; }); renderGrid(); } rsz = null; } drag = null; wrap.classList.remove('dragging'); };
   document.addEventListener('pointerup', endPtr); document.addEventListener('pointercancel', endPtr);
   wrap.addEventListener('click', e=>{

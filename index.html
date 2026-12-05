@@ -459,6 +459,13 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .sh-tbl th.rn{left:0;z-index:3;min-width:40px;cursor:default}
 .sh-tbl tr.hd td:not(.rn){font-weight:700;background:var(--field)}
 .sh-tbl tr.sel td,.sh-tbl td.sel,.sh-tbl th.sel{background:var(--accent-soft)}
+body.sh-full{overflow:hidden}
+body.sh-full .sh-wrap{position:fixed;left:0;right:0;top:52px;bottom:0;max-height:none;border-radius:0;border-width:1px 0 0;z-index:60}
+body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:8px;z-index:70;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.sh-fullbar{position:fixed;left:0;right:0;top:0;height:52px;z-index:65;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--sheet);border-bottom:1px solid var(--line)}
+.sh-fullbar[hidden]{display:none}
+.sh-fullbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.sh-fullbar input{width:90px;min-width:0;flex:none}
 #repForm label.bx-tick{cursor:pointer}
 .exp-menu summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .exp-menu summary b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;text-align:right}
@@ -628,7 +635,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -879,7 +886,7 @@ body.role-saved .sync-pill{pointer-events:none}
           <button class="btn btn-secondary btn-sm" id="shNew" type="button">New sheet</button>
           <button class="btn btn-secondary btn-sm" id="repCsv" type="button">Download</button>
           <button class="btn btn-secondary btn-sm" id="shRename" type="button">Rename</button>
-          <button class="btn btn-secondary btn-sm" id="shDelSheet" type="button">Delete sheet</button>
+          <button class="btn btn-primary btn-sm" id="shFullBtn" type="button">Full page</button>
         </div>
         <input type="file" id="shFile" accept=".xlsx,.csv" hidden>
         <div class="sh-bar" id="shBar" hidden></div>
@@ -894,6 +901,14 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 </main>
+
+<div class="sh-fullbar" id="shFullBar" hidden>
+  <button type="button" class="btn btn-secondary btn-sm" id="shFullClose">Close</button>
+  <b id="shFullTitle"></b>
+  <input type="text" id="shFullSearch" placeholder="Search" autocomplete="off">
+  <button type="button" class="btn btn-secondary btn-sm" id="shFullRow">+ Row</button>
+  <button type="button" class="btn btn-secondary btn-sm" id="shFullCol">+ Col</button>
+</div>
 
 <div class="sheet-back" id="repSheet" hidden role="dialog" aria-modal="true" aria-labelledby="repSheetTitle">
   <div class="sheet">
@@ -4015,7 +4030,7 @@ function renderReports(){
   const s = shGet();
   $('repHeroCount').textContent = s ? (s.rows.length).toLocaleString('en-US') : '0';
   $('repHeroUnit').textContent = s ? 'rows in ' + s.name : 'sheets';
-  ['shRename','shDelSheet','repCsv','shAddRow','shAddCol','repSearch'].forEach(id=> $(id).disabled = !s);
+  ['shRename','shFullBtn','repCsv','shAddRow','shAddCol','repSearch'].forEach(id=> $(id).disabled = !s);
   renderShBar(); renderGrid();
 }
 function renderShBar(){
@@ -4025,7 +4040,6 @@ function renderShBar(){
   const lbl = shSelRow >= 0 ? 'Row ' + (shSelRow+1) : 'Column ' + colName(shSelCol);
   bar.innerHTML = '<span>' + lbl + '</span>' +
     '<button type="button" class="btn btn-secondary btn-sm" data-a="ins">Insert ' + (shSelRow >= 0 ? 'below' : 'right') + '</button>' +
-    '<button type="button" class="btn btn-secondary btn-sm" data-a="del">Delete</button>' +
     '<button type="button" class="btn btn-secondary btn-sm" data-a="x">Close</button>';
 }
 function renderGrid(){
@@ -4198,13 +4212,13 @@ function initReportsUI(){
     SHEETS[s.id] = s; shTouch(s); shCur = s.id; renderReports();
   };
   $('shRename').onclick = ()=>{ const s = shGet(); if(!s) return; const name = (prompt('Rename sheet', s.name) || '').trim(); if(!name) return; s.name = name; shTouch(s); renderReports(); };
-  let delArm = 0;
-  $('shDelSheet').onclick = ()=>{
-    const s = shGet(); if(!s) return;
-    if(Date.now() - delArm > 3500){ delArm = Date.now(); $('shDelSheet').textContent = 'Tap again to delete'; setTimeout(()=>{ $('shDelSheet').textContent = 'Delete sheet'; }, 3500); return; }
-    delArm = 0; $('shDelSheet').textContent = 'Delete sheet';
-    s.del = true; s.rows = []; shTouch(s); shCur = ''; renderReports();
-  };
+  function shFull(on){ document.body.classList.toggle('sh-full', on); $('shFullBar').hidden = !on; if(on){ $('shFullTitle').textContent = (shGet()||{}).name || ''; $('shFullSearch').value = $('repSearch').value; } }
+  $('shFullBtn').onclick = ()=> shFull(true);
+  $('shFullClose').onclick = ()=> shFull(false);
+  $('shFullSearch').oninput = ()=>{ $('repSearch').value = $('shFullSearch').value; shLimit = 400; renderGrid(); };
+  $('shFullRow').onclick = ()=> $('shAddRow').click();
+  $('shFullCol').onclick = ()=> $('shAddCol').click();
+  document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.body.classList.contains('sh-full') && !(e.target.matches && e.target.matches('td'))) shFull(false); });
   $('shAddRow').onclick = ()=>{ const s = shGet(); if(!s) return; s.rows.push(new Array(Math.max(1, shWidth(s.rows))).fill('')); shTouch(s); shLimit = Math.max(shLimit, s.rows.length + 1); renderReports(); const w = $('shWrap'); w.scrollTop = w.scrollHeight; };
   $('shAddCol').onclick = ()=>{ const s = shGet(); if(!s) return; if(!s.rows.length) s.rows.push([]); s.rows.forEach(r=>r.push('')); shTouch(s); renderReports(); const w = $('shWrap'); w.scrollLeft = w.scrollWidth; };
   $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
@@ -4228,7 +4242,6 @@ function initReportsUI(){
     if(rn){ shSelRow = Number(rn.parentElement.dataset.r); shSelCol = -1; renderShBar(); wrap.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel')); rn.parentElement.classList.add('sel'); wrap.querySelectorAll('.sel').forEach(x=>{ if(x.tagName === 'TH') x.classList.remove('sel'); }); }
     else if(th){ shSelCol = Number(th.dataset.col); shSelRow = -1; renderShBar(); wrap.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); th.classList.add('sel'); }
   });
-  let barDel = 0;
   $('shBar').addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return; const s = shGet(); if(!s) return; const a = b.dataset.a;
     if(a === 'x'){ shSelRow = shSelCol = -1; renderReports(); return; }
@@ -4236,12 +4249,6 @@ function initReportsUI(){
       if(shSelRow >= 0) s.rows.splice(shSelRow + 1, 0, new Array(Math.max(1, shWidth(s.rows))).fill(''));
       else s.rows.forEach(r=> r.splice(shSelCol + 1, 0, ''));
       shTouch(s); renderReports(); return;
-    }
-    if(a === 'del'){
-      if(Date.now() - barDel > 3500){ barDel = Date.now(); b.textContent = 'Tap again to delete'; return; }
-      barDel = 0;
-      if(shSelRow >= 0) s.rows.splice(shSelRow, 1); else s.rows.forEach(r=> r.splice(shSelCol, 1));
-      shSelRow = shSelCol = -1; shTouch(s); renderReports();
     }
   });
 }

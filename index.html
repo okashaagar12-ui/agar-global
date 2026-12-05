@@ -664,7 +664,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -3246,7 +3246,13 @@ function applyRestore(text){
 
   if(Array.isArray(d.sheets)){
     let sch = false;
-    d.sheets.forEach(x=>{ if(x && x.id && Array.isArray(x.rows) && !SHEETS[x.id]){ SHEETS[x.id] = shFix(x); sch = true; queueSheetsUp(x.id); } });
+    d.sheets.forEach(x=>{
+      if(!x || !x.id || !Array.isArray(x.rows)) return;
+      if(SHEETS[x.id]) return;
+      const old = Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name && (o.v || 0) < 2 && (x.v || 0) >= 2);
+      if(old){ x.id = old.id; x.ord = old.ord; x.at = Date.now(); delete UND[old.id]; SHEETS[old.id] = shFix(x); sch = true; queueSheetsUp(old.id); return; }
+      SHEETS[x.id] = shFix(x); sch = true; queueSheetsUp(x.id);
+    });
     if(sch){ shPersist(); try{ renderReports(); }catch(e){} }
   }
   if(Array.isArray(d.savedCalcs)){
@@ -4176,6 +4182,11 @@ function fxTokens(f){
   }
   return out;
 }
+const FX_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fxToday(withTime){ const d = new Date(); return String(d.getDate()).padStart(2,'0') + '-' + FX_MON[d.getMonth()] + '-' + d.getFullYear() + (withTime ? ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') : ''); }
+function shHasVol(s){ return Object.keys(s.fx || {}).some(k=> /\b(TODAY|NOW)\s*\(/i.test(s.fx[k])); }
+function shRefreshVol(s){ if(s && shHasVol(s)){ shRecalc(s); shPersist(); return true; } return false; }
+setInterval(()=>{ const s = shGet(); if(s && shHasVol(s) && !shEditing){ const before = JSON.stringify(s.rows[0]) + s.rows.length; shRefreshVol(s); if(document.body.dataset.view === 'reports' && !$('repSheet').hidden === false) renderGrid(); } }, 60000);
 function fxRun(s, f, ctx){
   const T = fxTokens(f.replace(/^=/, '')); let i = 0;
   const peek = ()=> T[i], next = ()=> T[i++];
@@ -4233,6 +4244,8 @@ function fxRun(s, f, ctx){
       case 'ABS': return Math.abs(num(a[0]));
       case 'ROUND': { const d = a[1] === undefined ? 0 : num(a[1]); const k = Math.pow(10, d); return Math.round(num(a[0]) * k + (num(a[0]) < 0 ? -1e-9 : 1e-9)) / k; }
       case 'IF': { const c = a[0]; const t = (typeof c === 'string') ? (c !== '' && c.toLowerCase() !== 'false') : !!c; return t ? (a[1] === undefined ? true : a[1]) : (a[2] === undefined ? false : a[2]); }
+      case 'TODAY': return fxToday(false);
+      case 'NOW': return fxToday(true);
       case 'AND': return flat(a).every(x=>!!x.v && x.v !== 'FALSE');
       case 'OR': return flat(a).some(x=>!!x.v && x.v !== 'FALSE');
       default: throw new Error('fn');
@@ -4282,6 +4295,7 @@ function shVerify(s){   // keep a formula live only if this engine reproduces Ex
   const cached = {}; keys.forEach(k=>{ const p = k.split(','); cached[k] = (s.rows[+p[0]] || [])[+p[1]]; });
   keys.forEach(k=>{
     let ok = false;
+    if(/^=?\s*(TODAY|NOW)\(\)\s*$/i.test(s.fx[k])){ kept++; return; }
     try{
       const sctx = {done:{}, stack:{}, bad:{}, strict:true};
       const v = fxRun(s, s.fx[k], sctx);
@@ -4309,7 +4323,7 @@ function renderReports(){
   $('shTabs').innerHTML = list.map(s=>'<button type="button" data-id="' + s.id + '" class="' + (s.id === shCur ? 'on' : '') + '">' + esc(s.name) + '</button>').join('');
   const on = $('shTabs').querySelector('.on'); if(on && on.scrollIntoView) on.scrollIntoView({inline:'nearest', block:'nearest'});
   $('repHeroLabel').textContent = SH_GROUPS[shGroup];
-  const s = shGet();
+  const s = shGet(); if(s) shRefreshVol(s);
   $('repHeroCount').textContent = s ? s.rows.length.toLocaleString('en-US') : '0';
   $('repHeroUnit').textContent = s ? 'rows in ' + s.name : 'sheets';
   let chips = '';
@@ -4652,7 +4666,7 @@ async function xlsxRead(buf){
         if(fEl){
           let f = fEl.textContent; const ft = fEl.getAttribute('t');
           if(ft === 'shared'){ const si = fEl.getAttribute('si'); if(f){ shared[si] = {f, r, c: ci}; } else if(shared[si]) f = shiftRefs('=' + shared[si].f, r - shared[si].r, ci - shared[si].c).slice(1); else f = ''; }
-          if(f && ft !== 'array' && !(xs && xs.date)) fx[r + ',' + ci] = '=' + f;
+          if(f && ft !== 'array' && (!(xs && xs.date) || /^\s*(TODAY|NOW)\(\)\s*$/i.test(f))) fx[r + ',' + ci] = '=' + f;
         }
         const sid = styId(xi);
         if(v === ''){ if(sid) styled.push([r, ci, sid]); return; }
@@ -4774,7 +4788,7 @@ function shDoImport(){
   let last = '', live = 0; const base = Date.now();
   picks.forEach((x, i)=>{
     const ex = shList(shGroup).find(s=>s.name.toLowerCase() === x.name.toLowerCase());
-    const s = ex || {id: shId(), group: shGroup, name: x.name, ord: base + i};
+    const s = ex || {id: shId(), group: shGroup, name: x.name, ord: base + i}; s.v = 2;
     ['rows','fm','sty','fx','cw','rh','mg','rs','frz'].forEach(k=>{ s[k] = x[k] !== undefined ? JSON.parse(JSON.stringify(x[k])) : (k === 'frz' ? 0 : (k === 'rows' || k === 'fm' || k === 'sty' || k === 'mg' || k === 'rs') ? [] : {}); });
     shNorm(s.rows); live += shVerify(s); SHEETS[s.id] = s; delete UND[s.id]; shTouch(s); last = s.id;
   });
@@ -4801,7 +4815,7 @@ function initReportsUI(){
   $('repCsv').onclick = repCsv; $('shXlsx').onclick = shXlsx;
   $('shNew').onclick = ()=>{
     const name = (prompt('Name for the new sheet') || '').trim(); if(!name) return;
-    const s = shFix({id: shId(), group: shGroup, name, ord: Date.now(), rows: Array.from({length:30}, ()=> new Array(10).fill(''))});
+    const s = shFix({id: shId(), group: shGroup, name, v: 2, ord: Date.now(), rows: Array.from({length:30}, ()=> new Array(10).fill(''))});
     SHEETS[s.id] = s; shTouch(s); shCur = s.id; renderReports();
   };
   $('shRename').onclick = ()=>{ const s = shGet(); if(!s) return; const name = (prompt('Rename sheet', s.name) || '').trim(); if(!name) return; s.name = name; shTouch(s); renderReports(); };

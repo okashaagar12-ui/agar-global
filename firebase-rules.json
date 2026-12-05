@@ -25,6 +25,10 @@
         "calcs": {
           ".read": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'saved')",
           ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || root.child('roles').child(auth.uid).val() === 'saved')"
+        },
+        "sheets": {
+          ".read": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'",
+          ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'"
         }
       }
     }

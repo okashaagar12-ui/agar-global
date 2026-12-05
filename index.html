@@ -38,6 +38,7 @@
 body[data-view="selling"]{ --accent:#2563C9; --accent-soft:#E1EAFA; --slab:#112F63; }
 body[data-view="records"]{ --accent:#A3610B; --accent-soft:#F5E8D2; --slab:#3A2A12; }
 body[data-view="saved"]{ --accent:#7A3FB5; --accent-soft:#EDE3F7; --slab:#34194F; }
+body[data-view="reports"]{ --accent:#0E7C86; --accent-soft:#D9F0F2; --slab:#0A3C42; }
 
 @media (prefers-color-scheme: dark){
   :root{
@@ -46,6 +47,7 @@ body[data-view="saved"]{ --accent:#7A3FB5; --accent-soft:#EDE3F7; --slab:#34194F
     --accent:#4CC38A; --accent-soft:#163528; --accent-ink:#06150D; --slab:#134E37;
   }
   body[data-view="selling"]{ --accent:#6EA3FF; --accent-soft:#16264A; --accent-ink:#06122B; --slab:#1B3F85; }
+  body[data-view="reports"]{ --accent:#5FD0DB; --accent-soft:#0F2F34; --accent-ink:#04191C; --slab:#12606A; }
   body[data-view="saved"]{ --accent:#C79BF2; --accent-soft:#2E1A47; --accent-ink:#1B0C2E; --slab:#5A2F8A; }
   body[data-view="records"]{ --accent:#E9A94A; --accent-soft:#3A2A10; --accent-ink:#241603; --slab:#5A4219; }
 }
@@ -89,7 +91,7 @@ button{font-family:inherit}
 
 .nav{
   position:fixed;left:0;right:0;bottom:0;z-index:60;
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
   background:var(--sheet);border-top:1px solid var(--line);
   padding:6px 8px calc(6px + env(safe-area-inset-bottom));
 }
@@ -205,7 +207,7 @@ button{font-family:inherit}
 label.small{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin-bottom:6px}
 .hint{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.45;max-width:62ch}
 
-input[type=text],input[type=password],input[type=number],input[type=date],select{
+input[type=password],input[type=text],input[type=number],input[type=date],select{
   width:100%;height:48px;padding:0 14px;
   border:1.5px solid transparent;border-radius:12px;
   background:var(--field);color:var(--ink);
@@ -444,6 +446,20 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
 .bx-row select{flex:1;min-width:0}
+.sh-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sh-top select,.sh-top input{width:100%;min-width:0}
+.sh-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sh-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:var(--accent-soft);font-size:13px;font-weight:700;color:var(--accent)}
+.sh-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--sheet);-webkit-overflow-scrolling:touch}
+.sh-tbl{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.sh-tbl td,.sh-tbl th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;min-width:84px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;font-weight:400;color:var(--ink);background:var(--sheet)}
+.sh-tbl td:focus{outline:2px solid var(--accent);outline-offset:-2px;white-space:pre-wrap;overflow:visible;background:var(--field)}
+.sh-tbl th{position:sticky;top:0;z-index:2;background:var(--field);color:var(--ink2);font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.sh-tbl td.rn{position:sticky;left:0;z-index:1;min-width:40px;max-width:48px;background:var(--field);color:var(--ink2);font-size:11px;text-align:center;cursor:pointer;padding:6px 4px}
+.sh-tbl th.rn{left:0;z-index:3;min-width:40px;cursor:default}
+.sh-tbl tr.hd td:not(.rn){font-weight:700;background:var(--field)}
+.sh-tbl tr.sel td,.sh-tbl td.sel,.sh-tbl th.sel{background:var(--accent-soft)}
+#repForm label.bx-tick{cursor:pointer}
 .exp-menu summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .exp-menu summary b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;text-align:right}
 .exp-sum{font-size:13.5px;line-height:1.5;color:var(--ink2)}
@@ -571,7 +587,7 @@ body.role-saved .sync-pill{pointer-events:none}
 @media (min-width:760px){
   body{padding-bottom:56px}
   .nav{
-    position:static;display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px;
+    position:static;display:inline-grid;grid-template-columns:repeat(5,auto);gap:2px;
     background:var(--field);border:0;border-radius:16px;padding:4px;
   }
   .tab-btn{flex-direction:row;gap:8px;min-height:0;padding:10px 18px;font-size:14px;border-radius:12px}
@@ -612,7 +628,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v8.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -626,6 +642,10 @@ body.role-saved .sync-pill{pointer-events:none}
     <button class="tab-btn" data-view="recordsView" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3.2a.7.7 0 0 1 .7-.7h4.6a.7.7 0 0 1 .7.7V4M9 10h6M9 14h6M9 18h3"/></svg>
       Records
+    </button>
+    <button class="tab-btn" data-view="reportsView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Reports
     </button>
     <button class="tab-btn" data-view="savedView" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1z"/></svg>
@@ -835,6 +855,56 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 </main>
+
+<!-- ================= REPORTS ================= -->
+<main class="view" id="reportsView" style="display:none;">
+  <div class="layout">
+    <section class="hero" aria-live="polite">
+      <div class="hero-label" id="repHeroLabel">Leads</div>
+      <div class="hero-figure"><span class="amount" id="repHeroCount">0</span><span class="unit" id="repHeroUnit">sheets</span></div>
+    </section>
+    <div class="panel">
+      <div class="field-group" style="border-bottom:0">
+        <div class="segmented" id="repSeg" role="group" aria-label="Report">
+          <button data-top="leads" class="active" type="button">Leads</button>
+          <button data-top="export" type="button">Export</button>
+          <button data-top="stock" type="button">Stock</button>
+        </div>
+        <div class="sh-top">
+          <select id="shSel" aria-label="Sheet"></select>
+          <input type="text" id="repSearch" placeholder="Search in sheet" aria-label="Search" autocomplete="off">
+        </div>
+        <div class="sh-btns">
+          <button class="btn btn-primary btn-sm" id="shImport" type="button">Import Excel</button>
+          <button class="btn btn-secondary btn-sm" id="shNew" type="button">New sheet</button>
+          <button class="btn btn-secondary btn-sm" id="repCsv" type="button">Download</button>
+          <button class="btn btn-secondary btn-sm" id="shRename" type="button">Rename</button>
+          <button class="btn btn-secondary btn-sm" id="shDelSheet" type="button">Delete sheet</button>
+        </div>
+        <input type="file" id="shFile" accept=".xlsx,.csv" hidden>
+        <div class="sh-bar" id="shBar" hidden></div>
+        <div class="sh-wrap" id="shWrap"></div>
+        <div class="btn-row" style="margin:10px 0 0">
+          <button class="btn btn-secondary btn-sm" id="shAddRow" type="button">+ Row</button>
+          <button class="btn btn-secondary btn-sm" id="shAddCol" type="button">+ Column</button>
+          <button class="btn btn-secondary btn-sm" id="shMore" type="button" hidden>Show more rows</button>
+        </div>
+        <div id="shNote" style="font-size:12px;margin-top:8px;color:var(--ink2)">Tap a cell to edit. Tap a row number or a column letter to insert or delete it.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="sheet-back" id="repSheet" hidden role="dialog" aria-modal="true" aria-labelledby="repSheetTitle">
+  <div class="sheet">
+    <h3 id="repSheetTitle">Import Excel</h3>
+    <div id="repForm"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-secondary" id="repCancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="repSave">Import</button>
+    </div>
+  </div>
+</div>
 
 <!-- ================= SAVED ================= -->
 <main class="view" id="savedView" style="display:none;">
@@ -1937,19 +2007,20 @@ renderShipFields();
 recalc();
 
 // ============== TAB NAVIGATION ==============
-const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records', savedView:'saved'};
+const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records', reportsView:'reports', savedView:'saved'};
 document.getElementById('tabNav').addEventListener('click', e=>{
   const btn = e.target.closest('.tab-btn');
   if(!btn) return;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
   const target = btn.dataset.view;
-  ['calculatorView','sellingView','recordsView','savedView'].forEach(v=>{
+  ['calculatorView','sellingView','recordsView','reportsView','savedView'].forEach(v=>{
     document.getElementById(v).style.display = target===v ? '' : 'none';
   });
   document.body.dataset.view = VIEW_TONE[target];
   window.scrollTo(0,0);
   if(target==='calculatorView') renderLoadFromRecordSelect();
   if(target==='savedView') renderSavedCalcs();
+  if(target==='reportsView') renderReports();
 });
 
 document.getElementById('syncPill').addEventListener('click', ()=>{
@@ -2936,7 +3007,8 @@ function buildBackupPayload(){
       recordProductNames: recordProductNames.slice(),
       savedByProducts: savedByProducts.slice(),
       buyers: buyerData,
-      savedCalcs: loadCalcs().filter(x=>x && !x.deleted)
+      savedCalcs: loadCalcs().filter(x=>x && !x.deleted),
+      sheets: Object.values(SHEETS).filter(x=>x && !x.del)
     }
   };
 }
@@ -3096,6 +3168,11 @@ function applyRestore(text){
     if(bch){ saveBuyers(); refreshBuyers(); }
   }
 
+  if(Array.isArray(d.sheets)){
+    let sch = false;
+    d.sheets.forEach(x=>{ if(x && x.id && Array.isArray(x.rows) && !SHEETS[x.id]){ SHEETS[x.id] = x; sch = true; queueSheetsUp(x.id); } });
+    if(sch){ shPersist(); try{ renderReports(); }catch(e){} }
+  }
   if(Array.isArray(d.savedCalcs)){
     const cl = loadCalcs(); let cch = false;
     d.savedCalcs.forEach(c=>{ if(c && c.id && c.snap && !cl.some(x=>x.id === c.id)){ cl.push(c); cch = true; } });
@@ -3898,7 +3975,7 @@ async function initSharedStorage(){
     if(gotRecords && gotNames && gotBuyers && gotCalcs && !SYNC.first){
       SYNC.first = true;
       setSyncStatus(canWrite === false ? 'readonly' : 'on');
-      queueRecordsUp(); queueNamesUp(); queueBuyersUp(); queueCalcsUp();   // sends this phone's existing reports the first time
+      queueRecordsUp(); queueNamesUp(); queueBuyersUp(); queueCalcsUp(); queueSheetsUp();   // sends this phone's existing reports the first time
     }
   };
   try{
@@ -3907,11 +3984,309 @@ async function initSharedStorage(){
       return;
     }
     db.collection('records').onSnapshot(snap=>{ mergeRemoteRecords(snap); gotRecords = true; afterFirst(); }, ()=> setSyncStatus('off'));
+    subscribeReports(db);
     db.doc('meta/names').onSnapshot(snap=>{ mergeRemoteNames(snap); gotNames = true; afterFirst(); }, ()=>{ gotNames = true; afterFirst(); });
     db.collection('calcs').onSnapshot(snap=>{ mergeRemoteCalcs(snap); gotCalcs = true; afterFirst(); }, ()=>{ gotCalcs = true; afterFirst(); });
     db.doc('meta/buyers').onSnapshot(snap=>{ mergeRemoteBuyers(snap); gotBuyers = true; afterFirst(); }, ()=>{ gotBuyers = true; afterFirst(); });
   }catch(e){ setSyncStatus('off'); }
 }
+// ---- Reports: Excel-style sheets (view and edit)
+const SH_KEY = 'agarGlobal.sheets';
+const SH_GROUPS = {leads:'Leads', export:'Export', stock:'Stock'};
+function shLoad(){ try{ const d = JSON.parse(localStorage.getItem(SH_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; }catch(e){ return {}; } }
+let SHEETS = shLoad();   // id -> {id, group, name, rows:[[..]], at, ord, del}
+let shGroup = 'leads', shCur = '', shSelRow = -1, shSelCol = -1, shLimit = 400, shEditing = false;
+function shPersist(){ try{ localStorage.setItem(SH_KEY, JSON.stringify(SHEETS)); }catch(e){ toast('Could not save on this device (storage full).'); } }
+function shList(g){ return Object.values(SHEETS).filter(s=>s && !s.del && s.group === g).sort((a,b)=>(a.ord||0)-(b.ord||0)); }
+function shGet(){ return SHEETS[shCur] && !SHEETS[shCur].del ? SHEETS[shCur] : null; }
+function shId(){ return 'sh_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function shTouch(s){ s.at = Date.now(); shPersist(); queueSheetsUp(s.id); }
+function colName(i){ let s = ''; i++; while(i > 0){ const m = (i-1)%26; s = String.fromCharCode(65+m) + s; i = Math.floor((i-1)/26); } return s; }
+function shWidth(rows){ let w = 0; rows.forEach(r=>{ if(r.length > w) w = r.length; }); return w; }
+function shNorm(rows){ const w = shWidth(rows); rows.forEach(r=>{ while(r.length < w) r.push(''); }); return rows; }
+
+function renderReports(){
+  if(!$('reportsView')) return;
+  document.querySelectorAll('#repSeg button').forEach(b=> b.classList.toggle('active', b.dataset.top === shGroup));
+  const list = shList(shGroup);
+  if(!shGet() || SHEETS[shCur].group !== shGroup){ shCur = list.length ? list[0].id : ''; shSelRow = shSelCol = -1; }
+  $('shSel').innerHTML = list.length ? list.map(s=>'<option value="' + s.id + '"' + (s.id === shCur ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') : '<option value="">No sheets yet</option>';
+  $('repHeroLabel').textContent = SH_GROUPS[shGroup];
+  const s = shGet();
+  $('repHeroCount').textContent = s ? (s.rows.length).toLocaleString('en-US') : '0';
+  $('repHeroUnit').textContent = s ? 'rows in ' + s.name : 'sheets';
+  ['shRename','shDelSheet','repCsv','shAddRow','shAddCol','repSearch'].forEach(id=> $(id).disabled = !s);
+  renderShBar(); renderGrid();
+}
+function renderShBar(){
+  const bar = $('shBar'); const s = shGet();
+  if(!s || (shSelRow < 0 && shSelCol < 0)){ bar.hidden = true; return; }
+  bar.hidden = false;
+  const lbl = shSelRow >= 0 ? 'Row ' + (shSelRow+1) : 'Column ' + colName(shSelCol);
+  bar.innerHTML = '<span>' + lbl + '</span>' +
+    '<button type="button" class="btn btn-secondary btn-sm" data-a="ins">Insert ' + (shSelRow >= 0 ? 'below' : 'right') + '</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" data-a="del">Delete</button>' +
+    '<button type="button" class="btn btn-secondary btn-sm" data-a="x">Close</button>';
+}
+function renderGrid(){
+  const wrap = $('shWrap'); const s = shGet();
+  if(!s){ wrap.innerHTML = '<div class="empty" style="padding:18px">No sheet here yet. Tap <b>Import Excel</b> to bring in your file, or <b>New sheet</b>.</div>'; $('shMore').hidden = true; return; }
+  const q = ($('repSearch').value || '').trim().toLowerCase();
+  const w = shWidth(s.rows);
+  let h = '<table class="sh-tbl"><thead><tr><th class="rn"></th>';
+  for(let c = 0; c < w; c++) h += '<th data-col="' + c + '" class="' + (c === shSelCol ? 'sel' : '') + '">' + colName(c) + '</th>';
+  h += '</tr></thead><tbody>';
+  let shown = 0, matched = 0;
+  for(let r = 0; r < s.rows.length; r++){
+    const row = s.rows[r];
+    if(q && r > 0 && !row.some(v=> String(v).toLowerCase().indexOf(q) >= 0)) continue;
+    matched++;
+    if(shown >= shLimit) continue;
+    shown++;
+    h += '<tr data-r="' + r + '"' + (r === 0 ? ' class="hd' + (r === shSelRow ? ' sel' : '') + '"' : (r === shSelRow ? ' class="sel"' : '')) + '><td class="rn">' + (r+1) + '</td>';
+    for(let c = 0; c < w; c++) h += '<td contenteditable="true" data-c="' + c + '" spellcheck="false" inputmode="text">' + esc(row[c] == null ? '' : row[c]) + '</td>';
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  wrap.innerHTML = h;
+  const more = $('shMore'); more.hidden = matched <= shown; more.textContent = 'Show more rows (' + (matched - shown).toLocaleString('en-US') + ' left)';
+  $('shNote').textContent = q ? matched.toLocaleString('en-US') + ' rows match' : 'Tap a cell to edit. Tap a row number or a column letter to insert or delete it.';
+}
+function shCommit(td){
+  const s = shGet(); if(!s) return;
+  const tr = td.parentElement; const r = Number(tr.dataset.r), c = Number(td.dataset.c);
+  if(!s.rows[r]) return;
+  const v = td.textContent.replace(/ /g,' ');
+  if(String(s.rows[r][c] == null ? '' : s.rows[r][c]) === v) return;
+  s.rows[r][c] = v; shTouch(s);
+}
+function shCsvText(rows){
+  return rows.map(r=> r.map(v=>{ v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(',')).join('\r\n');
+}
+function parseCsv(t){
+  const rows = []; let row = [], f = '', q = false;
+  for(let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if(q){ if(ch === '"'){ if(t[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += ch; }
+    else if(ch === '"') q = true;
+    else if(ch === ','){ row.push(f); f = ''; }
+    else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && t[i+1] === '\n') i++; row.push(f); f = ''; rows.push(row); row = []; }
+    else f += ch;
+  }
+  if(f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function repCsv(){
+  const s = shGet(); if(!s) return;
+  const blob = new Blob(['﻿' + shCsvText(s.rows)], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (s.name.replace(/[^\w\- ]+/g,'_') || 'sheet') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+
+// ---- minimal .xlsx reader (zip + xml), runs on the device
+async function xlsxRead(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder('utf-8');
+  let e = -1; for(let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--){ if(dv.getUint32(i, true) === 0x06054b50){ e = i; break; } }
+  if(e < 0) throw new Error('Not an Excel (.xlsx) file');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for(let i = 0; i < n; i++){
+    if(dv.getUint32(p, true) !== 0x02014b50) break;
+    const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = {meth, csz, off};
+    p += 46 + nl + xl + cl;
+  }
+  async function get(name){
+    const f = files[name]; if(!f) return null;
+    const ln = dv.getUint16(f.off + 26, true), lx = dv.getUint16(f.off + 28, true), st = f.off + 30 + ln + lx;
+    const data = u8.subarray(st, st + f.csz);
+    if(f.meth === 0) return td.decode(data);
+    if(typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open Excel files. Use a newer browser or import a CSV.');
+    const ds = new DecompressionStream('deflate-raw');
+    const out = new Response(new Blob([data]).stream().pipeThrough(ds));
+    return td.decode(await out.arrayBuffer());
+  }
+  const xml = s=> new DOMParser().parseFromString(s, 'application/xml');
+  const wb = xml(await get('xl/workbook.xml'));
+  const rels = xml(await get('xl/_rels/workbook.xml.rels')); const relMap = {};
+  Array.from(rels.getElementsByTagName('Relationship')).forEach(r=>{ relMap[r.getAttribute('Id')] = r.getAttribute('Target'); });
+  const ss = []; const sx = await get('xl/sharedStrings.xml');
+  if(sx) Array.from(xml(sx).getElementsByTagName('si')).forEach(si=>{ ss.push(Array.from(si.getElementsByTagName('t')).map(t=>t.textContent).join('')); });
+  const dateFmt = {}; const stx = await get('xl/styles.xml');
+  if(stx){
+    const sd = xml(stx); const custom = {};
+    Array.from(sd.getElementsByTagName('numFmt')).forEach(f=>{ custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode') || ''; });
+    const isDate = id=>{ id = String(id); if(/^(1[4-9]|2[0-2]|4[5-7])$/.test(id)) return true; const c = custom[id]; return !!c && /[dmyh]/i.test(c.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')) && !/^general$/i.test(c); };
+    const xfs = sd.getElementsByTagName('cellXfs')[0];
+    if(xfs) Array.from(xfs.getElementsByTagName('xf')).forEach((x, i)=>{ if(isDate(x.getAttribute('numFmtId'))) dateFmt[i] = true; });
+  }
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fmtDate = v=>{ const ms = Math.round((v - 25569) * 86400000); const d = new Date(ms); if(isNaN(d)) return String(v); const t = ms % 86400000; return String(d.getUTCDate()).padStart(2,'0') + '-' + MON[d.getUTCMonth()] + '-' + d.getUTCFullYear() + (t ? ' ' + String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0') : ''); };
+  const colIx = ref=>{ const m = /^([A-Z]+)/.exec(ref); let n = 0; for(const ch of m[1]) n = n*26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const out = [];
+  for(const sh of Array.from(wb.getElementsByTagName('sheet'))){
+    const name = sh.getAttribute('name'); const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    let target = relMap[rid]; if(!target) continue; target = target.replace(/^\/?(xl\/)?/, 'xl/');
+    const raw = await get(target); if(!raw) continue;
+    const sd = xml(raw); const rows = []; let maxC = 0, maxR = -1;
+    Array.from(sd.getElementsByTagName('row')).forEach((rw, ri)=>{
+      const r = rw.getAttribute('r') ? Number(rw.getAttribute('r')) - 1 : ri;
+      if(r > 200000) return;
+      Array.from(rw.getElementsByTagName('c')).forEach(c=>{
+        const t = c.getAttribute('t'); const vEl = c.getElementsByTagName('v')[0]; let v = '';
+        if(t === 'inlineStr') v = Array.from(c.getElementsByTagName('t')).map(x=>x.textContent).join('');
+        else if(vEl){
+          const raw = vEl.textContent;
+          if(t === 's') v = ss[Number(raw)] || ''; else if(t === 'str' || t === 'e') v = raw;
+          else if(t === 'b') v = raw === '1' ? 'TRUE' : 'FALSE';
+          else { const num = Number(raw); v = isNaN(num) ? raw : (dateFmt[c.getAttribute('s')] ? fmtDate(num) : String(Math.round(num * 1e6) / 1e6)); }
+        }
+        v = String(v).replace(/\r/g, '');
+        if(v === '') return;
+        const ci = colIx(c.getAttribute('r') || 'A1');
+        while(rows.length <= r) rows.push([]);
+        const row = rows[r]; while(row.length <= ci) row.push('');
+        row[ci] = v; if(ci + 1 > maxC) maxC = ci + 1; if(r > maxR) maxR = r;
+      });
+    });
+    const trimmed = rows.slice(0, maxR + 1).map(r=>{ const x = r.slice(); while(x.length < maxC) x.push(''); return x; });
+    for(let i = 0; i < trimmed.length; i++) if(!trimmed[i]) trimmed[i] = new Array(maxC).fill('');
+    out.push({name, rows: trimmed});
+  }
+  return out;
+}
+let shPending = null;
+async function shHandleFile(file){
+  try{
+    let sheets;
+    if(/\.csv$/i.test(file.name)) sheets = [{name: file.name.replace(/\.csv$/i,''), rows: shNorm(parseCsv(await file.text()))}];
+    else sheets = await xlsxRead(await file.arrayBuffer());
+    sheets = sheets.filter(x=>x.rows.length);
+    if(!sheets.length){ toast('No data found in that file.'); return; }
+    shPending = sheets;
+    $('repSheetTitle').textContent = 'Import into ' + SH_GROUPS[shGroup];
+    $('repForm').innerHTML = '<p style="margin:0 0 10px;font-size:14px;color:var(--ink2)">Tick the sheets to bring in. A sheet with the same name here is replaced.</p>' +
+      sheets.map((x,i)=>'<label class="bx-tick"><input type="checkbox" data-i="' + i + '" checked><span>' + esc(x.name) + '</span><b>' + x.rows.length.toLocaleString('en-US') + ' rows</b></label>').join('');
+    $('repSave').textContent = 'Import'; $('repSheet').hidden = false;
+  }catch(err){ toast(err && err.message ? err.message : 'Could not read that file.'); }
+}
+function shDoImport(){
+  if(!shPending) return;
+  const picks = Array.from(document.querySelectorAll('#repForm input[data-i]')).filter(b=>b.checked).map(b=>shPending[Number(b.dataset.i)]);
+  let last = '';
+  picks.forEach(x=>{
+    const ex = shList(shGroup).find(s=>s.name.toLowerCase() === x.name.toLowerCase());
+    const s = ex || {id: shId(), group: shGroup, name: x.name, ord: Date.now() + Math.random()};
+    s.rows = shNorm(x.rows.map(r=>r.slice())); SHEETS[s.id] = s; shTouch(s); last = s.id;
+  });
+  $('repSheet').hidden = true; shPending = null;
+  if(last){ shCur = last; shSelRow = shSelCol = -1; shLimit = 400; renderReports(); toast(picks.length + (picks.length === 1 ? ' sheet' : ' sheets') + ' imported.'); }
+}
+function initReportsUI(){
+  if(!$('reportsView')) return;
+  document.querySelectorAll('#repSeg button').forEach(b=> b.onclick = ()=>{ shGroup = b.dataset.top; shCur = ''; shSelRow = shSelCol = -1; shLimit = 400; $('repSearch').value = ''; renderReports(); });
+  $('shSel').onchange = ()=>{ shCur = $('shSel').value; shSelRow = shSelCol = -1; shLimit = 400; $('repSearch').value = ''; renderReports(); };
+  $('repSearch').oninput = ()=>{ shLimit = 400; renderGrid(); };
+  $('shImport').onclick = ()=> $('shFile').click();
+  $('shFile').onchange = e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) shHandleFile(f); };
+  $('repSave').onclick = shDoImport;
+  $('repCancel').onclick = ()=>{ $('repSheet').hidden = true; shPending = null; };
+  $('repSheet').addEventListener('click', e=>{ if(e.target === $('repSheet')){ $('repSheet').hidden = true; shPending = null; } });
+  $('repCsv').onclick = repCsv;
+  $('shNew').onclick = ()=>{
+    const name = (prompt('Name for the new sheet') || '').trim(); if(!name) return;
+    const s = {id: shId(), group: shGroup, name, ord: Date.now(), rows: [['','',''],['','',''],['','','']]};
+    SHEETS[s.id] = s; shTouch(s); shCur = s.id; renderReports();
+  };
+  $('shRename').onclick = ()=>{ const s = shGet(); if(!s) return; const name = (prompt('Rename sheet', s.name) || '').trim(); if(!name) return; s.name = name; shTouch(s); renderReports(); };
+  let delArm = 0;
+  $('shDelSheet').onclick = ()=>{
+    const s = shGet(); if(!s) return;
+    if(Date.now() - delArm > 3500){ delArm = Date.now(); $('shDelSheet').textContent = 'Tap again to delete'; setTimeout(()=>{ $('shDelSheet').textContent = 'Delete sheet'; }, 3500); return; }
+    delArm = 0; $('shDelSheet').textContent = 'Delete sheet';
+    s.del = true; s.rows = []; shTouch(s); shCur = ''; renderReports();
+  };
+  $('shAddRow').onclick = ()=>{ const s = shGet(); if(!s) return; s.rows.push(new Array(Math.max(1, shWidth(s.rows))).fill('')); shTouch(s); shLimit = Math.max(shLimit, s.rows.length + 1); renderReports(); const w = $('shWrap'); w.scrollTop = w.scrollHeight; };
+  $('shAddCol').onclick = ()=>{ const s = shGet(); if(!s) return; if(!s.rows.length) s.rows.push([]); s.rows.forEach(r=>r.push('')); shTouch(s); renderReports(); const w = $('shWrap'); w.scrollLeft = w.scrollWidth; };
+  $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
+  const wrap = $('shWrap');
+  wrap.addEventListener('focusin', e=>{ if(e.target.matches && e.target.matches('td[contenteditable]')) shEditing = true; });
+  wrap.addEventListener('focusout', e=>{ if(e.target.matches && e.target.matches('td[contenteditable]')){ shCommit(e.target); shEditing = false; } });
+  wrap.addEventListener('keydown', e=>{
+    const td = e.target; if(!td.matches || !td.matches('td[contenteditable]')) return;
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault(); const nxt = td.parentElement.nextElementSibling; td.blur();
+      if(nxt){ const t = nxt.children[Number(td.dataset.c) + 1]; if(t) t.focus(); }
+    } else if(e.key === 'Escape'){ const s = shGet(); const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c); td.textContent = s && s.rows[r] ? (s.rows[r][c] || '') : ''; td.blur(); }
+  });
+  wrap.addEventListener('paste', e=>{
+    const td = e.target; if(!td.matches || !td.matches('td[contenteditable]')) return;
+    e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/[\r\n]+/g,' ');
+    document.execCommand('insertText', false, t);
+  });
+  wrap.addEventListener('click', e=>{
+    const rn = e.target.closest && e.target.closest('td.rn'); const th = e.target.closest && e.target.closest('th[data-col]');
+    if(rn){ shSelRow = Number(rn.parentElement.dataset.r); shSelCol = -1; renderShBar(); wrap.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel')); rn.parentElement.classList.add('sel'); wrap.querySelectorAll('.sel').forEach(x=>{ if(x.tagName === 'TH') x.classList.remove('sel'); }); }
+    else if(th){ shSelCol = Number(th.dataset.col); shSelRow = -1; renderShBar(); wrap.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); th.classList.add('sel'); }
+  });
+  let barDel = 0;
+  $('shBar').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; const s = shGet(); if(!s) return; const a = b.dataset.a;
+    if(a === 'x'){ shSelRow = shSelCol = -1; renderReports(); return; }
+    if(a === 'ins'){
+      if(shSelRow >= 0) s.rows.splice(shSelRow + 1, 0, new Array(Math.max(1, shWidth(s.rows))).fill(''));
+      else s.rows.forEach(r=> r.splice(shSelCol + 1, 0, ''));
+      shTouch(s); renderReports(); return;
+    }
+    if(a === 'del'){
+      if(Date.now() - barDel > 3500){ barDel = Date.now(); b.textContent = 'Tap again to delete'; return; }
+      barDel = 0;
+      if(shSelRow >= 0) s.rows.splice(shSelRow, 1); else s.rows.forEach(r=> r.splice(shSelCol, 1));
+      shSelRow = shSelCol = -1; shTouch(s); renderReports();
+    }
+  });
+}
+
+// ---- sync (one document per sheet: sheets/<id>)
+SYNC.shAt = {}; SYNC.shGot = false; SYNC.shTimer = {};
+function queueSheetsUp(id){
+  if(window.__role === 'saved') return;
+  if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly' || !SYNC.shGot) return;
+  const ids = id ? [id] : Object.keys(SHEETS);
+  ids.forEach(sid=>{
+    clearTimeout(SYNC.shTimer[sid]);
+    SYNC.shTimer[sid] = setTimeout(()=>{
+      SYNC.queue = SYNC.queue.then(async ()=>{
+        const s = SHEETS[sid]; if(!s) return;
+        if(SYNC.shAt[sid] !== undefined && (s.at || 0) <= SYNC.shAt[sid]) return;
+        try{
+          await SYNC.db.doc('sheets/' + sid).set({id:sid, group:s.group, name:s.name, ord:s.ord || 0, del:!!s.del, json:JSON.stringify(s.rows || []), updatedAt:s.at || 0});
+          SYNC.shAt[sid] = s.at || 0;
+        }catch(e){ if(e && e.code === 'invalid_argument') setSyncStatus('readonly'); }
+      });
+    }, id ? 1200 : 0);
+  });
+}
+function mergeRemoteSheets(snap){
+  let ch = false;
+  snap.docs.forEach(d=>{
+    if(!d.exists) return; const r = d.data(); if(!r || !r.id) return;
+    SYNC.shAt[r.id] = r.updatedAt || 0;
+    const loc = SHEETS[r.id];
+    if(!loc || (r.updatedAt || 0) > (loc.at || 0)){
+      let rows = []; try{ rows = JSON.parse(r.json || '[]'); }catch(e){}
+      SHEETS[r.id] = {id:r.id, group:r.group, name:r.name, ord:r.ord || 0, del:!!r.del, rows:rows, at:r.updatedAt || 0}; ch = true;
+    }
+  });
+  SYNC.shGot = true;
+  if(ch){ shPersist(); if(document.body.dataset.view === 'reports' && !shEditing && $('repSheet').hidden) renderReports(); }
+  queueSheetsUp();
+}
+function subscribeReports(db){
+  if(window.__role === 'saved') return;
+  try{ db.collection('sheets').onSnapshot(mergeRemoteSheets, ()=>{ SYNC.shGot = true; }); }catch(e){}
+}
+
+initReportsUI();
 initBuyersUI();
 // ---- copy quote
 (function(){
@@ -4047,6 +4422,5 @@ maybeFetchRate();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
-</script>
-</body>
+</script></body>
 </html>

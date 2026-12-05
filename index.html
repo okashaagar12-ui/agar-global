@@ -664,7 +664,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v10.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -4843,8 +4843,8 @@ function initReportsUI(){
   $('shAddCol').onclick = ()=>{ const s = shGet(); if(!s) return; shMut(s, ()=>{ if(!s.rows.length) s.rows.push([]); s.rows.forEach(r=>r.push('')); }); renderReports(); wrap.scrollLeft = wrap.scrollWidth; };
   $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
   // toolbar
-  $('shStat').onchange = ()=>{ const v = $('shStat').value; $('shStat').value = ''; if(v) shMark(v); };
-  $('shNf').onchange = ()=>{ const v = $('shNf').value; $('shNf').value = '?'; shStyle({nf: v || null}); };
+  $('shStat').onchange = ()=>{ const v = $('shStat').value; $('shStat').value = ''; $('shStat').blur(); if(v) shMark(v); };
+  $('shNf').onchange = ()=>{ const v = $('shNf').value; $('shNf').value = '?'; $('shNf').blur(); shStyle({nf: v || null}); };
   $('shTools').addEventListener('click', e=>{
     const b = e.target.closest('button[data-t]'); if(!b) return; const t = b.dataset.t;
     if(t === 'undo') shUndo(false); else if(t === 'redo') shUndo(true);
@@ -4884,6 +4884,18 @@ function initReportsUI(){
     else if((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && td.textContent === td._start){ e.preventDefault(); td.blur(); shUndo(e.shiftKey); }
     else if((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')){ e.preventDefault(); td.blur(); shUndo(true); }
     else if((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')){ e.preventDefault(); td.blur(); shFillDown(); }
+  });
+  document.addEventListener('keydown', e=>{
+    if(document.body.dataset.view !== 'reports' || !(e.ctrlKey || e.metaKey) || !$('repSheet').hidden) return;
+    const el = document.activeElement, k = e.key.toLowerCase();
+    if(el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
+    const typing = el && el.matches && el.matches('td[contenteditable]') && el.textContent !== el._start;
+    if(typing) return;   // let the browser undo the text being typed
+    if(k === 'z' && !e.shiftKey){ e.preventDefault(); if(el && el.blur) el.blur(); shUndo(false); }
+    else if(k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); if(el && el.blur) el.blur(); shUndo(true); }
+    else if(k === 'b' && sel){ e.preventDefault(); shToggle('b'); }
+    else if(k === 'i' && sel){ e.preventDefault(); shToggle('i'); }
+    else if(k === 'd' && sel){ e.preventDefault(); shFillDown(); }
   });
   wrap.addEventListener('copy', e=>{ const rc = selRect(); if(!rc || !sel) return; if(sel.kind === 'cell' && rc.r1 === rc.r2 && rc.c1 === rc.c2) return; if(shCopy()){ e.preventDefault(); e.clipboardData.setData('text/plain', shClip.text); } });
   wrap.addEventListener('paste', e=>{

@@ -441,6 +441,9 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick input{width:20px;height:20px;flex:none}
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
+.bx-row select{flex:1;min-width:0}
+.bx-sub{margin:2px 0 8px;font-size:12.5px;color:var(--ink2)}
+#quoteText{width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:15px;line-height:1.45;resize:vertical}
 .sheet-back{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet-back[hidden]{display:none}
 .sheet{background:var(--sheet);color:var(--ink);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
@@ -753,6 +756,11 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
           <label class="small" for="packaging">Packaging</label>
           <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="packaging" value="2.50" step="0.01"></div>
         </div>
+        <div class="field" id="bagField" style="margin-bottom:14px;display:none;">
+          <label class="small" for="bagSelect">Bag from the buyer's brand</label>
+          <select id="bagSelect" aria-label="Bag"></select>
+          <div class="hint" id="bagHint"></div>
+        </div>
         <div class="segmented" id="shipSeg">
           <button data-mode="fob" class="active" type="button">FOB</button>
           <button data-mode="cnf" type="button">CNF</button>
@@ -761,14 +769,26 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
       </div>
 
       <div class="field-group" id="buyerGroup">
-        <h3 class="field-label">Buyer expenses</h3>
+        <h3 class="field-label">Buyer and expenses</h3>
         <label class="small" for="buyerSelect">Buyer</label>
         <select id="buyerSelect" aria-label="Buyer"></select>
+        <div class="field" id="lumpField" style="display:none;margin-top:14px;">
+          <label class="small" for="lumpTons">Shipment weight (spreads lump-sum expenses)</label>
+          <div class="unit-input" data-unit="tons"><input type="number" inputmode="decimal" id="lumpTons" step="0.01"></div>
+        </div>
         <div class="hint" id="buyerSummary"></div>
-        <details class="bx-details" id="buyerManage">
-          <summary>Edit buyers and expenses</summary>
-          <div class="bx-body" id="buyerEditor"></div>
-        </details>
+        <div id="buyerEditor">
+          <details class="bx-details" id="manageExp"><summary>Expenses</summary><div class="bx-body" id="bxExp"></div></details>
+          <details class="bx-details" id="manageBrand"><summary>Brands and bags</summary><div class="bx-body" id="bxBrand"></div></details>
+          <details class="bx-details" id="manageBuyer"><summary>Buyers</summary><div class="bx-body" id="bxBuyer"></div></details>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-label">Margin</h3>
+        <label class="small" for="marginPct">Margin added to the quote</label>
+        <div class="unit-input" data-unit="%"><input type="number" inputmode="decimal" id="marginPct" value="0" step="0.1"></div>
+        <div class="hint">Added on top of the full price, freight included.</div>
       </div>
 
       <div class="field-group">
@@ -782,7 +802,10 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
       </div>
 
     </div>
-    <button type="button" class="btn btn-primary save-bar" id="saveOfferBtn">Save this sales offer</button>
+    <div class="save-bar" style="display:grid;gap:10px">
+      <button type="button" class="btn btn-secondary" id="copyQuoteBtn">Copy quote</button>
+      <button type="button" class="btn btn-primary" id="saveOfferBtn">Save this sales offer</button>
+    </div>
   </div>
 </main>
 
@@ -825,6 +848,20 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
     <div class="sheet-actions">
       <button type="button" class="btn btn-secondary" id="sheetCancel">Cancel</button>
       <button type="button" class="btn btn-primary" id="sheetSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-back" id="quoteSheet" hidden role="dialog" aria-modal="true" aria-labelledby="quoteTitle">
+  <div class="sheet">
+    <h3 id="quoteTitle">Copy quote</h3>
+    <label class="small" for="quoteNote">Custom note (remembered for next time)</label>
+    <input type="text" id="quoteNote" autocomplete="off" placeholder="e.g. Payment: 30% advance. Valid 3 days.">
+    <label class="small" for="quoteText">Message (you can edit it)</label>
+    <textarea id="quoteText" rows="8"></textarea>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-secondary" id="quoteCancel">Close</button>
+      <button type="button" class="btn btn-primary" id="quoteCopy">Copy</button>
     </div>
   </div>
 </div>
@@ -1054,7 +1091,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
   <span class="mini-unit" id="miniUnit"></span>
 </div>
 
-<div class="foot">Agar Global calculator · version 6.4</div>
+<div class="foot">Agar Global calculator · version 7.0</div>
 
 <script>
 // Standalone mode: when the page is NOT inside claude.ai, provide the same "database" and "Claude" the app expects,
@@ -1154,7 +1191,12 @@ let state = {
   shipMode: 'fob',
   fobExpenses: 5.00,
   cnfExpenses: 5.00,
-  oceanFreight: 10.00,
+  oceanFreight: 0,
+  lumpTons: 0,
+  freightUsd: 0,
+  freightTons: 0,
+  marginPct: 0,
+  bagId: '',
   usdRate: SBP_RATE.value,
 };
 
@@ -1164,15 +1206,24 @@ const fmt = n => (isFinite(n) ? n.toFixed(2) : '0.00');
 // ---- buyers and their fixed expenses (a shared list of expenses; each buyer ticks the ones that apply)
 const BUYERS_KEY = 'agarGlobal.buyers', BUYER_SEL_KEY = 'agarGlobal.selectedBuyer';
 function loadBuyers(){
-  try{ const d = JSON.parse(localStorage.getItem(BUYERS_KEY) || 'null'); if(d && Array.isArray(d.expenses) && Array.isArray(d.buyers)) return d; }catch(e){}
-  return {expenses:[], buyers:[], updatedAt:0};
+  try{ const d = JSON.parse(localStorage.getItem(BUYERS_KEY) || 'null'); if(d && Array.isArray(d.expenses) && Array.isArray(d.buyers)){ if(!Array.isArray(d.brands)) d.brands = []; return d; } }catch(e){}
+  return {expenses:[], buyers:[], brands:[], updatedAt:0};
 }
 let buyerData = loadBuyers();
 let selectedBuyer = ''; try{ selectedBuyer = localStorage.getItem(BUYER_SEL_KEY) || ''; }catch(e){}
+function expPerKg(e){
+  const a = Number(e.amount) || 0;
+  if(e.kind === 'lump'){ const kg = (Number(state.lumpTons) || 0) * 1000; return kg > 0 ? a / kg : 0; }
+  return a;
+}
+function curBuyer(){ return buyerData.buyers.find(x=>x.id === selectedBuyer) || null; }
+function buyerBrand(){ const b = curBuyer(); return (b && b.brandId) ? (buyerData.brands.find(x=>x.id === b.brandId) || null) : null; }
+function bagPerKg(g){ const w = Number(g.weight) || 0; return w > 0 ? (Number(g.price) || 0) / w : 0; }
 function buyerExpenseLines(){
-  const b = buyerData.buyers.find(x=>x.id === selectedBuyer);
+  const b = curBuyer();
   if(!b) return [];
-  return buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0).map(e=>({name: e.name || 'Expense', amount: Number(e.amount) || 0}));
+  return buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0 && !(e.fobOnly && state.shipMode === 'cnf'))
+    .map(e=>({name: e.name || 'Expense', amount: expPerKg(e), kind: e.kind === 'lump' ? 'lump' : 'kg', raw: Number(e.amount) || 0}));
 }
 function buyerExpenseTotal(){ return buyerExpenseLines().reduce((t,l)=> t + l.amount, 0); }
 const fmtBig = n => (isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '0.00');
@@ -1395,12 +1446,13 @@ renderByProductRows();
 renderSavedSelect();
 // Milling and freight stay as you left them
 const COST_DEF_KEY = 'agarGlobal.costDefaults';
-function saveCostDefaults(){ try{ localStorage.setItem(COST_DEF_KEY, JSON.stringify({milling: state.milling, freight: state.freight})); }catch(e){} }
+function saveCostDefaults(){ try{ localStorage.setItem(COST_DEF_KEY, JSON.stringify({milling: state.milling, freight: state.freight, marginPct: state.marginPct})); }catch(e){} }
 (function(){
   try{
     const d = JSON.parse(localStorage.getItem(COST_DEF_KEY) || 'null');
     if(d){
       if(isFinite(d.milling)){ state.milling = +d.milling; $('milling').value = state.milling; }
+      if(isFinite(d.marginPct)){ state.marginPct = +d.marginPct; $('marginPct').value = state.marginPct; }
       if(isFinite(d.freight)){ state.freight = +d.freight; $('freight').value = state.freight; }
     }
   }catch(e){}
@@ -1418,7 +1470,9 @@ $('resyncLink').onclick = ()=>{
   state.finishedOverride = null;
   recalc();
 };
-$('packaging').oninput = e=>{ state.packaging = parseFloat(e.target.value)||0; recalc(); };
+$('packaging').oninput = e=>{ state.packaging = parseFloat(e.target.value)||0; if(state.bagId){ state.bagId = ''; const bs = $('bagSelect'); if(bs) bs.value = ''; } recalc(); };
+$('marginPct').oninput = e=>{ state.marginPct = parseFloat(e.target.value)||0; saveCostDefaults(); recalc(); };
+$('lumpTons').oninput = e=>{ state.lumpTons = parseFloat(e.target.value)||0; recalc(); };
 $('usdRate').oninput = e=>{ rateTouched = true; state.usdRate = parseFloat(e.target.value)||0; recalc(); };
 $('useSbpRate').onclick = ()=>{ rateTouched = false; state.usdRate = SBP_RATE.value; $('usdRate').value = SBP_RATE.value; recalc(); };
 
@@ -1500,21 +1554,28 @@ function renderShipFields(){
     $('fobExpenses').oninput = e=>{ state.fobExpenses = parseFloat(e.target.value)||0; recalc(); };
   } else {
     c.innerHTML = `
+      <div class="field" style="margin-bottom:14px;">
+        <label class="small" for="cnfExpenses">CNF expenses</label>
+        <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="cnfExpenses" value="${state.cnfExpenses}" step="0.01"></div>
+      </div>
       <div class="row">
         <div class="field">
-          <label class="small" for="cnfExpenses">CNF expenses</label>
-          <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="cnfExpenses" value="${state.cnfExpenses}" step="0.01"></div>
+          <label class="small" for="freightUsd">Freight (total)</label>
+          <div class="unit-input" data-unit="USD"><input type="number" inputmode="decimal" id="freightUsd" value="${state.freightUsd || ''}" step="0.01"></div>
         </div>
         <div class="field">
-          <label class="small" for="oceanFreight">Ocean freight</label>
-          <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="oceanFreight" value="${state.oceanFreight}" step="0.01"></div>
+          <label class="small" for="freightTons">Weight</label>
+          <div class="unit-input" data-unit="tons"><input type="number" inputmode="decimal" id="freightTons" value="${state.freightTons || ''}" step="0.01"></div>
         </div>
       </div>
+      <div class="hint" id="freightNote"></div>
     `;
     $('cnfExpenses').oninput = e=>{ state.cnfExpenses = parseFloat(e.target.value)||0; recalc(); };
-    $('oceanFreight').oninput = e=>{ state.oceanFreight = parseFloat(e.target.value)||0; recalc(); };
+    $('freightUsd').oninput = e=>{ state.freightUsd = parseFloat(e.target.value)||0; recalc(); };
+    $('freightTons').oninput = e=>{ state.freightTons = parseFloat(e.target.value)||0; recalc(); };
   }
 }
+function freightPerTon(){ return state.freightTons > 0 ? state.freightUsd / state.freightTons : 0; }
 
 function computeCost(){
   if(state.direction === 'indirect'){
@@ -1557,14 +1618,16 @@ function computeCost(){
 }
 
 function computeSelling(finishedPrice){
-  const expenses = state.shipMode === 'fob'
-    ? state.fobExpenses
-    : (state.cnfExpenses + state.oceanFreight);
+  const cnf = state.shipMode === 'cnf';
+  const expenses = cnf ? state.cnfExpenses : state.fobExpenses;
   const buyerExp = buyerExpenseTotal();
   const totalPkr = finishedPrice + state.packaging + expenses + buyerExp;
   const usdPerKg = state.usdRate !== 0 ? totalPkr/state.usdRate : 0;
-  const sellingPrice = usdPerKg * 1000;
-  return {expenses, buyerExp, totalPkr, usdPerKg, sellingPrice};
+  const freightPt = cnf ? freightPerTon() : 0;
+  const subtotal = usdPerKg * 1000 + freightPt;
+  const margin = subtotal * (Number(state.marginPct) || 0) / 100;
+  const sellingPrice = subtotal + margin;
+  return {expenses, buyerExp, totalPkr, usdPerKg, freightPt, subtotal, margin, sellingPrice};
 }
 
 function line(label, opSymbol, value){
@@ -1653,13 +1716,17 @@ function recalc(){
   let sHtml = '';
   sHtml += line('Finished price', ' ', fmt(finishedFieldVal));
   sHtml += line('Packaging', '+', fmt(state.packaging));
-  sHtml += line(state.shipMode==='fob' ? 'FOB expenses' : 'CNF expenses + ocean freight', '+', fmt(selling.expenses));
-  buyerExpenseLines().forEach(l=>{ sHtml += line(esc(l.name) + ' (buyer)', '+', fmt(l.amount)); });
+  sHtml += line(state.shipMode==='fob' ? 'FOB expenses' : 'CNF expenses', '+', fmt(selling.expenses));
+  buyerExpenseLines().forEach(l=>{ sHtml += line(esc(l.name) + (l.kind === 'lump' ? ' (lump sum ÷ weight)' : ' (buyer)'), '+', fmt(l.amount)); });
   sHtml += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Total PKR/kg</span><span class="val">${fmt(selling.totalPkr)}</span></div>`;
   sHtml += line('USD rate', '÷', fmt(state.usdRate));
   sHtml += `<div class="ledger-line"><span>USD per kg</span><span class="val">${selling.usdPerKg.toFixed(4)}</span></div>`;
   sHtml += line('Per metric ton (1000 kg)', '×', '1000');
+  if(state.shipMode === 'cnf' && selling.freightPt) sHtml += line('Freight (USD ' + fmt(state.freightUsd) + ' ÷ ' + fmt(state.freightTons) + ' t)', '+', fmt(selling.freightPt));
+  if(selling.margin) sHtml += line('Margin ' + fmt(state.marginPct) + '%', '+', fmt(selling.margin));
   $('sellLedgerLines').innerHTML = sHtml;
+  const fn = $('freightNote'); if(fn) fn.textContent = state.freightTons > 0 ? ('Freight per ton: USD ' + fmt(selling.freightPt) + ', added to the quote.') : 'Enter the total freight and the weight to get freight per ton.';
+  try{ renderBuyerSummary(); }catch(e){}
   $('exportPriceAmount').textContent = fmtBig(selling.sellingPrice);
   $('sellBase').textContent = fmt(finishedFieldVal);
   $('sellUsdKg').textContent = selling.usdPerKg.toFixed(4);
@@ -2827,6 +2894,7 @@ function applyRestore(text){
     let bch = false;
     d.buyers.expenses.forEach(e=>{ if(e && e.id && !buyerData.expenses.some(x=>x.id === e.id)){ buyerData.expenses.push(e); bch = true; } });
     d.buyers.buyers.forEach(b=>{ if(b && b.id && !buyerData.buyers.some(x=>x.id === b.id)){ buyerData.buyers.push(b); bch = true; } });
+    (Array.isArray(d.buyers.brands) ? d.buyers.brands : []).forEach(b=>{ if(b && b.id && !buyerData.brands.some(x=>x.id === b.id)){ buyerData.brands.push(b); bch = true; } });
     if(bch){ saveBuyers(); refreshBuyers(); }
   }
 
@@ -3168,7 +3236,7 @@ function calcSummary(){
     direction: state.direction, mode: state.mode,
     finalCost: cost.finalCost, rawPrice: cost.indirect ? cost.rawPrice : state.rawPrice,
     finishedPrice: finished, shipMode: state.shipMode, packaging: state.packaging,
-    expenses: sell.expenses, buyerExp: sell.buyerExp, totalPkr: sell.totalPkr,
+    expenses: sell.expenses, buyerExp: sell.buyerExp, totalPkr: sell.totalPkr, freightPt: sell.freightPt, margin: sell.margin,
     usdRate: state.usdRate, usdPerKg: sell.usdPerKg, exportPmt: sell.sellingPrice
   };
 }
@@ -3209,7 +3277,7 @@ function applyCalcSnapshot(item){
   const clickBtn = (sel)=>{ const b = document.querySelector(sel); if(b) b.click(); };
   clickBtn('#dirSeg button[data-dir="' + sn.direction + '"]');
   clickBtn('#modeSeg button[data-mode="' + sn.mode + '"]');
-  ['rawPrice','byProductPrice','volumePct','milling','freight','finishedTarget','packaging','fobExpenses','cnfExpenses','oceanFreight','usdRate'].forEach(k=>{
+  ['rawPrice','byProductPrice','volumePct','milling','freight','finishedTarget','packaging','fobExpenses','cnfExpenses','oceanFreight','usdRate','lumpTons','freightUsd','freightTons','marginPct'].forEach(k=>{
     if(sn[k] != null && isFinite(sn[k])) state[k] = Number(sn[k]);
   });
   state.finishedOverride = (sn.finishedOverride == null) ? null : Number(sn.finishedOverride);
@@ -3222,6 +3290,9 @@ function applyCalcSnapshot(item){
   rateTouched = Math.abs(state.usdRate - SBP_RATE.value) > 1e-9;
   state.shipMode = sn.shipMode === 'cnf' ? 'cnf' : 'fob';
   document.querySelectorAll('#shipSeg button').forEach(b=>b.classList.toggle('active', b.dataset.mode === state.shipMode));
+  state.bagId = sn.bagId || '';
+  if($('marginPct')) $('marginPct').value = state.marginPct;
+  if($('lumpTons')) $('lumpTons').value = state.lumpTons || '';
   renderShipFields();
   if(item.snap.buyerId && buyerData.buyers.some(b=>b.id === item.snap.buyerId)){ selectedBuyer = item.snap.buyerId; } else { selectedBuyer = ''; }
   try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){}
@@ -3341,31 +3412,84 @@ function renderBuyerSelect(){
   if(selectedBuyer && !buyerData.buyers.some(b=>b.id === selectedBuyer)) selectedBuyer = '';
   sel.innerHTML = '<option value="">No buyer (no extra expenses)</option>' + buyerData.buyers.map(b=>'<option value="' + esc(b.id) + '">' + esc(b.name || 'Unnamed buyer') + '</option>').join('');
   sel.value = selectedBuyer;
+  renderBagSelect();
   renderBuyerSummary();
+}
+function renderBagSelect(){
+  const f = $('bagField'); if(!f) return;
+  const br = buyerBrand();
+  if(!br || !(br.bags || []).length){ f.style.display = 'none'; if(state.bagId) state.bagId = ''; return; }
+  f.style.display = '';
+  if(state.bagId && !br.bags.some(g=>g.id === state.bagId)) state.bagId = '';
+  const sel = $('bagSelect');
+  sel.innerHTML = '<option value="">Type packaging by hand</option>' + br.bags.map(g=>'<option value="' + esc(g.id) + '">' + esc(g.label || 'Bag') + ' · ' + fmt(bagPerKg(g)) + ' PKR/kg</option>').join('');
+  sel.value = state.bagId;
+  $('bagHint').textContent = 'Brand: ' + (br.name || 'Unnamed brand') + '. Pick a bag and its price per kg replaces the Packaging box.';
+}
+function applyBag(){
+  const br = buyerBrand(); if(!br || !state.bagId) return;
+  const g = br.bags.find(x=>x.id === state.bagId); if(!g) return;
+  state.packaging = Math.round(bagPerKg(g) * 10000) / 10000;
+  $('packaging').value = state.packaging;
 }
 function renderBuyerSummary(){
   const el = $('buyerSummary'); if(!el) return;
   const lines = buyerExpenseLines();
-  if(!selectedBuyer){ el.textContent = buyerData.buyers.length ? 'Pick a buyer to add their fixed expenses to the price.' : 'No buyers yet. Open "Edit buyers and expenses" to add one.'; return; }
-  el.textContent = lines.length ? (lines.map(l=> l.name + ' ' + fmt(l.amount)).join(' · ') + '  =  ' + fmt(buyerExpenseTotal()) + ' PKR/kg added on top') : 'This buyer has no expenses ticked. Open "Edit buyers and expenses" to tick some.';
+  const hasLump = lines.some(l=>l.kind === 'lump');
+  const lf = $('lumpField'); if(lf) lf.style.display = hasLump ? '' : 'none';
+  if(!selectedBuyer){ el.textContent = buyerData.buyers.length ? 'Pick a buyer to add their expenses to the price.' : 'No buyers yet. Open "Buyers" below to add one.'; return; }
+  const b = curBuyer();
+  const skipped = buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0 && e.fobOnly && state.shipMode === 'cnf').length;
+  let t = lines.length ? (lines.map(l=> l.name + ' ' + (l.kind === 'lump' ? fmt(l.raw) + ' ÷ ' + fmt(state.lumpTons) + ' t = ' : '') + fmt(l.amount)).join(' · ') + '  =  ' + fmt(buyerExpenseTotal()) + ' PKR/kg added on top') : 'This buyer has no expenses ticked. Open "Buyers" below to tick some.';
+  if(skipped) t += '. ' + skipped + ' FOB-only expense' + (skipped > 1 ? 's are' : ' is') + ' switched off on CNF.';
+  if(hasLump && !(state.lumpTons > 0)) t += ' Enter the shipment weight above for the lump-sum expense.';
+  el.textContent = t;
 }
 function renderBuyerEditor(){
-  const el = $('buyerEditor'); if(!el) return;
-  let h = '<h4>Fixed expenses (PKR/kg)</h4>';
+  renderExpEditor(); renderBrandEditor(); renderBuyerList();
+}
+function renderExpEditor(){
+  const el = $('bxExp'); if(!el) return;
+  let h = '<div class="bx-sub">Per kg: PKR for each kg of rice. Lump sum: one PKR total, divided by the shipment weight you enter under Buyer. FOB only: switched off when you quote CNF.</div>';
   buyerData.expenses.forEach(e=>{
-    h += '<div class="bx-row"><input type="text" data-exname="' + esc(e.id) + '" value="' + esc(e.name) + '" placeholder="Expense name" aria-label="Expense name">' +
-         '<input type="number" inputmode="decimal" step="0.01" data-examt="' + esc(e.id) + '" value="' + esc(e.amount) + '" aria-label="Amount per kg">' +
-         '<button type="button" class="bx-x" data-exdel="' + esc(e.id) + '" aria-label="Delete expense">×</button></div>';
+    h += '<div class="bx-card"><div class="bx-row"><input type="text" data-exname="' + esc(e.id) + '" value="' + esc(e.name) + '" placeholder="Expense name" aria-label="Expense name">' +
+         '<button type="button" class="bx-x" data-exdel="' + esc(e.id) + '" aria-label="Delete expense">×</button></div>' +
+         '<div class="bx-row"><input type="number" inputmode="decimal" step="0.01" data-examt="' + esc(e.id) + '" value="' + esc(e.amount) + '" aria-label="Amount">' +
+         '<select data-exkind="' + esc(e.id) + '" aria-label="Kind"><option value="kg"' + (e.kind === 'lump' ? '' : ' selected') + '>PKR per kg</option><option value="lump"' + (e.kind === 'lump' ? ' selected' : '') + '>Lump sum PKR</option></select></div>' +
+         '<label class="bx-tick"><input type="checkbox" data-exfob="' + esc(e.id) + '"' + (e.fobOnly ? ' checked' : '') + '><span>FOB only</span></label></div>';
   });
   h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddExpense">+ Add expense</button>';
-  h += '<h4>Buyers</h4>';
+  el.innerHTML = h;
+}
+function renderBrandEditor(){
+  const el = $('bxBrand'); if(!el) return;
+  let h = '<div class="bx-sub">A brand can be shared by several buyers. Add its bags with the price per bag and the bag weight.</div>';
+  buyerData.brands.forEach(b=>{
+    h += '<div class="bx-card"><div class="bx-row"><input type="text" data-brname="' + esc(b.id) + '" value="' + esc(b.name) + '" placeholder="Brand name" aria-label="Brand name">' +
+         '<button type="button" class="bx-x" data-brdel="' + esc(b.id) + '" aria-label="Delete brand">×</button></div>';
+    (b.bags || []).forEach(g=>{
+      h += '<div class="bx-row"><input type="text" data-bg="' + esc(g.id) + '" data-br="' + esc(b.id) + '" data-f="lab" value="' + esc(g.label) + '" placeholder="Bag, e.g. 25 kg PP" aria-label="Bag name">' +
+           '<button type="button" class="bx-x" data-bagdel="' + esc(g.id) + '" data-br="' + esc(b.id) + '" aria-label="Delete bag">×</button></div>' +
+           '<div class="bx-row"><input type="number" inputmode="decimal" step="0.01" data-bg="' + esc(g.id) + '" data-br="' + esc(b.id) + '" data-f="wt" value="' + esc(g.weight || '') + '" placeholder="kg" aria-label="Bag weight in kg">' +
+           '<input type="number" inputmode="decimal" step="0.01" data-bg="' + esc(g.id) + '" data-br="' + esc(b.id) + '" data-f="pr" value="' + esc(g.price || '') + '" placeholder="PKR per bag" aria-label="Price per bag">' +
+           '<span class="bx-sub" style="margin:0;white-space:nowrap" data-bagcalc="' + esc(g.id) + '">= ' + fmt(bagPerKg(g)) + ' /kg</span></div>';
+    });
+    h += '<button type="button" class="btn btn-secondary btn-sm" data-bagadd="' + esc(b.id) + '">+ Add bag</button></div>';
+  });
+  h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddBrand">+ Add brand</button>';
+  el.innerHTML = h;
+}
+function renderBuyerList(){
+  const el = $('bxBuyer'); if(!el) return;
+  let h = '<div class="bx-sub">Choose each buyer\'s brand and tick the expenses they pay.</div>';
   buyerData.buyers.forEach(b=>{
     h += '<div class="bx-card"><div class="bx-row"><input type="text" data-bname="' + esc(b.id) + '" value="' + esc(b.name) + '" placeholder="Buyer name" aria-label="Buyer name">' +
-         '<button type="button" class="bx-x" data-bdel="' + esc(b.id) + '" aria-label="Delete buyer">×</button></div>';
-    if(!buyerData.expenses.length) h += '<div class="hint" style="margin:0">Add expenses above, then tick the ones this buyer pays.</div>';
+         '<button type="button" class="bx-x" data-bdel="' + esc(b.id) + '" aria-label="Delete buyer">×</button></div>' +
+         '<div class="bx-row"><select data-bbrand="' + esc(b.id) + '" aria-label="Brand"><option value="">No brand</option>' + buyerData.brands.map(r=>'<option value="' + esc(r.id) + '"' + (b.brandId === r.id ? ' selected' : '') + '>' + esc(r.name || 'Unnamed brand') + '</option>').join('') + '</select></div>';
+    if(!buyerData.expenses.length) h += '<div class="hint" style="margin:0">Add expenses first, then tick the ones this buyer pays.</div>';
     buyerData.expenses.forEach(e=>{
       h += '<label class="bx-tick"><input type="checkbox" data-btick="' + esc(b.id) + '" data-bex="' + esc(e.id) + '"' + ((b.ids || []).indexOf(e.id) >= 0 ? ' checked' : '') + '>' +
-           '<span>' + esc(e.name || 'Expense') + '</span><b>' + fmt(Number(e.amount) || 0) + '</b></label>';
+           '<span>' + esc(e.name || 'Expense') + (e.fobOnly ? ' (FOB)' : '') + '</span><b>' + fmt(Number(e.amount) || 0) + (e.kind === 'lump' ? ' lump' : ' /kg') + '</b></label>';
     });
     h += '</div>';
   });
@@ -3375,45 +3499,71 @@ function renderBuyerEditor(){
 function refreshBuyers(){ renderBuyerSelect(); renderBuyerEditor(); try{ recalc(); }catch(e){} }
 function initBuyersUI(){
   const sel = $('buyerSelect'); if(!sel) return;
-  sel.onchange = ()=>{ selectedBuyer = sel.value; try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){} renderBuyerSummary(); recalc(); };
+  sel.onchange = ()=>{ selectedBuyer = sel.value; try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){} state.bagId = ''; renderBagSelect(); renderBuyerSummary(); recalc(); };
+  $('bagSelect').onchange = e=>{ state.bagId = e.target.value; if(state.bagId){ applyBag(); } recalc(); };
   const ed = $('buyerEditor');
+  const focusLast = sel2=>{ const i = ed.querySelectorAll(sel2); if(i.length) i[i.length-1].focus(); };
   ed.addEventListener('click', ev=>{
-    const t = ev.target;
-    if(t.id === 'bxAddExpense'){ buyerData.expenses.push({id:newBuyerId('x'), name:'', amount:0}); saveBuyers(); refreshBuyers(); const i = ed.querySelectorAll('[data-exname]'); if(i.length) i[i.length-1].focus(); return; }
-    if(t.id === 'bxAddBuyer'){ buyerData.buyers.push({id:newBuyerId('b'), name:'', ids:[]}); saveBuyers(); refreshBuyers(); const i = ed.querySelectorAll('[data-bname]'); if(i.length) i[i.length-1].focus(); return; }
-    if(t.dataset.exdel){ const id = t.dataset.exdel; buyerData.expenses = buyerData.expenses.filter(e=>e.id !== id); buyerData.buyers.forEach(b=>{ b.ids = (b.ids || []).filter(x=>x !== id); }); saveBuyers(); refreshBuyers(); return; }
-    if(t.dataset.bdel){ const id = t.dataset.bdel; buyerData.buyers = buyerData.buyers.filter(b=>b.id !== id); if(selectedBuyer === id){ selectedBuyer = ''; try{ localStorage.setItem(BUYER_SEL_KEY, ''); }catch(e){} } saveBuyers(); refreshBuyers(); return; }
+    const t = ev.target; const d = t.dataset || {};
+    if(t.id === 'bxAddExpense'){ buyerData.expenses.push({id:newBuyerId('x'), name:'', amount:0, kind:'kg', fobOnly:false}); saveBuyers(); refreshBuyers(); focusLast('[data-exname]'); return; }
+    if(t.id === 'bxAddBuyer'){ buyerData.buyers.push({id:newBuyerId('b'), name:'', ids:[], brandId:''}); saveBuyers(); refreshBuyers(); focusLast('[data-bname]'); return; }
+    if(t.id === 'bxAddBrand'){ buyerData.brands.push({id:newBuyerId('r'), name:'', bags:[]}); saveBuyers(); refreshBuyers(); focusLast('[data-brname]'); return; }
+    if(d.bagadd){ const r = buyerData.brands.find(x=>x.id === d.bagadd); if(r){ r.bags.push({id:newBuyerId('g'), label:'', weight:0, price:0}); saveBuyers(); refreshBuyers(); focusLast('[data-f="lab"]'); } return; }
+    if(d.bagdel){ const r = buyerData.brands.find(x=>x.id === d.br); if(r){ r.bags = r.bags.filter(g=>g.id !== d.bagdel); if(state.bagId === d.bagdel) state.bagId = ''; saveBuyers(); refreshBuyers(); } return; }
+    if(d.brdel){ buyerData.brands = buyerData.brands.filter(r=>r.id !== d.brdel); buyerData.buyers.forEach(b=>{ if(b.brandId === d.brdel) b.brandId = ''; }); saveBuyers(); refreshBuyers(); return; }
+    if(d.exdel){ const id = d.exdel; buyerData.expenses = buyerData.expenses.filter(e=>e.id !== id); buyerData.buyers.forEach(b=>{ b.ids = (b.ids || []).filter(x=>x !== id); }); saveBuyers(); refreshBuyers(); return; }
+    if(d.bdel){ const id = d.bdel; buyerData.buyers = buyerData.buyers.filter(b=>b.id !== id); if(selectedBuyer === id){ selectedBuyer = ''; try{ localStorage.setItem(BUYER_SEL_KEY, ''); }catch(e){} } saveBuyers(); refreshBuyers(); return; }
   });
   ed.addEventListener('input', ev=>{
-    const t = ev.target;
-    if(t.dataset.examt){
-      const e = buyerData.expenses.find(x=>x.id === t.dataset.examt);
+    const t = ev.target; const d = t.dataset || {};
+    if(d.examt){
+      const e = buyerData.expenses.find(x=>x.id === d.examt);
       if(e){ e.amount = parseFloat(t.value) || 0; saveBuyers(); renderBuyerSummary(); recalc();
-        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const bb = c.parentNode.querySelector('b'); if(bb) bb.textContent = fmt(e.amount); }); }
-    } else if(t.dataset.exname){
-      const e = buyerData.expenses.find(x=>x.id === t.dataset.exname);
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const bb = c.parentNode.querySelector('b'); if(bb) bb.textContent = fmt(e.amount) + (e.kind === 'lump' ? ' lump' : ' /kg'); }); }
+    } else if(d.exname){
+      const e = buyerData.expenses.find(x=>x.id === d.exname);
       if(e){ e.name = t.value; saveBuyers(); renderBuyerSummary(); recalc();
-        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const sp = c.parentNode.querySelector('span'); if(sp) sp.textContent = e.name || 'Expense'; }); }
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const sp = c.parentNode.querySelector('span'); if(sp) sp.textContent = (e.name || 'Expense') + (e.fobOnly ? ' (FOB)' : ''); }); }
     }
-    else if(t.dataset.bname){ const b = buyerData.buyers.find(x=>x.id === t.dataset.bname); if(b){ b.name = t.value; saveBuyers(); renderBuyerSelect(); } }
+    else if(d.bname){ const b = buyerData.buyers.find(x=>x.id === d.bname); if(b){ b.name = t.value; saveBuyers(); renderBuyerSelectKeep(); } }
+    else if(d.brname){ const r = buyerData.brands.find(x=>x.id === d.brname); if(r){ r.name = t.value; saveBuyers(); renderBagSelect(); ed.querySelectorAll('[data-bbrand] option[value="' + r.id + '"]').forEach(o=>{ o.textContent = r.name || 'Unnamed brand'; }); } }
+    else if(d.bg){
+      const r = buyerData.brands.find(x=>x.id === d.br); const g = r && r.bags.find(x=>x.id === d.bg); if(!g) return;
+      if(d.f === 'lab') g.label = t.value; else if(d.f === 'wt') g.weight = parseFloat(t.value) || 0; else g.price = parseFloat(t.value) || 0;
+      saveBuyers();
+      const c = ed.querySelector('[data-bagcalc="' + g.id + '"]'); if(c) c.textContent = '= ' + fmt(bagPerKg(g)) + ' /kg';
+      if(state.bagId === g.id) applyBag();
+      renderBagSelect(); recalc();
+    }
   });
   ed.addEventListener('change', ev=>{
-    const t = ev.target;
-    if(t.dataset.btick){
-      const b = buyerData.buyers.find(x=>x.id === t.dataset.btick); if(!b) return;
-      b.ids = (b.ids || []).filter(x=>x !== t.dataset.bex);
-      if(t.checked) b.ids.push(t.dataset.bex);
+    const t = ev.target; const d = t.dataset || {};
+    if(d.btick){
+      const b = buyerData.buyers.find(x=>x.id === d.btick); if(!b) return;
+      b.ids = (b.ids || []).filter(x=>x !== d.bex);
+      if(t.checked) b.ids.push(d.bex);
       saveBuyers(); renderBuyerSummary(); recalc();
+    } else if(d.exkind){
+      const e = buyerData.expenses.find(x=>x.id === d.exkind); if(e){ e.kind = t.value === 'lump' ? 'lump' : 'kg'; saveBuyers(); renderBuyerList(); renderBuyerSummary(); recalc(); }
+    } else if(d.exfob){
+      const e = buyerData.expenses.find(x=>x.id === d.exfob); if(e){ e.fobOnly = t.checked; saveBuyers(); renderBuyerList(); renderBuyerSummary(); recalc(); }
+    } else if(d.bbrand){
+      const b = buyerData.buyers.find(x=>x.id === d.bbrand); if(b){ b.brandId = t.value; saveBuyers(); if(b.id === selectedBuyer){ state.bagId = ''; renderBagSelect(); } recalc(); }
     }
   });
   refreshBuyers();
+}
+function renderBuyerSelectKeep(){
+  const sel = $('buyerSelect'); if(!sel) return;
+  sel.innerHTML = '<option value="">No buyer (no extra expenses)</option>' + buyerData.buyers.map(b=>'<option value="' + esc(b.id) + '">' + esc(b.name || 'Unnamed buyer') + '</option>').join('');
+  sel.value = selectedBuyer;
 }
 function mergeRemoteBuyers(snap){
   if(!snap.exists) return;
   const d = snap.data(); if(!d || !Array.isArray(d.expenses) || !Array.isArray(d.buyers)) return;
   SYNC.buyersAt = d.updatedAt || 0;
   if((d.updatedAt || 0) > (buyerData.updatedAt || 0)){
-    buyerData = {expenses: JSON.parse(JSON.stringify(d.expenses)), buyers: JSON.parse(JSON.stringify(d.buyers)), updatedAt: d.updatedAt};
+    buyerData = {expenses: JSON.parse(JSON.stringify(d.expenses)), buyers: JSON.parse(JSON.stringify(d.buyers)), brands: JSON.parse(JSON.stringify(Array.isArray(d.brands) ? d.brands : [])), updatedAt: d.updatedAt};
     try{ localStorage.setItem(BUYERS_KEY, JSON.stringify(buyerData)); }catch(e){}
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#buyerEditor');
     renderBuyerSelect(); if(!focused) renderBuyerEditor();
@@ -3424,7 +3574,7 @@ function queueBuyersUp(){
   if(!SYNC.db || !SYNC.first || SYNC.state === 'readonly') return;
   SYNC.queue = SYNC.queue.then(async ()=>{
     if((buyerData.updatedAt || 0) <= (SYNC.buyersAt || 0)) return;
-    if(!buyerData.expenses.length && !buyerData.buyers.length && !SYNC.buyersAt) return;
+    if(!buyerData.expenses.length && !buyerData.buyers.length && !buyerData.brands.length && !SYNC.buyersAt) return;
     try{
       await SYNC.db.doc('meta/buyers').set(JSON.parse(JSON.stringify(buyerData)));
       SYNC.buyersAt = buyerData.updatedAt;
@@ -3524,6 +3674,35 @@ async function initSharedStorage(){
   }catch(e){ setSyncStatus('off'); }
 }
 initBuyersUI();
+// ---- copy quote
+(function(){
+  const NOTE_KEY = 'agarGlobal.quoteNote';
+  function buildQuote(){
+    const sum = calcSummary(); const b = curBuyer(); const br = buyerBrand();
+    const bag = br && state.bagId ? (br.bags || []).find(g=>g.id === state.bagId) : null;
+    const L = [];
+    if(b && b.name) L.push('Quote for ' + b.name);
+    if(br && br.name) L.push('Brand: ' + br.name + (bag && bag.label ? ' · ' + bag.label : ''));
+    L.push((sum.shipMode === 'fob' ? 'FOB' : 'CNF') + ' price: USD ' + fmtBig(sum.exportPmt) + ' per metric ton');
+    const note = ($('quoteNote').value || '').trim();
+    if(note){ L.push(''); L.push(note); }
+    return L.join('\n');
+  }
+  function fill(){ $('quoteText').value = buildQuote(); }
+  $('copyQuoteBtn').onclick = ()=>{
+    try{ $('quoteNote').value = localStorage.getItem(NOTE_KEY) || ''; }catch(e){}
+    fill(); $('quoteSheet').hidden = false; $('quoteCopy').textContent = 'Copy';
+  };
+  $('quoteNote').oninput = ()=>{ try{ localStorage.setItem(NOTE_KEY, $('quoteNote').value); }catch(e){} fill(); };
+  $('quoteCancel').onclick = ()=>{ $('quoteSheet').hidden = true; };
+  $('quoteSheet').addEventListener('click', e=>{ if(e.target === $('quoteSheet')) $('quoteSheet').hidden = true; });
+  $('quoteCopy').onclick = async ()=>{
+    const ta = $('quoteText'); let ok = false;
+    try{ await navigator.clipboard.writeText(ta.value); ok = true; }
+    catch(e){ try{ ta.focus(); ta.select(); ok = document.execCommand('copy'); }catch(_){} }
+    $('quoteCopy').textContent = ok ? 'Copied ✓' : 'Press and hold the text to copy';
+  };
+})();
 initSavedUI();
 
 // ============== CONNECT PANEL (standalone app only) ==============

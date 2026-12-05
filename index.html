@@ -444,6 +444,14 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
 .bx-row select{flex:1;min-width:0}
+.exp-menu summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.exp-menu summary b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;text-align:right}
+.exp-sum{font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.exp-sum .es-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.exp-sum .es-row b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp-sum .es-head{margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2)}
+.exp-sum .es-off{opacity:.55}
+.exp-sum .es-total{margin-top:6px;font-weight:700;color:var(--ink)}
 .bx-sub{margin:2px 0 8px;font-size:12.5px;color:var(--ink2)}
 #quoteText{width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:15px;line-height:1.45;resize:vertical}
 .sheet-back{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -604,7 +612,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v8.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v8.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -775,23 +783,32 @@ body.role-saved .sync-pill{pointer-events:none}
           <button data-mode="fob" class="active" type="button">FOB</button>
           <button data-mode="cnf" type="button">CNF</button>
         </div>
-        <div id="shipFields" style="margin-top:14px;"></div>
       </div>
 
       <div class="field-group" id="buyerGroup">
-        <h3 class="field-label">Buyer and expenses</h3>
+        <h3 class="field-label">Buyer and brand</h3>
         <label class="small" for="buyerSelect">Buyer</label>
         <select id="buyerSelect" aria-label="Buyer"></select>
-        <div class="field" id="lumpField" style="display:none;margin-top:14px;">
-          <label class="small" for="lumpTons">Shipment weight (spreads lump-sum expenses)</label>
-          <div class="unit-input" data-unit="tons"><input type="number" inputmode="decimal" id="lumpTons" step="0.01"></div>
-        </div>
-        <div class="hint" id="buyerSummary"></div>
         <div id="buyerEditor">
-          <details class="bx-details" id="manageExp"><summary>Expenses</summary><div class="bx-body" id="bxExp"></div></details>
           <details class="bx-details" id="manageBrand"><summary>Brands and bags</summary><div class="bx-body" id="bxBrand"></div></details>
           <details class="bx-details" id="manageBuyer"><summary>Buyers</summary><div class="bx-body" id="bxBuyer"></div></details>
         </div>
+      </div>
+
+      <div class="field-group" id="expGroup">
+        <h3 class="field-label">Expenses</h3>
+        <details class="bx-details exp-menu" id="expMenu">
+          <summary><span>Open expenses</span><b id="expTotal"></b></summary>
+          <div class="bx-body">
+            <div id="buyerSummary" class="exp-sum"></div>
+            <div class="field" id="lumpField" style="display:none;margin-top:14px;">
+              <label class="small" for="lumpTons">Shipment weight (spreads the per-shipment expenses)</label>
+              <div class="unit-input" data-unit="tons"><input type="number" inputmode="decimal" id="lumpTons" step="0.01"></div>
+            </div>
+            <div id="shipFields" style="margin-top:14px;"></div>
+            <details class="bx-details" id="manageExp"><summary>Edit expense list</summary><div class="bx-body" id="bxExp"></div></details>
+          </div>
+        </details>
       </div>
 
       <div class="field-group">
@@ -1385,10 +1402,15 @@ function loadBuyers(){
   return {expenses:[], buyers:[], brands:[], updatedAt:0};
 }
 let buyerData = loadBuyers();
+buyerData.expenses.forEach(e=>{ if(!e.cat) setExpCat(e, expCat(e)); });
 let selectedBuyer = ''; try{ selectedBuyer = localStorage.getItem(BUYER_SEL_KEY) || ''; }catch(e){}
+// every expense belongs to one category: per kg, per shipment (a lump sum spread over the shipment weight) or FOB (only counted when quoting FOB)
+function expCat(e){ return e.cat === 'shipment' || e.cat === 'fob' || e.cat === 'kg' ? e.cat : (e.kind === 'lump' ? 'shipment' : (e.fobOnly ? 'fob' : 'kg')); }
+function setExpCat(e, c){ e.cat = c; e.kind = c === 'shipment' ? 'lump' : 'kg'; e.fobOnly = c === 'fob'; }
+const CAT_NAMES = {kg: 'Per kg', shipment: 'Per shipment', fob: 'FOB'};
 function expPerKg(e){
   const a = Number(e.amount) || 0;
-  if(e.kind === 'lump'){ const kg = (Number(state.lumpTons) || 0) * 1000; return kg > 0 ? a / kg : 0; }
+  if(expCat(e) === 'shipment'){ const kg = (Number(state.lumpTons) || 0) * 1000; return kg > 0 ? a / kg : 0; }
   return a;
 }
 function curBuyer(){ return buyerData.buyers.find(x=>x.id === selectedBuyer) || null; }
@@ -1397,8 +1419,8 @@ function bagPerKg(g){ const w = Number(g.weight) || 0; return w > 0 ? (Number(g.
 function buyerExpenseLines(){
   const b = curBuyer();
   if(!b) return [];
-  return buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0 && !(e.fobOnly && state.shipMode === 'cnf'))
-    .map(e=>({name: e.name || 'Expense', amount: expPerKg(e), kind: e.kind === 'lump' ? 'lump' : 'kg', raw: Number(e.amount) || 0}));
+  return buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0 && !(expCat(e) === 'fob' && state.shipMode === 'cnf'))
+    .map(e=>({name: e.name || 'Expense', amount: expPerKg(e), cat: expCat(e), kind: expCat(e) === 'shipment' ? 'lump' : 'kg', raw: Number(e.amount) || 0}));
 }
 function buyerExpenseTotal(){ return buyerExpenseLines().reduce((t,l)=> t + l.amount, 0); }
 const fmtBig = n => (isFinite(n) ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '0.00');
@@ -1892,7 +1914,7 @@ function recalc(){
   sHtml += line('Finished price', ' ', fmt(finishedFieldVal));
   sHtml += line('Packaging', '+', fmt(state.packaging));
   sHtml += line(state.shipMode==='fob' ? 'FOB expenses' : 'CNF expenses', '+', fmt(selling.expenses));
-  buyerExpenseLines().forEach(l=>{ sHtml += line(esc(l.name) + (l.kind === 'lump' ? ' (lump sum ÷ weight)' : ' (buyer)'), '+', fmt(l.amount)); });
+  buyerExpenseLines().forEach(l=>{ sHtml += line(esc(l.name) + (l.cat === 'shipment' ? ' (per shipment ÷ weight)' : (l.cat === 'fob' ? ' (FOB)' : ' (buyer)')), '+', fmt(l.amount)); });
   sHtml += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Total PKR/kg</span><span class="val">${fmt(selling.totalPkr)}</span></div>`;
   sHtml += line('USD rate', '÷', fmt(state.usdRate));
   sHtml += `<div class="ledger-line"><span>USD per kg</span><span class="val">${selling.usdPerKg.toFixed(4)}</span></div>`;
@@ -3613,30 +3635,63 @@ function applyBag(){
 function renderBuyerSummary(){
   const el = $('buyerSummary'); if(!el) return;
   const lines = buyerExpenseLines();
-  const hasLump = lines.some(l=>l.kind === 'lump');
-  const lf = $('lumpField'); if(lf) lf.style.display = hasLump ? '' : 'none';
-  if(!selectedBuyer){ el.textContent = buyerData.buyers.length ? 'Pick a buyer to add their expenses to the price.' : 'No buyers yet. Open "Buyers" below to add one.'; return; }
+  const cnf = state.shipMode === 'cnf';
+  const hasShip = lines.some(l=>l.cat === 'shipment');
+  const lf = $('lumpField'); if(lf) lf.style.display = hasShip ? '' : 'none';
+  const sel = computeSelling(0);
+  // header total: the per-kg part and, on CNF, the freight per ton
+  const tot = $('expTotal');
+  if(tot){
+    const perKg = sel.expenses + sel.buyerExp;
+    tot.textContent = fmt(perKg) + ' PKR/kg' + (cnf && sel.freightPt ? ' + $' + fmt(sel.freightPt) + '/t freight' : '');
+  }
+  let h = '';
+  const row = (name, val, off)=> '<div class="es-row' + (off ? ' es-off' : '') + '"><span>' + esc(name) + '</span><b>' + val + '</b></div>';
   const b = curBuyer();
-  const skipped = buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0 && e.fobOnly && state.shipMode === 'cnf').length;
-  let t = lines.length ? (lines.map(l=> l.name + ' ' + (l.kind === 'lump' ? fmt(l.raw) + ' ÷ ' + fmt(state.lumpTons) + ' t = ' : '') + fmt(l.amount)).join(' · ') + '  =  ' + fmt(buyerExpenseTotal()) + ' PKR/kg added on top') : 'This buyer has no expenses ticked. Open "Buyers" below to tick some.';
-  if(skipped) t += '. ' + skipped + ' FOB-only expense' + (skipped > 1 ? 's are' : ' is') + ' switched off on CNF.';
-  if(hasLump && !(state.lumpTons > 0)) t += ' Enter the shipment weight above for the lump-sum expense.';
-  el.textContent = t;
+  const mine = b ? buyerData.expenses.filter(e=> (b.ids || []).indexOf(e.id) >= 0) : [];
+  ['kg','shipment','fob'].forEach(cat=>{
+    const items = mine.filter(e=> expCat(e) === cat);
+    const baseFob = cat === 'fob' && !cnf;
+    if(!items.length && !baseFob) return;
+    h += '<div class="es-head">' + CAT_NAMES[cat] + (cat === 'fob' && cnf ? ' (off on CNF)' : '') + '</div>';
+    if(baseFob) h += row('FOB expenses box', fmt(state.fobExpenses));
+    items.forEach(e=>{
+      const off = cat === 'fob' && cnf;
+      const per = expPerKg(e);
+      h += row(e.name || 'Expense', cat === 'shipment' ? (fmt(Number(e.amount) || 0) + ' ÷ ' + fmt(state.lumpTons) + ' t = ' + fmt(per)) : fmt(per), off);
+    });
+  });
+  if(cnf){
+    h += '<div class="es-head">CNF</div>' + row('CNF expenses box', fmt(state.cnfExpenses));
+    if(sel.freightPt) h += row('Freight per ton (USD)', fmt(sel.freightPt));
+  }
+  if(!selectedBuyer) h = '<div class="hint" style="margin:0">' + (buyerData.buyers.length ? 'Pick a buyer to add their expenses to the price.' : 'No buyers yet. Open "Buyers" to add one.') + '</div>' + h;
+  else if(!mine.length) h = '<div class="hint" style="margin:0">This buyer has no expenses ticked. Open "Buyers" to tick some.</div>' + h;
+  if(hasShip && !(state.lumpTons > 0)) h += '<div class="hint">Enter the shipment weight below for the per-shipment expenses.</div>';
+  h += '<div class="es-total">Added on top: ' + fmt(sel.expenses + sel.buyerExp) + ' PKR/kg' + (cnf && sel.freightPt ? ' + $' + fmt(sel.freightPt) + ' per ton freight' : '') + '</div>';
+  el.innerHTML = h;
 }
 function renderBuyerEditor(){
   renderExpEditor(); renderBrandEditor(); renderBuyerList();
 }
 function renderExpEditor(){
   const el = $('bxExp'); if(!el) return;
-  let h = '<div class="bx-sub">Per kg: PKR for each kg of rice. Lump sum: one PKR total, divided by the shipment weight you enter under Buyer. FOB only: switched off when you quote CNF.</div>';
-  buyerData.expenses.forEach(e=>{
-    h += '<div class="bx-card"><div class="bx-row"><input type="text" data-exname="' + esc(e.id) + '" value="' + esc(e.name) + '" placeholder="Expense name" aria-label="Expense name">' +
-         '<button type="button" class="bx-x" data-exdel="' + esc(e.id) + '" aria-label="Delete expense">×</button></div>' +
-         '<div class="bx-row"><input type="number" inputmode="decimal" step="0.01" data-examt="' + esc(e.id) + '" value="' + esc(e.amount) + '" aria-label="Amount">' +
-         '<select data-exkind="' + esc(e.id) + '" aria-label="Kind"><option value="kg"' + (e.kind === 'lump' ? '' : ' selected') + '>PKR per kg</option><option value="lump"' + (e.kind === 'lump' ? ' selected' : '') + '>Lump sum PKR</option></select></div>' +
-         '<label class="bx-tick"><input type="checkbox" data-exfob="' + esc(e.id) + '"' + (e.fobOnly ? ' checked' : '') + '><span>FOB only</span></label></div>';
+  const blurb = {
+    kg: 'PKR for each kg of rice, added straight to the price.',
+    shipment: 'One PKR total for the whole shipment. It is divided by the shipment weight you enter.',
+    fob: 'PKR per kg, counted only when you quote FOB. Switched off on CNF.'
+  };
+  let h = '';
+  ['kg','shipment','fob'].forEach(cat=>{
+    h += '<h4>' + CAT_NAMES[cat] + ' expenses</h4><div class="bx-sub">' + blurb[cat] + '</div>';
+    buyerData.expenses.filter(e=> expCat(e) === cat).forEach(e=>{
+      h += '<div class="bx-card"><div class="bx-row"><input type="text" data-exname="' + esc(e.id) + '" value="' + esc(e.name) + '" placeholder="Expense name" aria-label="Expense name">' +
+           '<button type="button" class="bx-x" data-exdel="' + esc(e.id) + '" aria-label="Delete expense">×</button></div>' +
+           '<div class="bx-row"><input type="number" inputmode="decimal" step="0.01" data-examt="' + esc(e.id) + '" value="' + esc(e.amount) + '" aria-label="Amount">' +
+           '<select data-excat="' + esc(e.id) + '" aria-label="Category">' + ['kg','shipment','fob'].map(c=>'<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + CAT_NAMES[c] + '</option>').join('') + '</select></div></div>';
+    });
+    h += '<button type="button" class="btn btn-secondary btn-sm" data-addcat="' + cat + '">+ Add ' + CAT_NAMES[cat].toLowerCase() + ' expense</button>';
   });
-  h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddExpense">+ Add expense</button>';
   el.innerHTML = h;
 }
 function renderBrandEditor(){
@@ -3667,7 +3722,7 @@ function renderBuyerList(){
     if(!buyerData.expenses.length) h += '<div class="hint" style="margin:0">Add expenses first, then tick the ones this buyer pays.</div>';
     buyerData.expenses.forEach(e=>{
       h += '<label class="bx-tick"><input type="checkbox" data-btick="' + esc(b.id) + '" data-bex="' + esc(e.id) + '"' + ((b.ids || []).indexOf(e.id) >= 0 ? ' checked' : '') + '>' +
-           '<span>' + esc(e.name || 'Expense') + (e.fobOnly ? ' (FOB)' : '') + '</span><b>' + fmt(Number(e.amount) || 0) + (e.kind === 'lump' ? ' lump' : ' /kg') + '</b></label>';
+           '<span>' + esc(e.name || 'Expense') + '</span><b>' + fmt(Number(e.amount) || 0) + (expCat(e) === 'shipment' ? ' shipment' : (expCat(e) === 'fob' ? ' FOB /kg' : ' /kg')) + '</b></label>';
     });
     h += '</div>';
   });
@@ -3679,11 +3734,11 @@ function initBuyersUI(){
   const sel = $('buyerSelect'); if(!sel) return;
   sel.onchange = ()=>{ selectedBuyer = sel.value; try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){} state.bagId = ''; renderBagSelect(); renderBuyerSummary(); recalc(); };
   $('bagSelect').onchange = e=>{ state.bagId = e.target.value; if(state.bagId){ applyBag(); } recalc(); };
-  const ed = $('buyerEditor');
+  const ed = $('sellingView');
   const focusLast = sel2=>{ const i = ed.querySelectorAll(sel2); if(i.length) i[i.length-1].focus(); };
   ed.addEventListener('click', ev=>{
     const t = ev.target; const d = t.dataset || {};
-    if(t.id === 'bxAddExpense'){ buyerData.expenses.push({id:newBuyerId('x'), name:'', amount:0, kind:'kg', fobOnly:false}); saveBuyers(); refreshBuyers(); focusLast('[data-exname]'); return; }
+    if(d.addcat){ const ne = {id:newBuyerId('x'), name:'', amount:0}; setExpCat(ne, d.addcat); buyerData.expenses.push(ne); saveBuyers(); refreshBuyers(); const all = ed.querySelectorAll('[data-exname]'); for(let i = all.length - 1; i >= 0; i--){ if(all[i].dataset.exname === ne.id){ all[i].focus(); break; } } return; }
     if(t.id === 'bxAddBuyer'){ buyerData.buyers.push({id:newBuyerId('b'), name:'', ids:[], brandId:''}); saveBuyers(); refreshBuyers(); focusLast('[data-bname]'); return; }
     if(t.id === 'bxAddBrand'){ buyerData.brands.push({id:newBuyerId('r'), name:'', bags:[]}); saveBuyers(); refreshBuyers(); focusLast('[data-brname]'); return; }
     if(d.bagadd){ const r = buyerData.brands.find(x=>x.id === d.bagadd); if(r){ r.bags.push({id:newBuyerId('g'), label:'', weight:0, price:0}); saveBuyers(); refreshBuyers(); focusLast('[data-f="lab"]'); } return; }
@@ -3697,11 +3752,11 @@ function initBuyersUI(){
     if(d.examt){
       const e = buyerData.expenses.find(x=>x.id === d.examt);
       if(e){ e.amount = parseFloat(t.value) || 0; saveBuyers(); renderBuyerSummary(); recalc();
-        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const bb = c.parentNode.querySelector('b'); if(bb) bb.textContent = fmt(e.amount) + (e.kind === 'lump' ? ' lump' : ' /kg'); }); }
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const bb = c.parentNode.querySelector('b'); if(bb) bb.textContent = fmt(e.amount) + (expCat(e) === 'shipment' ? ' shipment' : (expCat(e) === 'fob' ? ' FOB /kg' : ' /kg')); }); }
     } else if(d.exname){
       const e = buyerData.expenses.find(x=>x.id === d.exname);
       if(e){ e.name = t.value; saveBuyers(); renderBuyerSummary(); recalc();
-        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const sp = c.parentNode.querySelector('span'); if(sp) sp.textContent = (e.name || 'Expense') + (e.fobOnly ? ' (FOB)' : ''); }); }
+        ed.querySelectorAll('[data-bex="' + e.id + '"]').forEach(c=>{ const sp = c.parentNode.querySelector('span'); if(sp) sp.textContent = e.name || 'Expense'; }); }
     }
     else if(d.bname){ const b = buyerData.buyers.find(x=>x.id === d.bname); if(b){ b.name = t.value; saveBuyers(); renderBuyerSelectKeep(); } }
     else if(d.brname){ const r = buyerData.brands.find(x=>x.id === d.brname); if(r){ r.name = t.value; saveBuyers(); renderBagSelect(); ed.querySelectorAll('[data-bbrand] option[value="' + r.id + '"]').forEach(o=>{ o.textContent = r.name || 'Unnamed brand'; }); } }
@@ -3721,10 +3776,8 @@ function initBuyersUI(){
       b.ids = (b.ids || []).filter(x=>x !== d.bex);
       if(t.checked) b.ids.push(d.bex);
       saveBuyers(); renderBuyerSummary(); recalc();
-    } else if(d.exkind){
-      const e = buyerData.expenses.find(x=>x.id === d.exkind); if(e){ e.kind = t.value === 'lump' ? 'lump' : 'kg'; saveBuyers(); renderBuyerList(); renderBuyerSummary(); recalc(); }
-    } else if(d.exfob){
-      const e = buyerData.expenses.find(x=>x.id === d.exfob); if(e){ e.fobOnly = t.checked; saveBuyers(); renderBuyerList(); renderBuyerSummary(); recalc(); }
+    } else if(d.excat){
+      const e = buyerData.expenses.find(x=>x.id === d.excat); if(e){ setExpCat(e, t.value); saveBuyers(); renderExpEditor(); renderBuyerList(); renderBuyerSummary(); recalc(); }
     } else if(d.bbrand){
       const b = buyerData.buyers.find(x=>x.id === d.bbrand); if(b){ b.brandId = t.value; saveBuyers(); if(b.id === selectedBuyer){ state.bagId = ''; renderBagSelect(); } recalc(); }
     }

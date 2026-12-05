@@ -446,7 +446,12 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .bx-tick span{flex:1;min-width:0}
 .bx-tick b{font-variant-numeric:tabular-nums}
 .bx-row select{flex:1;min-width:0}
-.sh-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sh-tabs{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.sh-tabs button{flex:none;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--ink2);cursor:pointer;white-space:nowrap}
+.sh-tabs button.on{background:var(--accent);color:#fff}
+body.sh-full #shTabs{position:fixed;left:0;right:0;top:52px;z-index:66;margin:0;padding:6px 8px;background:var(--sheet);border-bottom:1px solid var(--line)}
+body.sh-full .sh-wrap{top:100px !important}
+.sh-top{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
 .sh-top select,.sh-top input{width:100%;min-width:0}
 .sh-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .sh-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:var(--accent-soft);font-size:13px;font-weight:700;color:var(--accent)}
@@ -635,7 +640,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v9.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -877,8 +882,8 @@ body.role-saved .sync-pill{pointer-events:none}
           <button data-top="export" type="button">Export</button>
           <button data-top="stock" type="button">Stock</button>
         </div>
+        <div class="sh-tabs" id="shTabs"></div>
         <div class="sh-top">
-          <select id="shSel" aria-label="Sheet"></select>
           <input type="text" id="repSearch" placeholder="Search in sheet" aria-label="Search" autocomplete="off">
         </div>
         <div class="sh-btns">
@@ -4025,7 +4030,8 @@ function renderReports(){
   document.querySelectorAll('#repSeg button').forEach(b=> b.classList.toggle('active', b.dataset.top === shGroup));
   const list = shList(shGroup);
   if(!shGet() || SHEETS[shCur].group !== shGroup){ shCur = list.length ? list[0].id : ''; shSelRow = shSelCol = -1; }
-  $('shSel').innerHTML = list.length ? list.map(s=>'<option value="' + s.id + '"' + (s.id === shCur ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') : '<option value="">No sheets yet</option>';
+  $('shTabs').innerHTML = list.map(s=>'<button type="button" data-id="' + s.id + '" class="' + (s.id === shCur ? 'on' : '') + '">' + esc(s.name) + '</button>').join('');
+  const on = $('shTabs').querySelector('.on'); if(on && on.scrollIntoView) on.scrollIntoView({inline:'nearest', block:'nearest'});
   $('repHeroLabel').textContent = SH_GROUPS[shGroup];
   const s = shGet();
   $('repHeroCount').textContent = s ? (s.rows.length).toLocaleString('en-US') : '0';
@@ -4198,7 +4204,7 @@ function shDoImport(){
 function initReportsUI(){
   if(!$('reportsView')) return;
   document.querySelectorAll('#repSeg button').forEach(b=> b.onclick = ()=>{ shGroup = b.dataset.top; shCur = ''; shSelRow = shSelCol = -1; shLimit = 400; $('repSearch').value = ''; renderReports(); });
-  $('shSel').onchange = ()=>{ shCur = $('shSel').value; shSelRow = shSelCol = -1; shLimit = 400; $('repSearch').value = ''; renderReports(); };
+  $('shTabs').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; shCur = b.dataset.id; shSelRow = shSelCol = -1; shLimit = 400; $('repSearch').value = ''; if(document.body.classList.contains('sh-full')){ $('shFullTitle').textContent = SHEETS[shCur].name; $('shFullSearch').value = ''; } renderReports(); };
   $('repSearch').oninput = ()=>{ shLimit = 400; renderGrid(); };
   $('shImport').onclick = ()=> $('shFile').click();
   $('shFile').onchange = e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) shHandleFile(f); };

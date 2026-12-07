@@ -533,6 +533,14 @@ body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
 .sh-fbar #shFx{flex:1}
 .sh-sum{flex:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
 .sh-sum:empty{display:none}
+#shFullGrp{display:none;flex:none;width:auto !important;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:0 6px}
+body.sh-ro #shFullGrp{display:block}
+body.sh-ro .sh-ribbon .rbg:not(:first-child),body.sh-ro #shStat,body.sh-ro .sh-fbar,body.sh-ro #shImport,body.sh-ro #shNew,body.sh-ro #shRename,body.sh-ro #shFullImp,body.sh-ro #shFullRow,body.sh-ro #shFullCol,body.sh-ro #shAddRow,body.sh-ro #shAddCol,body.sh-ro #shSyncUp,body.sh-ro #shDedupe,body.sh-ro #shBar{display:none !important}
+body.sh-ro .sh-ribbon{border:0;padding:0;margin-bottom:4px;background:none}
+body.sh-ro.sh-full #shTools{padding:4px 8px}
+body.sh-ro .sh-fullbar{gap:6px;padding:0 8px}
+body.sh-ro .sh-fullbar #shFullTitle{display:none}
+body.sh-ro .sh-fullbar #shFullSearch{flex:1;width:auto}
 #shCtx{position:fixed;z-index:130;min-width:210px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.22);padding:5px}
 #shCtx[hidden]{display:none}
 #shCtx button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;cursor:pointer}
@@ -725,7 +733,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.9</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v13.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -1030,6 +1038,7 @@ body.role-saved .sync-pill{pointer-events:none}
 
 <div class="sh-fullbar" id="shFullBar" hidden>
   <button type="button" class="btn btn-secondary btn-sm" id="shFullClose">Close</button>
+  <select id="shFullGrp" aria-label="Group"><option value="leads">Leads</option><option value="export">Export</option><option value="stock">Stock</option></select>
   <b id="shFullTitle"></b>
   <input type="text" id="shFullSearch" placeholder="Search" autocomplete="off">
   <button type="button" class="btn btn-primary btn-sm" id="shFullImp">Import Excel</button>
@@ -2161,6 +2170,7 @@ document.getElementById('tabNav').addEventListener('click', e=>{
   document.body.dataset.view = VIEW_TONE[target];
   window.scrollTo(0,0);
   try{ localStorage.setItem('agarGlobal.lastView', target); }catch(e){}
+  if(target === 'reportsView' && SH_VIEW_ONLY && window.shFullOpen){ try{ if(!shGet()) renderReports(); }catch(e){} if(shGet()) window.shFullOpen(true); }
   try{ presenceBeat(); }catch(e){}
   if(target==='calculatorView') renderLoadFromRecordSelect();
   if(target==='savedView') renderSavedCalcs();
@@ -4206,6 +4216,9 @@ let SHEETS = shLoad();
 let shZoom = Math.max(0.4, Math.min(2.5, Number(localStorage.getItem('agarGlobal.shZoom')) || 1));
 function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); try{ shSelBoxes(); }catch(e){} } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
 
+// On phones the sheets are view-only (editing happens on the desktop); every other tab works as before
+const SH_VIEW_ONLY = (()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700; }catch(e){ return false; } })();
+if(SH_VIEW_ONLY) document.body.classList.add('sh-ro');
 let shGroup = 'leads', shCur = '', sel = null, selX = [], shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};
 function shFix(s){
@@ -4230,7 +4243,7 @@ function colIdx(str){ let n = 0; for(const ch of str) n = n*26 + ch.charCodeAt(0
 function shWidth(rows){ let w = 0; rows.forEach(r=>{ if(r && r.length > w) w = r.length; }); return w; }
 function shNorm(rows){ const w = shWidth(rows); rows.forEach(r=>{ while(r.length < w) r.push(''); }); return rows; }
 function shSnap(s){ const u = UND[s.id] || (UND[s.id] = {u:[], r:[]}); u.u.push(JSON.stringify(shPack(s))); if(u.u.length > 40) u.u.shift(); u.r = []; }
-function shMut(s, fn){ shSnap(s); fn(); shRecalc(s); shTouch(s); }
+function shMut(s, fn){ if(SH_VIEW_ONLY){ toast('Sheets can only be changed on the desktop. On the phone they are for viewing.'); return; } shSnap(s); fn(); shRecalc(s); shTouch(s); }
 function shUndo(redo){
   const s = shGet(); if(!s) return; const u = UND[s.id]; const from = redo ? (u && u.r) : (u && u.u);
   if(!from || !from.length){ toast(redo ? 'Nothing to redo.' : 'Nothing to undo.'); return; }
@@ -4616,7 +4629,7 @@ function renderReports(){
   renderShBar(); renderGrid(); shInventory();
 }
 function renderShBar(){
-  const bar = $('shBar'); const s = shGet();
+  const bar = $('shBar'); const s = shGet(); if(SH_VIEW_ONLY){ bar.hidden = true; return; }
   if(!s || !sel || (sel.kind !== 'row' && sel.kind !== 'col')){ bar.hidden = true; return; }
   bar.hidden = false;
   const rc = selRect();
@@ -4661,7 +4674,7 @@ function renderGrid(){
   wrap.innerHTML = h;
   wrap.scrollLeft = sx; wrap.scrollTop = sy;
   const more = $('shMore'); more.hidden = matched <= shown; more.textContent = 'Show more rows (' + (matched - shown + (s.frz ? Math.min(s.frz, s.rows.length) : 0)).toLocaleString('en-US') + ' left)';
-  $('shNote').textContent = filtering ? matched.toLocaleString('en-US') + ' rows match' : 'Tap a cell to select it, tap again (or just type) to edit. Arrow keys, Tab and Enter move around.';
+  $('shNote').textContent = filtering ? matched.toLocaleString('en-US') + ' rows match' : SH_VIEW_ONLY ? 'View only on the phone. Pinch or use − / + to zoom. Edit sheets on the desktop.' : 'Tap a cell to select it, tap again (or just type) to edit. Arrow keys, Tab and Enter move around.';
   shFreezeApply(); paintSel(); const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%';
 }
 function shFreezeApply(){
@@ -4702,7 +4715,7 @@ function paintSel(){
   });
   if(sel.kind === 'col') wrap.querySelectorAll('th[data-col]').forEach(th=>{ if(inRect(rc, 0, Number(th.dataset.col))) th.classList.add('sel'); });
   const a = wrap.querySelector('tr[data-r="' + sel.ar + '"] td[data-c="' + sel.ac + '"]'); if(a && sel.kind !== 'row' && sel.kind !== 'col') a.classList.add('ac');
-  if(sel.kind === 'cell' && !selX.length){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
+  if(sel.kind === 'cell' && !selX.length && !SH_VIEW_ONLY){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
   selX.forEach(x=>{ for(let r = x.r1; r <= x.r2; r++) for(let c = x.c1; c <= x.c2; c++){ const t = tdAt(r, c); if(t) t.classList.add('rg'); } });
   shSelBoxes();
 }
@@ -5089,6 +5102,7 @@ function fxPointInsert(r1, c1, r2, c2){
   for(let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for(let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++){ const x = tdAt(r, c); if(x) x.classList.add('ptg'); }
 }
 function startEdit(r, c, ch, enterMode){
+  if(SH_VIEW_ONLY) return;
   const s = shGet(); if(!s) return; if(ed) endEdit(true, null);
   let td = tdAt(r, c); if(!td){ scrollToCell(r, c); td = tdAt(r, c); } if(!td) return;
   const start = shStartText(s, r, c);
@@ -5503,7 +5517,10 @@ function initReportsUI(){
     SHEETS[s.id] = s; shTouch(s); shCur = s.id; renderReports();
   };
   $('shRename').onclick = ()=>{ const s = shGet(); if(!s) return; const name = (prompt('Rename sheet', s.name) || '').trim(); if(!name) return; s.name = name; shTouch(s); renderReports(); };
-  function shFull(on){ document.body.classList.toggle('sh-full', on); $('shFullBar').hidden = !on; setTimeout(shFixTop, 30); if(on){ $('shFullTitle').textContent = (shGet()||{}).name || ''; $('shFullSearch').value = $('repSearch').value; } }
+  function shFull(on){ document.body.classList.toggle('sh-full', on); $('shFullBar').hidden = !on; setTimeout(shFixTop, 30); if(on){ $('shFullTitle').textContent = (shGet()||{}).name || ''; $('shFullSearch').value = $('repSearch').value; $('shFullGrp').value = shGroup; }
+    if(SH_VIEW_ONLY){ try{ if(on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); else if(!on && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} } }
+  window.shFullOpen = shFull;
+  $('shFullGrp').onchange = ()=>{ if(ed) endEdit(true, null); shGroup = $('shFullGrp').value; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; renderReports(); $('shFullTitle').textContent = (shGet()||{}).name || ''; };
   $('shFullBtn').onclick = ()=>{ shFull(true); try{ localStorage.setItem('agarGlobal.shFull', '1'); }catch(e){} }; $('shFullClose').onclick = ()=>{ shFull(false); try{ localStorage.removeItem('agarGlobal.shFull'); }catch(e){} };
   $('shFullSearch').oninput = ()=>{ $('repSearch').value = $('shFullSearch').value; shLimit = 400; renderGrid(); };
   $('shFullRow').onclick = ()=> $('shAddRow').click(); $('shFullCol').onclick = ()=> $('shAddCol').click();
@@ -5844,7 +5861,7 @@ initReportsUI();
     const v = localStorage.getItem('agarGlobal.lastView'); if(!v || v === 'calculatorView') return;
     const b = document.querySelector('.tab-btn[data-view="' + v + '"]'); if(!b || getComputedStyle(b).display === 'none') return;
     b.click();
-    if(v === 'reportsView' && localStorage.getItem('agarGlobal.shFull') === '1' && shGet()) setTimeout(()=>{ const f = $('shFullBtn'); if(f && !f.disabled) f.click(); }, 50);
+    if(v === 'reportsView' && (SH_VIEW_ONLY || localStorage.getItem('agarGlobal.shFull') === '1') && shGet()) setTimeout(()=>{ const f = $('shFullBtn'); if(f && !f.disabled) f.click(); }, 50);
   }catch(e){}
 })();
 initBuyersUI();

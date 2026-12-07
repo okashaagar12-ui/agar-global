@@ -681,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -983,6 +983,7 @@ body.role-saved .sync-pill{pointer-events:none}
         <div class="sh-btns" style="margin-top:10px">
           <button class="btn btn-secondary btn-sm" id="shSyncUp" type="button">Send my sheets</button>
           <button class="btn btn-secondary btn-sm" id="shSyncDown" type="button">Get shared sheets</button>
+          <button class="btn btn-secondary btn-sm" id="shReset" type="button">Reset from shared</button>
           <button class="btn btn-secondary btn-sm" id="shDedupe" type="button">Clean duplicates</button>
         </div>
         <div id="shInv" style="font-size:12px;margin-top:8px;color:var(--ink2)"></div>
@@ -5068,7 +5069,7 @@ function initReportsUI(){
   $('shAddRow').onclick = ()=>{ const s = shGet(); if(!s) return; shMut(s, ()=>{ s.rows.push(new Array(Math.max(1, shWidth(s.rows))).fill('')); }); shLimit = Math.max(shLimit, s.rows.length + 1); renderReports(); wrap.scrollTop = wrap.scrollHeight; };
   $('shAddCol').onclick = ()=>{ const s = shGet(); if(!s) return; shMut(s, ()=>{ if(!s.rows.length) s.rows.push([]); s.rows.forEach(r=>r.push('')); }); renderReports(); wrap.scrollLeft = wrap.scrollWidth; };
   $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
-  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown; $('shDedupe').onclick = shDedupe;
+  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown; $('shReset').onclick = shResetFromShared; $('shDedupe').onclick = shDedupe;
   // toolbar
   $('shStat').onchange = ()=>{ const v = $('shStat').value; $('shStat').value = ''; $('shStat').blur(); if(v) shMark(v); };
   $('shNf').onchange = ()=>{ const v = $('shNf').value; $('shNf').value = '?'; $('shNf').blur(); shStyle({nf: v || null}); };
@@ -5249,6 +5250,20 @@ async function shSyncUp(){
     catch(e){ last = e; break; }
   }
   toast(last ? ok + ' of ' + list.length + ' sent. ' + shSyncMsg(last) : 'Sent ' + ok + ' sheets to the shared database. Now tap "Get shared sheets" on the other device.');
+}
+function shResetFromShared(){
+  if(!SYNC.db){ toast('Not connected. Tap the pill at the top and enter your setup code first.'); return; }
+  if(!confirm('Replace every sheet on THIS device with the shared copies? Edits made here that were never sent will be lost.')) return;
+  let done = false, stop = null;
+  stop = SYNC.db.collection('sheets').onSnapshot(snap=>{
+    if(done) return; done = true; try{ if(stop) stop(); }catch(e){}
+    const ok = snap.docs.filter(d=> d.exists && d.data() && d.data().id && !d.data().del);
+    if(!ok.length){ toast('The shared database has no sheets, so nothing was changed.'); return; }
+    Object.keys(SHEETS).forEach(k=>{ delete SHEETS[k]; });
+    mergeRemoteSheets(snap); shPersistNow(); renderReports();
+    const c = Object.values(SHEETS).filter(x=> x && !x.del); const rows = c.reduce((t, x)=> t + (x.rows || []).length, 0);
+    toast('Reset done: ' + c.length + ' sheets, ' + rows + ' rows in total on this device.');
+  }, e=>{ if(done) return; done = true; try{ if(stop) stop(); }catch(x){} toast(shSyncMsg(e)); });
 }
 function shSyncDown(){
   if(!SYNC.db){ toast('Not connected. Tap the pill at the top and enter your setup code first.'); return; }

@@ -725,7 +725,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.8</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.9</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -1018,7 +1018,6 @@ body.role-saved .sync-pill{pointer-events:none}
         <div class="sh-btns" style="margin-top:10px">
           <button class="btn btn-secondary btn-sm" id="shSyncUp" type="button">Send my sheets</button>
           <button class="btn btn-secondary btn-sm" id="shSyncDown" type="button">Get shared sheets</button>
-          <button class="btn btn-secondary btn-sm" id="shReset" type="button">Reset from shared</button>
           <button class="btn btn-secondary btn-sm" id="shDedupe" type="button">Clean duplicates</button>
         </div>
         <div id="shInv" style="font-size:12px;margin-top:8px;color:var(--ink2)"></div>
@@ -5512,7 +5511,7 @@ function initReportsUI(){
   $('shAddRow').onclick = ()=> shInsertRC('above');
   $('shAddCol').onclick = ()=> shInsertRC('left');
   $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
-  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown; $('shReset').onclick = shResetFromShared; $('shDedupe').onclick = shDedupe;
+  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown; $('shDedupe').onclick = shDedupe;
   // toolbar
   $('shStat').onchange = ()=>{ const v = $('shStat').value; $('shStat').value = ''; $('shStat').blur(); if(v) shMark(v); };
   $('shFs').onchange = ()=>{ const v = $('shFs').value; $('shFs').value = '?'; $('shFs').blur(); if(v !== '?') shStyle({fs: Number(v) === 11 ? null : Number(v)}); $('shWrap').focus({preventScroll:true}); };

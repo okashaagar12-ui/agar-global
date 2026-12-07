@@ -681,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -5241,9 +5241,11 @@ function shSyncMsg(e){ const c = e && e.code; if(c === 'invalid_argument') retur
 async function shSyncUp(){
   if(!SYNC.db){ toast('Not connected. Tap the pill at the top and enter your setup code first.'); return; }
   const list = Object.values(SHEETS).filter(s=> s && !s.del); if(!list.length){ toast('No sheets on this device to send.'); return; }
-  let ok = 0, last = null;
+  const empties = list.filter(x=> !x.rows || !x.rows.length).length; if(empties === list.length){ toast('The sheets on this device are empty, so nothing was sent. Use "Get shared sheets" here instead.'); return; }
+  let ok = 0, last = null; shPersist();
   for(const s of list){
-    try{ await SYNC.db.doc('sheets/' + s.id).set({id:s.id, group:s.group, name:s.name, ord:s.ord || 0, del:false, json:JSON.stringify(shPack(shFix(s))), updatedAt:s.at || Date.now()}); SYNC.shAt[s.id] = s.at || 0; ok++; }
+    if(!s.rows || !s.rows.length) continue;
+    try{ s.at = Date.now(); await SYNC.db.doc('sheets/' + s.id).set({id:s.id, group:s.group, name:s.name, ord:s.ord || 0, del:false, json:JSON.stringify(shPack(shFix(s))), updatedAt:s.at}); SYNC.shAt[s.id] = s.at; ok++; }
     catch(e){ last = e; break; }
   }
   toast(last ? ok + ' of ' + list.length + ' sent. ' + shSyncMsg(last) : 'Sent ' + ok + ' sheets to the shared database. Now tap "Get shared sheets" on the other device.');
@@ -5263,7 +5265,7 @@ function shInventory(){
 }
 function shDedupe(){
   const by = {}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del){ const k = s.group + '|' + String(s.name).toLowerCase(); (by[k] = by[k] || []).push(s); } });
-  const drop = []; Object.values(by).forEach(l=>{ if(l.length > 1){ l.sort((a, b)=> (b.at || 0) - (a.at || 0) || (b.rows.length - a.rows.length)); drop.push.apply(drop, l.slice(1)); } });
+  const drop = []; Object.values(by).forEach(l=>{ if(l.length > 1){ l.sort((a, b)=> (b.rows.length - a.rows.length) || ((b.at || 0) - (a.at || 0))); drop.push.apply(drop, l.slice(1)); } });
   if(!drop.length){ toast('No duplicate sheets found.'); return; }
   if(!confirm(drop.length + ' duplicate sheets (same name, same tab) will be removed. The newest copy of each is kept. Continue?')) return;
   drop.forEach(s=>{ s.del = true; s.rows = []; s.fm = []; s.fx = {}; shTouch(s); });
@@ -5295,8 +5297,11 @@ function mergeRemoteSheets(snap){
     if(!d.exists) return; const r = d.data(); if(!r || !r.id) return;
     SYNC.shAt[r.id] = r.updatedAt || 0;
     const loc = SHEETS[r.id];
-    if(!loc || (r.updatedAt || 0) > (loc.at || 0)){
-      let pk = {}; try{ pk = JSON.parse(r.json || '{}'); if(Array.isArray(pk)) pk = {rows:pk}; }catch(e){}
+    let pk = {}; try{ pk = JSON.parse(r.json || '{}'); if(Array.isArray(pk)) pk = {rows:pk}; }catch(e){ pk = {}; }
+    const remoteRows = Array.isArray(pk.rows) ? pk.rows.length : 0;
+    const localEmpty = loc && !loc.del && (!loc.rows || loc.rows.length === 0);
+    if(!loc || (r.updatedAt || 0) > (loc.at || 0) || (localEmpty && !r.del && remoteRows > 0)){
+      if(!r.del && remoteRows === 0 && loc && !loc.del && (loc.rows || []).length > 0) return;   // never replace real data with an empty copy
       SHEETS[r.id] = shFix(Object.assign({id:r.id, group:r.group, name:r.name, ord:r.ord || 0, del:!!r.del, at:r.updatedAt || 0}, pk)); ch = true;
     }
   });
@@ -5445,5 +5450,6 @@ maybeFetchRate();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
-</script></body>
+</script>
+</body>
 </html>

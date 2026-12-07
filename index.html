@@ -81,6 +81,16 @@ button{font-family:inherit}
 }
 .brand-sub{display:block;font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.2}
 .status-wrap{flex:none;display:inline-flex;align-items:center;gap:8px}
+.pres-btn{flex:none;min-height:36px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#presPop{position:fixed;z-index:120;width:min(320px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:12px}
+#presPop[hidden]{display:none}
+@media (max-width:420px){.pres-btn{padding:4px 7px;font-size:12px;min-height:32px}.status-wrap{gap:5px}.ver-tag{font-size:10px}}
+#presPop .pt{display:block;font-size:13px;margin-bottom:8px}
+#presPop .pr{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+#presPop .dot{width:9px;height:9px;border-radius:50%;background:#1f9d55;margin-top:5px;flex:none}
+#presPop .pn{font-weight:700;font-size:14px}#presPop .pn i{font-weight:400;color:var(--ink2)}
+#presPop .pd{font-size:12px;color:var(--ink2)}
+#presPop #presName{margin-top:10px;width:100%}
 .ver-tag{font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
 .sync-pill{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .sync-pill::before{content:'';width:10px;height:10px;border-radius:50%;background:#999}
@@ -706,7 +716,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -2142,6 +2152,8 @@ document.getElementById('tabNav').addEventListener('click', e=>{
   });
   document.body.dataset.view = VIEW_TONE[target];
   window.scrollTo(0,0);
+  try{ localStorage.setItem('agarGlobal.lastView', target); }catch(e){}
+  try{ presenceBeat(); }catch(e){}
   if(target==='calculatorView') renderLoadFromRecordSelect();
   if(target==='savedView') renderSavedCalcs();
   if(target==='reportsView') renderReports();
@@ -4096,6 +4108,56 @@ function queueNamesUp(){
     }
   });
 }
+// ---- who is online: each device writes a heartbeat every 30 s to presence/<device id>
+const PRES = {id:'', list:[], stop:null, t:0};
+function presDevice(){
+  const u = navigator.userAgent || ''; let d = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /Windows/.test(u) ? 'Windows PC' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux PC' : 'Device';
+  const br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+  return d + (br ? ' · ' + br : '');
+}
+function presName(){
+  try{ const n = localStorage.getItem('agarGlobal.myName'); if(n) return n; }catch(e){}
+  try{ const a = JSON.parse(localStorage.getItem('agarGlobal.auth') || 'null'); if(a && a.email) return a.email.split('@')[0]; }catch(e){}
+  return '';
+}
+function presWhere(){
+  const v = document.body.dataset.view || 'cost'; const names = {cost:'Cost', selling:'Selling', records:'Records', reports:'Reports', saved:'Saved'};
+  let w = names[v] || v; if(v === 'reports'){ const s = shGet(); w += ' › ' + (SH_GROUPS[shGroup] || shGroup) + (s ? ' › ' + s.name : ''); } return w;
+}
+function presenceBeat(){
+  if(!SYNC.db || !SYNC.first || !PRES.id) return;
+  if(document.visibilityState === 'hidden') return;
+  SYNC.db.doc('presence/' + PRES.id).set({id: PRES.id, name: presName(), device: presDevice(), where: presWhere(), at: Date.now()}).catch(()=>{});
+}
+function presenceStart(){
+  if(PRES.stop || !SYNC.db) return;
+  try{ PRES.id = localStorage.getItem('agarGlobal.devId') || ''; if(!PRES.id){ PRES.id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('agarGlobal.devId', PRES.id); } }catch(e){ PRES.id = 'd' + Math.random().toString(36).slice(2, 10); }
+  presenceBeat(); PRES.t = setInterval(presenceBeat, 30000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') presenceBeat(); else if(SYNC.db) SYNC.db.doc('presence/' + PRES.id).set({id: PRES.id, name: presName(), device: presDevice(), where: presWhere(), at: 0}).catch(()=>{}); });
+  try{ PRES.stop = SYNC.db.collection('presence').onSnapshot(snap=>{ PRES.list = snap.docs.filter(d=> d.exists).map(d=> d.data()).filter(x=> x && x.id); presenceDraw(); }, ()=>{}); }catch(e){}
+  setInterval(presenceDraw, 15000);
+}
+function presenceActive(){ const now = Date.now(); return PRES.list.filter(x=> x.id === PRES.id || (now - (x.at || 0) < 100000 && now - (x.at || 0) > -300000)); }
+function presenceDraw(){
+  let b = $('presBtn'); const wrap = document.querySelector('.status-wrap'); if(!wrap) return;
+  if(!b){ b = document.createElement('button'); b.type = 'button'; b.id = 'presBtn'; b.className = 'pres-btn'; b.title = 'Who is using the app now'; b.onclick = presenceOpen; wrap.insertBefore(b, wrap.firstChild); }
+  const n = Math.max(1, presenceActive().length); b.textContent = '👥 ' + n; b.setAttribute('aria-label', n + ' active now');
+  const p = $('presPop'); if(p && !p.hidden) presenceFill();
+}
+function presenceFill(){
+  const p = $('presPop'); const act = presenceActive().sort((a, b)=> (b.id === PRES.id) - (a.id === PRES.id) || String(a.name || a.device).localeCompare(String(b.name || b.device)));
+  const ago = t=>{ const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 45 ? 'now' : Math.round(s / 60) + ' min ago'; };
+  p.innerHTML = '<b class="pt">Active now (' + Math.max(1, act.length) + ')</b>' + act.map(x=> '<div class="pr"><span class="dot"></span><div><div class="pn">' + esc(x.name || 'Unnamed') + (x.id === PRES.id ? ' <i>(you)</i>' : '') + '</div><div class="pd">' + esc(x.device || '') + ' · ' + esc(x.where || '') + (x.id === PRES.id ? '' : ' · ' + ago(x.at)) + '</div></div></div>').join('') +
+    '<button type="button" class="btn btn-secondary btn-sm" id="presName">' + (presName() ? 'Change my name' : 'Set my name') + '</button>';
+  $('presName').onclick = ()=>{ const v = prompt('Your name as others will see it:', presName()); if(v == null) return; try{ localStorage.setItem('agarGlobal.myName', v.trim().slice(0, 40)); }catch(e){} presenceBeat(); setTimeout(presenceFill, 300); };
+}
+function presenceOpen(e){
+  if(e) e.stopPropagation(); let p = $('presPop');
+  if(!p){ p = document.createElement('div'); p.id = 'presPop'; p.hidden = true; document.body.appendChild(p); document.addEventListener('click', ev=>{ const q = $('presPop'); if(q && !q.hidden && !q.contains(ev.target)) q.hidden = true; }); }
+  if(!p.hidden){ p.hidden = true; return; }
+  presenceFill(); const r = $('presBtn').getBoundingClientRect(); p.style.top = (r.bottom + 6) + 'px'; p.hidden = false; p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + 'px';
+  if(!presName()) setTimeout(()=>{ const v = prompt('What name should others see for you? (for example Okasha)', ''); if(v && v.trim()){ try{ localStorage.setItem('agarGlobal.myName', v.trim().slice(0, 40)); }catch(e){} presenceBeat(); setTimeout(presenceFill, 300); } }, 50);
+}
 async function initSharedStorage(){
   let db = null;
   try{ db = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('db') : null; }catch(e){}
@@ -4112,7 +4174,7 @@ async function initSharedStorage(){
     if(gotRecords && gotNames && gotBuyers && gotCalcs && !SYNC.first){
       SYNC.first = true;
       setSyncStatus(canWrite === false ? 'readonly' : 'on');
-      queueRecordsUp(); queueNamesUp(); queueBuyersUp(); queueCalcsUp(); queueSheetsUp();   // sends this phone's existing reports the first time
+      queueRecordsUp(); queueNamesUp(); queueBuyersUp(); queueCalcsUp(); queueSheetsUp(); try{ presenceStart(); }catch(e){}   // sends this phone's existing reports the first time
     }
   };
   try{
@@ -4531,6 +4593,8 @@ function renderReports(){
   if(!shGet() || SHEETS[shCur].group !== shGroup){ shCur = list.length ? list[0].id : ''; sel = null; }
   $('shTabs').innerHTML = list.map(s=>'<button type="button" data-id="' + s.id + '" class="' + (s.id === shCur ? 'on' : '') + '">' + esc(s.name) + '</button>').join('');
   const on = $('shTabs').querySelector('.on'); if(on && on.scrollIntoView) on.scrollIntoView({inline:'nearest', block:'nearest'});
+  try{ localStorage.setItem('agarGlobal.lastSheet', JSON.stringify({g: shGroup, id: shCur})); }catch(e){}
+  try{ if(PRES.id && presWhere() !== PRES.lw){ PRES.lw = presWhere(); presenceBeat(); } }catch(e){}
   $('repHeroLabel').textContent = SH_GROUPS[shGroup];
   const s = shGet(); if(s) shRefreshVol(s);
   $('repHeroCount').textContent = s ? s.rows.length.toLocaleString('en-US') : '0';
@@ -5345,7 +5409,7 @@ function initReportsUI(){
   };
   $('shRename').onclick = ()=>{ const s = shGet(); if(!s) return; const name = (prompt('Rename sheet', s.name) || '').trim(); if(!name) return; s.name = name; shTouch(s); renderReports(); };
   function shFull(on){ document.body.classList.toggle('sh-full', on); $('shFullBar').hidden = !on; setTimeout(shFixTop, 30); if(on){ $('shFullTitle').textContent = (shGet()||{}).name || ''; $('shFullSearch').value = $('repSearch').value; } }
-  $('shFullBtn').onclick = ()=> shFull(true); $('shFullClose').onclick = ()=> shFull(false);
+  $('shFullBtn').onclick = ()=>{ shFull(true); try{ localStorage.setItem('agarGlobal.shFull', '1'); }catch(e){} }; $('shFullClose').onclick = ()=>{ shFull(false); try{ localStorage.removeItem('agarGlobal.shFull'); }catch(e){} };
   $('shFullSearch').oninput = ()=>{ $('repSearch').value = $('shFullSearch').value; shLimit = 400; renderGrid(); };
   $('shFullRow').onclick = ()=> $('shAddRow').click(); $('shFullCol').onclick = ()=> $('shAddCol').click();
   document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.body.classList.contains('sh-full') && !(e.target.matches && e.target.matches('td'))) shFull(false); });
@@ -5664,6 +5728,17 @@ function subscribeReports(db){
 }
 
 initReportsUI();
+// ---- open the tab (and sheet) that was open last time
+(function restoreView(){
+  try{
+    const ls = JSON.parse(localStorage.getItem('agarGlobal.lastSheet') || 'null');
+    if(ls && SH_GROUPS[ls.g]){ shGroup = ls.g; if(ls.id && SHEETS[ls.id] && !SHEETS[ls.id].del && SHEETS[ls.id].group === ls.g) shCur = ls.id; }
+    const v = localStorage.getItem('agarGlobal.lastView'); if(!v || v === 'calculatorView') return;
+    const b = document.querySelector('.tab-btn[data-view="' + v + '"]'); if(!b || getComputedStyle(b).display === 'none') return;
+    b.click();
+    if(v === 'reportsView' && localStorage.getItem('agarGlobal.shFull') === '1' && shGet()) setTimeout(()=>{ const f = $('shFullBtn'); if(f && !f.disabled) f.click(); }, 50);
+  }catch(e){}
+})();
 initBuyersUI();
 // ---- copy quote
 (function(){

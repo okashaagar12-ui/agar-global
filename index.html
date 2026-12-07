@@ -681,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -983,6 +983,10 @@ body.role-saved .sync-pill{pointer-events:none}
         <div class="sh-btns" style="margin-top:10px">
           <button class="btn btn-secondary btn-sm" id="shSyncUp" type="button">Send my sheets</button>
           <button class="btn btn-secondary btn-sm" id="shSyncDown" type="button">Get shared sheets</button>
+          <button class="btn btn-secondary btn-sm" id="shDedupe" type="button">Clean duplicates</button>
+        </div>
+        <div id="shInv" style="font-size:12px;margin-top:8px;color:var(--ink2)"></div>
+        <div style="display:none">
         </div>
       </div>
     </div>
@@ -3276,6 +3280,8 @@ function applyRestore(text){
       if(!x || !x.id || !Array.isArray(x.rows)) return;
       if(SHEETS[x.id]) return;
       const old = Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name && (o.v || 0) < 2 && (x.v || 0) >= 2);
+      const same = Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name && !old);
+      if(same) return;
       if(old){ x.id = old.id; x.ord = old.ord; x.at = Date.now(); delete UND[old.id]; SHEETS[old.id] = shFix(x); sch = true; queueSheetsUp(old.id); return; }
       SHEETS[x.id] = shFix(x); sch = true; queueSheetsUp(x.id);
     });
@@ -4423,7 +4429,7 @@ function renderReports(){
   $('repHeroChips').innerHTML = chips;
   ['shRename','shFullBtn','repCsv','shXlsx','repSearch','shAddRow','shAddCol','shStat','shStF','shNf'].forEach(id=> $(id).disabled = !s);
   document.querySelectorAll('#shTools button').forEach(b=> b.disabled = !s);
-  renderShBar(); renderGrid();
+  renderShBar(); renderGrid(); shInventory();
 }
 function renderShBar(){
   const bar = $('shBar'); const s = shGet();
@@ -5062,7 +5068,7 @@ function initReportsUI(){
   $('shAddRow').onclick = ()=>{ const s = shGet(); if(!s) return; shMut(s, ()=>{ s.rows.push(new Array(Math.max(1, shWidth(s.rows))).fill('')); }); shLimit = Math.max(shLimit, s.rows.length + 1); renderReports(); wrap.scrollTop = wrap.scrollHeight; };
   $('shAddCol').onclick = ()=>{ const s = shGet(); if(!s) return; shMut(s, ()=>{ if(!s.rows.length) s.rows.push([]); s.rows.forEach(r=>r.push('')); }); renderReports(); wrap.scrollLeft = wrap.scrollWidth; };
   $('shMore').onclick = ()=>{ shLimit += 400; renderGrid(); };
-  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown;
+  $('shSyncUp').onclick = shSyncUp; $('shSyncDown').onclick = shSyncDown; $('shDedupe').onclick = shDedupe;
   // toolbar
   $('shStat').onchange = ()=>{ const v = $('shStat').value; $('shStat').value = ''; $('shStat').blur(); if(v) shMark(v); };
   $('shNf').onchange = ()=>{ const v = $('shNf').value; $('shNf').value = '?'; $('shNf').blur(); shStyle({nf: v || null}); };
@@ -5248,8 +5254,20 @@ function shSyncDown(){
   const fin = f=>{ if(done) return; done = true; try{ if(stop) stop(); }catch(e){} f(); };
   const before = Object.values(SHEETS).filter(s=> s && !s.del).length;
   stop = SYNC.db.collection('sheets').onSnapshot(snap=>{
-    fin(()=>{ const n = snap.docs.filter(d=> d.exists).length; mergeRemoteSheets(snap); const after = Object.values(SHEETS).filter(s=> s && !s.del).length; renderReports(); toast(n ? 'Shared database has ' + n + ' sheets. This device now has ' + after + (after > before ? ' (' + (after - before) + ' new).' : '.') : 'The shared database has no sheets yet. On the device that has them, tap "Send my sheets".'); });
+    fin(()=>{ const n = snap.docs.filter(d=> d.exists).length; mergeRemoteSheets(snap); const after = Object.values(SHEETS).filter(s=> s && !s.del).length; renderReports(); const g = {leads:0, export:0, stock:0}; snap.docs.forEach(d=>{ if(d.exists){ const q = d.data(); if(q && !q.del && g[q.group] !== undefined) g[q.group]++; } }); toast(n ? 'Shared database: Leads ' + g.leads + ', Export ' + g.export + ', Stock ' + g.stock + '. This device now has ' + after + (after > before ? ' (' + (after - before) + ' new).' : '.') : 'The shared database has no sheets yet. On the device that has them, tap "Send my sheets".'); });
   }, e=> fin(()=> toast(shSyncMsg(e))));
+}
+function shInventory(){
+  const n = {leads:0, export:0, stock:0}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del && n[s.group] !== undefined) n[s.group]++; });
+  const el = $('shInv'); if(el) el.textContent = 'On this device: Leads ' + n.leads + ' · Export ' + n.export + ' · Stock ' + n.stock;
+}
+function shDedupe(){
+  const by = {}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del){ const k = s.group + '|' + String(s.name).toLowerCase(); (by[k] = by[k] || []).push(s); } });
+  const drop = []; Object.values(by).forEach(l=>{ if(l.length > 1){ l.sort((a, b)=> (b.at || 0) - (a.at || 0) || (b.rows.length - a.rows.length)); drop.push.apply(drop, l.slice(1)); } });
+  if(!drop.length){ toast('No duplicate sheets found.'); return; }
+  if(!confirm(drop.length + ' duplicate sheets (same name, same tab) will be removed. The newest copy of each is kept. Continue?')) return;
+  drop.forEach(s=>{ s.del = true; s.rows = []; s.fm = []; s.fx = {}; shTouch(s); });
+  shCur = ''; renderReports(); toast(drop.length + ' duplicates removed.');
 }
 // ---- sync (one document per sheet: sheets/<id>)
 SYNC.shAt = {}; SYNC.shGot = false; SYNC.shTimer = {};

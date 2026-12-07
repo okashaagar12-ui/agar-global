@@ -513,6 +513,7 @@ body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
 .sh-tbl td.rn{position:sticky}
 .sh-tbl td.fh{position:relative;touch-action:none}
 .sh-wrap.filling,.sh-wrap.filling td{cursor:crosshair !important}
+.sh-tbl td.ac{touch-action:none}
 .sh-tbl td.ptg{outline:2px dashed #2563c9;outline-offset:-3px}
 .sh-tbl td.fh::after{content:'';position:absolute;right:0;bottom:0;width:9px;height:9px;background:var(--accent);border:1px solid #fff;box-sizing:border-box;cursor:crosshair}
 @media (pointer:coarse){.sh-tbl td.fh::after{width:16px;height:16px}}
@@ -685,7 +686,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -4123,7 +4124,7 @@ function shLoad(){ try{ const d = JSON.parse(localStorage.getItem(SH_KEY) || '{}
 let SHEETS = shLoad();
 let shZoom = Math.max(0.4, Math.min(2.5, Number(localStorage.getItem('agarGlobal.shZoom')) || 1));
 function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
-let shGroup = 'leads', shCur = '', sel = null, shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
+let shGroup = 'leads', shCur = '', sel = null, selX = [], shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};
 function shFix(s){
   if(!s) return s;
@@ -4502,6 +4503,7 @@ function shVerify(s){   // keep a formula live only if this engine reproduces Ex
 
 // ---- grid
 function inRect(rc, r, c){ return rc && r >= rc.r1 && r <= rc.r2 && c >= rc.c1 && c <= rc.c2; }
+function selAll(){ const rc = selRect(); return rc ? [rc].concat(selX) : []; }
 function selRect(){
   const s = shGet(); if(!s || !sel) return null;
   const w = Math.max(1, shWidth(s.rows)), h = Math.max(1, s.rows.length);
@@ -4615,9 +4617,11 @@ function paintSel(){
   });
   if(sel.kind === 'col') wrap.querySelectorAll('th[data-col]').forEach(th=>{ if(inRect(rc, 0, Number(th.dataset.col))) th.classList.add('sel'); });
   const a = wrap.querySelector('tr[data-r="' + sel.ar + '"] td[data-c="' + sel.ac + '"]'); if(a && sel.kind !== 'row' && sel.kind !== 'col') a.classList.add('ac');
-  if(sel.kind === 'cell'){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
+  if(sel.kind === 'cell' && !selX.length){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
+  selX.forEach(x=>{ for(let r = x.r1; r <= x.r2; r++) for(let c = x.c1; c <= x.c2; c++){ const t = tdAt(r, c); if(t) t.classList.add('rg'); } });
 }
-function setSel(r1, c1, r2, c2, kind, ar, ac){
+function setSel(r1, c1, r2, c2, kind, ar, ac, keepX){
+  if(!keepX) selX = [];
   sel = {r1, c1, r2, c2, kind: kind || 'cell', ar: ar === undefined ? r1 : ar, ac: ac === undefined ? c1 : ac};
   paintSel(); renderShBar(); updFbar();
 }
@@ -4668,12 +4672,12 @@ function shFillDown(){
   });
   renderGrid();
 }
-function shStyle(patch){ const s = shGet(), rc = selRect(); if(!s || !rc){ toast('Tap a cell first.'); return; } shMut(s, ()=> stApply(s, rc, patch)); renderGrid(); }
+function shStyle(patch){ const s = shGet(), rc = selRect(); if(!s || !rc){ toast('Tap a cell first.'); return; } shMut(s, ()=> selAll().forEach(x=> stApply(s, x, patch))); renderGrid(); }
 function shToggle(key, val){ const s = shGet(), rc = selRect(); if(!s || !rc){ toast('Tap a cell first.'); return; } const cur = getSt(s, rc.r1, rc.c1); const on = !(cur && cur[key]); const p = {}; p[key] = on ? (val === undefined ? true : val) : null; shStyle(p); }
-function shClear(){ const s = shGet(), rc = selRect(); if(!s || !rc) return; shMut(s, ()=>{ for(let r = rc.r1; r <= rc.r2; r++) for(let c = rc.c1; c <= rc.c2; c++){ if(s.rows[r]) s.rows[r][c] = ''; delete s.fx[r + ',' + c]; } }); renderGrid(); }
+function shClear(){ const s = shGet(), rc0 = selRect(); if(!s || !rc0) return; shMut(s, ()=> selAll().forEach(rc=>{ for(let r = rc.r1; r <= rc.r2; r++) for(let c = rc.c1; c <= rc.c2; c++){ if(s.rows[r]) s.rows[r][c] = ''; delete s.fx[r + ',' + c]; } })); renderGrid(); }
 function shMark(code){
   const s = shGet(), rc = selRect(); if(!s || !rc){ toast('Tap a row or a cell first, then pick a mark.'); return; }
-  shMut(s, ()=>{ for(let r = rc.r1; r <= rc.r2; r++){ while(s.rs.length <= r) s.rs.push(''); s.rs[r] = code === 'x' ? '' : code; } });
+  shMut(s, ()=> selAll().forEach(x=>{ for(let r = x.r1; r <= x.r2; r++){ while(s.rs.length <= r) s.rs.push(''); s.rs[r] = code === 'x' ? '' : code; } }));
   renderReports();
   toast(code === 'x' ? 'Mark cleared.' : (rc.r2 > rc.r1 ? (rc.r2 - rc.r1 + 1) + ' rows' : 'Row ' + (rc.r1+1)) + ' marked: ' + ST_COL[code].name + '.');
 }
@@ -5286,13 +5290,13 @@ function initReportsUI(){
     else if(!e.target.closest('#shTools button[data-t="fill"],#shTools button[data-t="fg"]')) p.hidden = true;
   });
   // ---- Excel-style selection, keyboard and editing
-  const wrap = $('shWrap'); let drag = null, lastFh = 0, pointDrag = null, rsz = null, fillDrag = null, lastPt = 'mouse', wasActive = false;
+  const wrap = $('shWrap'); let drag = null, touchDragged = false, lastFh = 0, pointDrag = null, rsz = null, fillDrag = null, lastPt = 'mouse', wasActive = false;
   const fb = $('shFx'), addr = $('shAddr');
   document.querySelectorAll('#repSeg button').forEach(b=> b.onclick = ()=>{ if(ed) endEdit(true, null); shGroup = b.dataset.top; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; renderReports(); });
   $('shTabs').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; if(ed) endEdit(true, null); shCur = b.dataset.id; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; if(document.body.classList.contains('sh-full')) $('shFullTitle').textContent = SHEETS[shCur].name; renderReports(); };
   const isCellSel = (r, c)=> sel && sel.kind === 'cell' && sel.r1 === r && sel.r2 === r && sel.c1 === c && sel.c2 === c;
   wrap.addEventListener('pointerdown', e=>{
-    lastPt = e.pointerType;
+    lastPt = e.pointerType; touchDragged = false;
     const rr = e.target.closest && e.target.closest('i.rr'), cr = e.target.closest && e.target.closest('i.cr'); const s = shGet(); if(!s) return;
     if(cr){ const c = Number(cr.dataset.cr); e.preventDefault(); rsz = {k:'c', c, x:e.clientX, w:s.cw[c] || 96, col: wrap.querySelectorAll('col')[c + 1]}; try{ cr.setPointerCapture(e.pointerId); }catch(_){} return; }
     if(rr){ const r = Number(rr.dataset.rr); const tr = rr.closest('tr'); e.preventDefault(); rsz = {k:'r', r, y:e.clientY, h:(s.rh[r] || tr.getBoundingClientRect().height / shZoom), tr}; try{ rr.setPointerCapture(e.pointerId); }catch(_){} return; }
@@ -5305,6 +5309,8 @@ function initReportsUI(){
     const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c);
     wasActive = isCellSel(r, c);
     if(e.shiftKey && sel){ e.preventDefault(); setSel(sel.ar, sel.ac, r, c, 'cell', sel.ar, sel.ac); wrap.focus({preventScroll:true}); return; }
+    if((e.ctrlKey || e.metaKey) && sel && sel.kind === 'cell'){ e.preventDefault(); selX.push(selRect()); setSel(r, c, r, c, 'cell', r, c, true); wrap.focus({preventScroll:true}); drag = {ar:r, ac:c, moved:false, keep:true}; return; }
+    if(e.pointerType !== 'mouse' && wasActive){ drag = {ar:r, ac:c, moved:false, touch:true}; try{ td.releasePointerCapture(e.pointerId); }catch(_){} return; }
     setSel(r, c, r, c, 'cell', r, c); wrap.focus({preventScroll:true});
     if(e.pointerType === 'mouse') drag = {ar:r, ac:c, moved:false};
   });
@@ -5313,8 +5319,17 @@ function initReportsUI(){
     if(!drag) return; const td = e.target.closest && e.target.closest('td[data-c]'); if(!td) return;
     const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c);
     if(!drag.moved && r === drag.ar && c === drag.ac) return;
-    drag.moved = true; wrap.classList.add('dragging'); setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac);
+    drag.moved = true; wrap.classList.add('dragging'); setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac, drag.keep);
   });
+  document.addEventListener('pointermove', e=>{   // drag-select: auto-scroll, and follow a finger (touch never fires pointerover on new cells)
+    if(!drag) return; const wr = wrap.getBoundingClientRect();
+    if(e.clientY > wr.bottom - 20) wrap.scrollTop += 20; else if(e.clientY < wr.top + 36) wrap.scrollTop -= 20;
+    if(e.clientX > wr.right - 20) wrap.scrollLeft += 20; else if(e.clientX < wr.left + 50) wrap.scrollLeft -= 20;
+    if(!drag.touch) return; e.preventDefault();
+    const el = document.elementFromPoint(e.clientX, e.clientY); const td = el && el.closest && el.closest('#shWrap td[data-c]'); if(!td) return;
+    const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c); if(!drag.moved && r === drag.ar && c === drag.ac) return;
+    drag.moved = true; setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac);
+  }, {passive:false});
   wrap.addEventListener('pointermove', e=>{
     if(!rsz) return;
     if(rsz.k === 'c'){ const w = Math.max(40, Math.min(600, rsz.w + (e.clientX - rsz.x) / shZoom)); rsz.cur = w; if(rsz.col) rsz.col.style.width = w + 'px'; }
@@ -5334,7 +5349,7 @@ function initReportsUI(){
     if(fillDrag){ const F = fillDrag; fillDrag = null; wrap.classList.remove('filling'); if(F.nr !== undefined) lastFh = 0; if(F.nr !== undefined) shAutoFill(F.rc, F.nr, F.nc); else setSel(F.rc.r1, F.rc.c1, F.rc.r2, F.rc.c2, 'cell', F.rc.r1, F.rc.c1); }
     if(rsz){ const s = shGet(); const R = rsz; rsz = null;
       if(s && R.cur){ if(R.k === 'c' && R.cur !== (s.cw[R.c] || 96)){ shMut(s, ()=>{ s.cw[R.c] = Math.round(R.cur); }); renderGrid(); } else if(R.k === 'r' && Math.round(R.cur) !== Math.round(R.h)){ shMut(s, ()=>{ s.rh[R.r] = Math.round(R.cur); }); renderGrid(); } } }
-    drag = null; pointDrag = null; wrap.classList.remove('dragging');
+    if(drag && drag.moved) touchDragged = true; drag = null; pointDrag = null; wrap.classList.remove('dragging');
   };
   document.addEventListener('pointerup', endPtr); document.addEventListener('pointercancel', endPtr);
   wrap.addEventListener('click', e=>{
@@ -5348,6 +5363,7 @@ function initReportsUI(){
       const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c);
       if(shRangeStep === 0 || !sel){ setSel(r, c, r, c, 'cell'); shRangeStep = 1; } else { setSel(sel.ar, sel.ac, r, c, 'cell', sel.ar, sel.ac); shRangeStep = 0; }
     }
+    else if(touchDragged){ touchDragged = false; }
     else if(td && lastPt !== 'mouse' && wasActive && !(drag && drag.moved)){ const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c); if(isCellSel(r, c)) startEdit(r, c); }
   });
   wrap.addEventListener('dblclick', e=>{

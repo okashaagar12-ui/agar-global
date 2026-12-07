@@ -450,6 +450,7 @@ textarea:focus{outline:none;background:var(--sheet);border-color:var(--accent);b
 .sh-tabs button{flex:none;border:0;border-radius:0 0 10px 10px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;background:var(--field);color:var(--ink2);cursor:pointer;white-space:nowrap}
 .sh-tabs button.on{background:var(--accent);color:#fff}
 body.sh-full #shTabs{position:fixed;left:0;right:0;bottom:0;z-index:66;margin:0;padding:0 8px 4px;background:var(--field);border-top:1px solid var(--line)}
+
 body.sh-full .sh-wrap{bottom:46px !important}
 .sh-top{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
 .sh-top select,.sh-top input{width:100%;min-width:0}
@@ -682,7 +683,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.8</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.9</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -999,6 +1000,7 @@ body.role-saved .sync-pill{pointer-events:none}
   <button type="button" class="btn btn-secondary btn-sm" id="shFullClose">Close</button>
   <b id="shFullTitle"></b>
   <input type="text" id="shFullSearch" placeholder="Search" autocomplete="off">
+  <button type="button" class="btn btn-primary btn-sm" id="shFullImp">Import Excel</button>
   <button type="button" class="btn btn-secondary btn-sm" id="shFullRow">+ Row</button>
   <button type="button" class="btn btn-secondary btn-sm" id="shFullCol">+ Col</button>
 </div>
@@ -5106,6 +5108,7 @@ function initReportsUI(){
   $('repSearch').oninput = ()=>{ shLimit = 400; renderGrid(); };
   $('shStF').onchange = ()=>{ shLimit = 400; renderGrid(); };
   $('shImport').onclick = ()=> $('shFile').click();
+  $('shFullImp').onclick = ()=> $('shFile').click();
   $('shFile').onchange = e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) shHandleFile(f); };
   $('repSave').onclick = shDoImport;
   $('repCancel').onclick = ()=>{ $('repSheet').hidden = true; shPending = null; };

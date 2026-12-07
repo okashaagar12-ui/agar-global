@@ -466,6 +466,8 @@ body.sh-full .sh-wrap{bottom:46px !important}
 .sh-top select,.sh-top input{width:100%;min-width:0}
 .sh-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .sh-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:var(--accent-soft);font-size:13px;font-weight:700;color:var(--accent)}
+/* the sheet itself always looks like Excel (white paper, dark text), even when the phone is in dark mode */
+.sh-wrap{--sheet:#FFFFFF;--field:#F3F3F3;--field-hi:#E9E9E9;--ink:#1B1B1B;--ink2:#555E58;--line:#D4D4D4;--accent-soft:#D6E4F7;color-scheme:light;color:#1B1B1B;background:#FFFFFF !important}
 .sh-wrap{position:relative;overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--sheet);-webkit-overflow-scrolling:touch}
 .sh-tbl{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 .sh-tbl td,.sh-tbl th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;font-weight:400;color:var(--ink);background:var(--sheet)}
@@ -723,7 +725,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.7</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.8</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">

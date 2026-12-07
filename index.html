@@ -481,17 +481,23 @@ body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:54px;z-index:70;ma
 .sh-scroll button.on{background:var(--accent);color:#fff}
 .sh-scroll button:disabled,.sh-scroll select:disabled{opacity:.4}
 .sh-scroll select{width:auto !important;flex:none}
-.sh-ribbon{gap:0;align-items:stretch;padding:4px 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);margin-bottom:8px}
-.sh-ribbon .rbg{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0 8px;border-right:1px solid var(--line)}
+.sh-ribbon{gap:0;align-items:center;padding:3px 2px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);margin-bottom:6px}
+.sh-ribbon .rbg{flex:none;display:flex;align-items:center;padding:0 5px;border-right:1px solid var(--line)}
 .sh-ribbon .rbg:last-child{border-right:0}
-.sh-ribbon .rbi{display:flex;gap:4px;align-items:center}
-.sh-ribbon .rbl{font-size:10px;font-weight:600;color:var(--ink2);margin-top:3px;letter-spacing:.02em}
-.sh-ribbon button,.sh-ribbon select{height:34px;min-width:34px;padding:0 8px;border-radius:8px;font-size:13px}
+.sh-ribbon .rbi{display:flex;gap:2px;align-items:center}
+.sh-ribbon .rbl{display:none}
+.sh-ribbon button,.sh-ribbon select{height:28px !important;min-width:28px;padding:0 6px;border-radius:6px;font-size:12px;background:transparent}
+.sh-ribbon button:hover,.sh-ribbon select:hover{background:var(--field)}
+.sh-ribbon select{background:var(--field);padding:0 4px}
+.sh-ribbon #shStat{background:var(--accent);color:#fff;font-weight:700}
+.sh-ribbon .sw{width:14px !important;height:14px !important;margin:0 !important}
+.sh-ribbon .fgA{font-weight:800;border-bottom:3px solid #C00000;line-height:1}
 .sh-ribbon .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-1px;background:#FFFF00}
 .sh-ribbon #swFg{background:#C00000}
 .sh-wrap.painting,.sh-wrap.painting td{cursor:copy !important}
-@media (min-width:700px){body.sh-full .sh-ribbon{flex-wrap:wrap;overflow:visible;row-gap:8px}}
-.sh-ribbon select{max-width:124px}
+
+.sh-ribbon select{max-width:96px}
+.sh-ribbon #shFs{width:44px !important}.sh-ribbon #shStF{width:74px !important}.sh-ribbon #shStat{width:78px !important}.sh-ribbon #shSz,.sh-ribbon #shFrz{width:64px !important}.sh-ribbon #shNf{width:52px !important}
 .sh-ribbon::-webkit-scrollbar{height:6px}.sh-ribbon::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 .sh-tbl td.rn.rs-g{background:#00b050;color:#fff}.sh-tbl td.rn.rs-y{background:#ffc000;color:#fff}.sh-tbl td.rn.rs-r{background:#e03131;color:#fff}
 .sh-tbl td.rg{box-shadow:inset 0 0 0 9999px rgba(37,99,201,.24)}
@@ -509,8 +515,8 @@ body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:54px;z-index:70;ma
 #shPal button.none{width:auto;padding:0 10px;background:var(--field);color:var(--ink);font-weight:700;font-size:12px}
 body.sh-full #shTools{position:fixed;left:0;right:0;top:52px;z-index:66;margin:0;padding:6px 8px 0;background:var(--sheet);border-bottom:1px solid var(--line)}
 body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
-.sh-fbar{display:flex;align-items:center;gap:6px;margin:0 0 8px}
-.sh-fbar input{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;min-width:0}
+.sh-fbar{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+.sh-fbar input{height:30px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;min-width:0}
 .sh-fbar #shAddr{width:84px;flex:none;text-align:center;font-weight:700}
 .sh-fbar #shFx{flex:1}
 .sh-fbar .fxl{color:var(--ink2);font-style:italic;font-weight:700;font-size:13px}
@@ -700,7 +706,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -955,29 +961,27 @@ body.role-saved .sync-pill{pointer-events:none}
           <button class="btn btn-primary btn-sm" id="shFullBtn" type="button">Full page</button>
         </div>
         <input type="file" id="shFile" accept=".xlsx,.csv" hidden>
-        <div id="shTools"><div class="sh-mark">
-          <select id="shStat" class="sh-stat" aria-label="Mark rows">
-            <option value="">Mark row…</option>
+        <div id="shTools">
+        <div class="sh-scroll sh-ribbon">
+          <div class="rbg"><div class="rbi"><select id="shStat" class="sh-stat" aria-label="Mark rows">
+            <option value="">🟩 Mark ▾</option>
             <option value="g">🟩 Payment received</option>
             <option value="y">🟨 Payment partly received</option>
             <option value="r">🟥 Shipment stuck / cancelled</option>
             <option value="x">Clear mark</option>
-          </select>
-          <select id="shStF" aria-label="Show rows">
+          </select><select id="shStF" aria-label="Show rows">
             <option value="">Show all</option>
             <option value="g">Received only</option>
             <option value="y">Partly only</option>
             <option value="r">Stuck / cancelled only</option>
-          </select>
-        </div>
-        <div class="sh-scroll sh-ribbon">
+          </select></div><span class="rbl">Row marks</span></div>
           <div class="rbg"><div class="rbi"><button type="button" data-t="undo" title="Undo (Ctrl+Z)">↶</button><button type="button" data-t="redo" title="Redo (Ctrl+Y)">↷</button></div><span class="rbl">Undo</span></div>
-          <div class="rbg"><div class="rbi"><button type="button" data-t="paste" title="Paste (Ctrl+V)">Paste</button><button type="button" data-t="cut" title="Cut (Ctrl+X)">✂ Cut</button><button type="button" data-t="copy" title="Copy (Ctrl+C)">Copy</button><button type="button" data-t="fp" title="Format Painter: click once to copy formatting to one place, double-click to keep it on (Esc to stop)">🖌 Format Painter</button></div><span class="rbl">Clipboard</span></div>
-          <div class="rbg"><div class="rbi"><select id="shFs" aria-label="Font size" title="Font size"><option value="?" selected>Font size</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="36">36</option></select><button type="button" data-t="fsUp" title="Bigger text">A+</button><button type="button" data-t="fsDn" title="Smaller text">A−</button><button type="button" data-t="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-t="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-t="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-t="bd" title="Cell borders">▦ Border</button><button type="button" data-t="fill" title="Fill colour"><span class="sw" id="swFill"></span>Fill</button><button type="button" data-t="fg" title="Font colour"><span class="sw" id="swFg"></span>A</button></div><span class="rbl">Font</span></div>
-          <div class="rbg"><div class="rbi"><button type="button" data-t="l" title="Align left">⇤</button><button type="button" data-t="c" title="Centre">↔</button><button type="button" data-t="rt" title="Align right">⇥</button><button type="button" data-t="wrap" title="Wrap text">↵ Wrap</button><button type="button" data-t="merge" title="Merge &amp; centre / unmerge">⊞ Merge</button></div><span class="rbl">Alignment</span></div>
-          <div class="rbg"><div class="rbi"><select id="shNf" aria-label="Number format"><option value="?" selected>Number format</option><option value="">General</option><option value="0">1234</option><option value="2">1234.50</option><option value="c0">1,234</option><option value="c2">1,234.50</option><option value="p0">12%</option><option value="p2">12.50%</option></select></div><span class="rbl">Number</span></div>
-          <div class="rbg"><div class="rbi"><select id="shSz" aria-label="Cell size" title="Column width and row height"><option value="?" selected>Cell size ▾</option><option value="cw">Column width…</option><option value="rh">Row height…</option><option value="af">AutoFit column width</option><option value="ar">AutoFit row height</option><option value="w+">Wider columns</option><option value="w-">Narrower columns</option><option value="h+">Taller rows</option><option value="h-">Shorter rows</option></select><button type="button" data-t="clear" title="Clear contents (Delete)">Clear</button></div><span class="rbl">Cells</span></div>
-          <div class="rbg"><div class="rbi"><button type="button" data-t="sortA" title="Sort A to Z by this column">A→Z</button><button type="button" data-t="sortZ" title="Sort Z to A">Z→A</button><button type="button" data-t="down" title="Fill down (Ctrl+D)">Fill ↓</button><button type="button" data-t="find" title="Find and replace (Ctrl+F)">🔍 Find</button><button type="button" data-t="range" title="Tap first and last cell to select a block">Range</button></div><span class="rbl">Editing</span></div>
+          <div class="rbg"><div class="rbi"><button type="button" data-t="paste" title="Paste (Ctrl+V)">📋</button><button type="button" data-t="cut" title="Cut (Ctrl+X)">✂</button><button type="button" data-t="copy" title="Copy (Ctrl+C)">⧉</button><button type="button" data-t="fp" title="Format Painter: click once to copy formatting to one place, double-click to keep it on (Esc to stop)">🖌</button></div><span class="rbl">Clipboard</span></div>
+          <div class="rbg"><div class="rbi"><select id="shFs" aria-label="Font size" title="Font size"><option value="?" selected>11</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="36">36</option></select><button type="button" data-t="fsUp" title="Bigger text">A+</button><button type="button" data-t="fsDn" title="Smaller text">A−</button><button type="button" data-t="b" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-t="i" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-t="u" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-t="bd" title="Cell borders">▦</button><button type="button" data-t="fill" title="Fill colour"><span class="sw" id="swFill"></span></button><button type="button" data-t="fg" title="Font colour"><span class="fgA">A</span></button></div><span class="rbl">Font</span></div>
+          <div class="rbg"><div class="rbi"><button type="button" data-t="l" title="Align left">⇤</button><button type="button" data-t="c" title="Centre">↔</button><button type="button" data-t="rt" title="Align right">⇥</button><button type="button" data-t="wrap" title="Wrap text">↵</button><button type="button" data-t="merge" title="Merge &amp; centre / unmerge">⊞</button></div><span class="rbl">Alignment</span></div>
+          <div class="rbg"><div class="rbi"><select id="shNf" aria-label="Number format"><option value="?" selected>123 ▾</option><option value="">General</option><option value="0">1234</option><option value="2">1234.50</option><option value="c0">1,234</option><option value="c2">1,234.50</option><option value="p0">12%</option><option value="p2">12.50%</option></select></div><span class="rbl">Number</span></div>
+          <div class="rbg"><div class="rbi"><select id="shSz" aria-label="Cell size" title="Column width and row height"><option value="?" selected>Size ▾</option><option value="cw">Column width…</option><option value="rh">Row height…</option><option value="af">AutoFit column width</option><option value="ar">AutoFit row height</option><option value="w+">Wider columns</option><option value="w-">Narrower columns</option><option value="h+">Taller rows</option><option value="h-">Shorter rows</option></select><button type="button" data-t="clear" title="Clear contents (Delete)">⌫</button></div><span class="rbl">Cells</span></div>
+          <div class="rbg"><div class="rbi"><button type="button" data-t="sortA" title="Sort A to Z by this column">A↓</button><button type="button" data-t="sortZ" title="Sort Z to A">Z↓</button><button type="button" data-t="down" title="Fill down (Ctrl+D)">⇩</button><button type="button" data-t="find" title="Find and replace (Ctrl+F)">🔍</button><button type="button" data-t="range" title="Tap first and last cell to select a block">▭</button></div><span class="rbl">Editing</span></div>
           <div class="rbg"><div class="rbi"><select id="shFrz" aria-label="Freeze panes" title="Keep rows or columns on screen while you scroll"><option value="?" selected>Freeze ▾</option><option value="rs">Freeze rows 1 to selected row</option><option value="cs">Freeze columns A to selected column</option><option value="p">Freeze panes (Excel style)</option><option value="r">Freeze top row</option><option value="c">Freeze first column</option><option value="0">Unfreeze</option></select><button type="button" data-t="zout" title="Zoom out">−</button><button type="button" data-t="z100" title="Reset zoom">100%</button><button type="button" data-t="zin" title="Zoom in">+</button></div><span class="rbl">View</span></div>
         </div>
         <div class="sh-fbar"><input id="shAddr" type="text" aria-label="Cell" autocomplete="off" spellcheck="false"><span class="fxl">fx</span><input id="shFx" type="text" aria-label="Cell content" autocomplete="off" spellcheck="false"></div>

@@ -1,15 +1,23 @@
-const CACHE_NAME = 'agar-global-calc-v83';
+const CACHE_NAME = 'agar-global-calc-v84';
 const ASSETS = ['./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  // Only cache this app's own files. Outside requests (the live exchange rate, fonts) go straight to the network.
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin || e.request.method !== 'GET') return;   // outside requests go straight to the network
+  const page = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  if (page) {
+    // the app page: always try the network first so a new version shows straight away; use the saved copy only when offline
+    e.respondWith(fetch(e.request, {cache: 'no-store'}).then(r => {
+      if (r && r.status === 200) { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put('./index.html', copy)); }
+      return r;
+    }).catch(() => caches.match('./index.html').then(c => c || caches.match(e.request))));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(r => {
-    if (r && r.status === 200 && e.request.method === 'GET') { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, copy)); }
+    if (r && r.status === 200) { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, copy)); }
     return r;
-  }).catch(() => cached)));
+  })));
 });

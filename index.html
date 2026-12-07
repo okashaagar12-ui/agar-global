@@ -456,7 +456,7 @@ body.sh-full .sh-wrap{bottom:46px !important}
 .sh-top select,.sh-top input{width:100%;min-width:0}
 .sh-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .sh-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:var(--accent-soft);font-size:13px;font-weight:700;color:var(--accent)}
-.sh-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--sheet);-webkit-overflow-scrolling:touch}
+.sh-wrap{position:relative;overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--sheet);-webkit-overflow-scrolling:touch}
 .sh-tbl{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 .sh-tbl td,.sh-tbl th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;font-weight:400;color:var(--ink);background:var(--sheet)}
 .sh-tbl td:focus{outline:2px solid var(--accent);outline-offset:-2px;white-space:pre-wrap;overflow:visible;background:var(--field)}
@@ -482,7 +482,7 @@ body.sh-full .sh-bar{position:fixed;left:8px;right:8px;bottom:54px;z-index:70;ma
 .sh-scroll button:disabled,.sh-scroll select:disabled{opacity:.4}
 .sh-scroll select{width:auto !important;flex:none}
 .sh-tbl td.rn.rs-g{background:#00b050;color:#fff}.sh-tbl td.rn.rs-y{background:#ffc000;color:#fff}.sh-tbl td.rn.rs-r{background:#e03131;color:#fff}
-.sh-tbl td.rg{box-shadow:inset 0 0 0 9999px rgba(37,99,201,.16)}
+.sh-tbl td.rg{box-shadow:inset 0 0 0 9999px rgba(37,99,201,.24)}
 .sh-tbl .fzr{border-right:2px solid #7d8590 !important}.sh-tbl .fzb{border-bottom:2px solid #7d8590 !important}
 .sh-tbl td.ac{outline:2px solid var(--accent);outline-offset:-2px}
 .sh-tbl th{position:sticky}
@@ -507,7 +507,9 @@ body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
 .sh-find input{flex:1 1 110px;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;min-width:0}
 .sh-find button{height:38px;padding:0 12px;border:0;border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .sh-wrap:focus{outline:none}
-.sh-tbl td{user-select:none;-webkit-user-select:none}
+.sh-tbl td{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sh-selbox{position:absolute;pointer-events:none;border:2px solid #1a56c4;background:rgba(37,99,201,.10);z-index:6;box-sizing:border-box}
+.sh-selbox.x{border-style:dashed}
 .sh-tbl td.ed{user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow:visible;outline:2px solid var(--accent);outline-offset:-2px;background:var(--sheet) !important;color:var(--ink) !important;text-overflow:clip}
 .sh-tbl td.rn i.rr{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:row-resize;touch-action:none}
 .sh-tbl td.rn{position:sticky}
@@ -686,7 +688,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v12.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -4125,7 +4127,8 @@ const ST_COL = {g:{bg:'#c6efce', fg:'#006100', name:'Payment received'}, y:{bg:'
 function shLoad(){ try{ const d = JSON.parse(localStorage.getItem(SH_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; }catch(e){ return {}; } }
 let SHEETS = shLoad();
 let shZoom = Math.max(0.4, Math.min(2.5, Number(localStorage.getItem('agarGlobal.shZoom')) || 1));
-function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
+function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); try{ shSelBoxes(); }catch(e){} } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
+
 let shGroup = 'leads', shCur = '', sel = null, selX = [], shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};
 function shFix(s){
@@ -4622,6 +4625,23 @@ function paintSel(){
   const a = wrap.querySelector('tr[data-r="' + sel.ar + '"] td[data-c="' + sel.ac + '"]'); if(a && sel.kind !== 'row' && sel.kind !== 'col') a.classList.add('ac');
   if(sel.kind === 'cell' && !selX.length){ const h = tdAt(rc.r2, rc.c2); if(h) h.classList.add('fh'); }
   selX.forEach(x=>{ for(let r = x.r1; r <= x.r2; r++) for(let c = x.c1; c <= x.c2; c++){ const t = tdAt(r, c); if(t) t.classList.add('rg'); } });
+  shSelBoxes();
+}
+function shSelBoxes(){
+  const wrap = $('shWrap'); wrap.querySelectorAll('.sh-selbox').forEach(x=> x.remove());
+  const areas = selAll(); if(!areas.length || (areas.length === 1 && sel.kind === 'cell' && areas[0].r1 === areas[0].r2 && areas[0].c1 === areas[0].c2)) return;
+  const wr = wrap.getBoundingClientRect();
+  areas.forEach((x, i)=>{
+    const firstTd = (r1, r2, c)=>{ for(let r = r1; r <= r2; r++){ const t = tdAt(r, c); if(t) return t; } return null; };
+    let a = null, b = null;
+    for(let c = x.c1; c <= x.c2 && !a; c++) a = firstTd(x.r1, x.r2, c);
+    for(let c = x.c2; c >= x.c1 && !b; c--){ for(let r = x.r2; r >= x.r1 && !b; r--) b = tdAt(r, c); }
+    if(!a || !b) return; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const top = Math.min(ra.top, rb.top), left = Math.min(ra.left, rb.left), right = Math.max(ra.right, rb.right), bottom = Math.max(ra.bottom, rb.bottom);
+    const d = document.createElement('div'); d.className = 'sh-selbox' + (i ? ' x' : '');
+    d.style.left = (left - wr.left + wrap.scrollLeft - wrap.clientLeft) + 'px'; d.style.top = (top - wr.top + wrap.scrollTop - wrap.clientTop) + 'px';
+    d.style.width = (right - left) + 'px'; d.style.height = (bottom - top) + 'px'; wrap.appendChild(d);
+  });
 }
 function setSel(r1, c1, r2, c2, kind, ar, ac, keepX){
   if(!keepX) selX = [];
@@ -5348,7 +5368,7 @@ function initReportsUI(){
     wasActive = isCellSel(r, c);
     if(e.shiftKey && sel){ e.preventDefault(); setSel(sel.ar, sel.ac, r, c, 'cell', sel.ar, sel.ac); wrap.focus({preventScroll:true}); return; }
     if((e.ctrlKey || e.metaKey) && sel && sel.kind === 'cell'){ e.preventDefault(); selX.push(selRect()); setSel(r, c, r, c, 'cell', r, c, true); wrap.focus({preventScroll:true}); drag = {ar:r, ac:c, moved:false, keep:true}; return; }
-    if(e.pointerType !== 'mouse' && wasActive){ drag = {ar:r, ac:c, moved:false, touch:true}; try{ td.releasePointerCapture(e.pointerId); }catch(_){} return; }
+    if(e.pointerType !== 'mouse' && wasActive) return;   // touch drag is handled with touch events below
     setSel(r, c, r, c, 'cell', r, c); wrap.focus({preventScroll:true});
     if(e.pointerType === 'mouse') drag = {ar:r, ac:c, moved:false};
   });
@@ -5359,11 +5379,36 @@ function initReportsUI(){
     if(!drag.moved && r === drag.ar && c === drag.ac) return;
     drag.moved = true; wrap.classList.add('dragging'); setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac, drag.keep);
   });
-  document.addEventListener('pointermove', e=>{   // drag-select: auto-scroll, and follow a finger (touch never fires pointerover on new cells)
+  // ---- finger selection: drag from the selected cell, or press and hold any cell for half a second, then slide
+  let tsel = null;
+  const tdFromPt = (x, y)=>{ const el = document.elementFromPoint(x, y); return el && el.closest && el.closest('#shWrap td[data-c]'); };
+  wrap.addEventListener('touchstart', e=>{
+    if(e.touches.length !== 1 || ed || shRange){ if(tsel && tsel.t) clearTimeout(tsel.t); tsel = null; return; }
+    const p = e.touches[0]; const td = p.target && p.target.closest ? p.target.closest('td[data-c]') : null; if(!td){ tsel = null; return; }
+    const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c);
+    const act = wasActive && isCellSel(r, c);
+    tsel = {r, c, x:p.clientX, y:p.clientY, on: act, ac: act, moved:false, t:0};
+    if(!tsel.on) tsel.t = setTimeout(()=>{ if(!tsel || tsel.moved) return; tsel.on = true; setSel(r, c, r, c, 'cell', r, c); try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} toast('Now slide your finger to select more cells.'); }, 450);
+  }, {passive:true});
+  wrap.addEventListener('touchmove', e=>{
+    if(!tsel) return; const p = e.touches[0];
+    if(!tsel.on){ if(Math.abs(p.clientX - tsel.x) + Math.abs(p.clientY - tsel.y) > 10){ clearTimeout(tsel.t); tsel = null; } return; }
+    e.preventDefault();
+    const wr = wrap.getBoundingClientRect();
+    if(p.clientY > wr.bottom - 24) wrap.scrollTop += 18; else if(p.clientY < wr.top + 36) wrap.scrollTop -= 18;
+    if(p.clientX > wr.right - 24) wrap.scrollLeft += 18; else if(p.clientX < wr.left + 50) wrap.scrollLeft -= 18;
+    const td = tdFromPt(p.clientX, p.clientY); if(!td) return;
+    const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c); if(!tsel.moved && r === tsel.r && c === tsel.c) return;
+    tsel.moved = true; setSel(tsel.r, tsel.c, r, c, 'cell', tsel.r, tsel.c);
+  }, {passive:false});
+  const tend = ()=>{ if(!tsel) return; clearTimeout(tsel.t); if(tsel.moved || (tsel.on && !tsel.ac)) touchDragged = true; tsel = null; };
+  wrap.addEventListener('touchend', tend); wrap.addEventListener('touchcancel', tend);
+  wrap.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('td[data-c]') && lastPt !== 'mouse') e.preventDefault(); });
+  document.addEventListener('pointermove', e=>{   // drag-select: auto-scroll
     if(!drag) return; const wr = wrap.getBoundingClientRect();
     if(e.clientY > wr.bottom - 20) wrap.scrollTop += 20; else if(e.clientY < wr.top + 36) wrap.scrollTop -= 20;
     if(e.clientX > wr.right - 20) wrap.scrollLeft += 20; else if(e.clientX < wr.left + 50) wrap.scrollLeft -= 20;
-    if(!drag.touch) return; e.preventDefault();
+    if(!drag.touch) return;
     const el = document.elementFromPoint(e.clientX, e.clientY); const td = el && el.closest && el.closest('#shWrap td[data-c]'); if(!td) return;
     const r = Number(td.parentElement.dataset.r), c = Number(td.dataset.c); if(!drag.moved && r === drag.ar && c === drag.ac) return;
     drag.moved = true; setSel(drag.ar, drag.ac, r, c, 'cell', drag.ar, drag.ac);

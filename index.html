@@ -733,7 +733,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v13.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v13.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -4217,7 +4217,10 @@ let shZoom = Math.max(0.4, Math.min(2.5, Number(localStorage.getItem('agarGlobal
 function shSetZoom(z){ shZoom = Math.max(0.4, Math.min(2.5, Math.round(z * 100) / 100)); try{ localStorage.setItem('agarGlobal.shZoom', String(shZoom)); }catch(e){} const t = $('shWrap').querySelector('.sh-tbl'); if(t){ t.style.zoom = shZoom; shFreezeApply(); try{ shSelBoxes(); }catch(e){} } const zb = document.querySelector('#shTools button[data-t=z100]'); if(zb) zb.textContent = Math.round(shZoom * 100) + '%'; }
 
 // On phones the sheets are view-only (editing happens on the desktop); every other tab works as before
-const SH_VIEW_ONLY = (()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700; }catch(e){ return false; } })();
+const SH_VIEW_ONLY = (()=>{ try{   // phones and foldables (touch only, no mouse or trackpad) view sheets; PCs and laptops edit them
+  const ua = navigator.userAgent || '', touchOnly = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+  return touchOnly || /Android|iPhone|iPod/.test(ua) || (/Mobile/.test(ua) && !/Windows NT|Macintosh/.test(ua));
+}catch(e){ return false; } })();
 if(SH_VIEW_ONLY) document.body.classList.add('sh-ro');
 let shGroup = 'leads', shCur = '', sel = null, selX = [], shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};

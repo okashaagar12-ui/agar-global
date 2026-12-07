@@ -681,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -5256,12 +5256,13 @@ function shSyncDown(){
   const fin = f=>{ if(done) return; done = true; try{ if(stop) stop(); }catch(e){} f(); };
   const before = Object.values(SHEETS).filter(s=> s && !s.del).length;
   stop = SYNC.db.collection('sheets').onSnapshot(snap=>{
-    fin(()=>{ const n = snap.docs.filter(d=> d.exists).length; mergeRemoteSheets(snap); const after = Object.values(SHEETS).filter(s=> s && !s.del).length; renderReports(); const g = {leads:0, export:0, stock:0}; snap.docs.forEach(d=>{ if(d.exists){ const q = d.data(); if(q && !q.del && g[q.group] !== undefined) g[q.group]++; } }); toast(n ? 'Shared database: Leads ' + g.leads + ', Export ' + g.export + ', Stock ' + g.stock + '. This device now has ' + after + (after > before ? ' (' + (after - before) + ' new).' : '.') : 'The shared database has no sheets yet. On the device that has them, tap "Send my sheets".'); });
+    fin(()=>{ const n = snap.docs.filter(d=> d.exists).length; mergeRemoteSheets(snap); const after = Object.values(SHEETS).filter(s=> s && !s.del).length; renderReports(); const g = {leads:0, export:0, stock:0}, z = {leads:0, export:0, stock:0}; snap.docs.forEach(d=>{ if(d.exists){ const q = d.data(); if(q && !q.del && g[q.group] !== undefined){ g[q.group]++; let k = 0; try{ k = (JSON.parse(q.json || '{}').rows || []).length; }catch(x){} if(!k) z[q.group]++; } } }); const zf = x=> g[x] + (z[x] ? ' (' + z[x] + ' empty)' : ''); toast(n ? 'Shared database: Leads ' + zf('leads') + ', Export ' + zf('export') + ', Stock ' + zf('stock') + '. This device now has ' + after + (after > before ? ' (' + (after - before) + ' new).' : '.') : 'The shared database has no sheets yet. On the device that has them, tap "Send my sheets".'); });
   }, e=> fin(()=> toast(shSyncMsg(e))));
 }
 function shInventory(){
-  const n = {leads:0, export:0, stock:0}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del && n[s.group] !== undefined) n[s.group]++; });
-  const el = $('shInv'); if(el) el.textContent = 'On this device: Leads ' + n.leads + ' · Export ' + n.export + ' · Stock ' + n.stock;
+  const n = {leads:0, export:0, stock:0}, e = {leads:0, export:0, stock:0}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del && n[s.group] !== undefined){ n[s.group]++; if(!(s.rows || []).length) e[s.group]++; } });
+  const f = g=> n[g] + (e[g] ? ' (' + e[g] + ' empty)' : '');
+  const el = $('shInv'); if(el) el.textContent = 'On this device: Leads ' + f('leads') + ' · Export ' + f('export') + ' · Stock ' + f('stock');
 }
 function shDedupe(){
   const by = {}; Object.values(SHEETS).forEach(s=>{ if(s && !s.del){ const k = s.group + '|' + String(s.name).toLowerCase(); (by[k] = by[k] || []).push(s); } });

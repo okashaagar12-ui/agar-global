@@ -681,7 +681,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v11.7</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -3279,9 +3279,14 @@ function applyRestore(text){
     let sch = false;
     d.sheets.forEach(x=>{
       if(!x || !x.id || !Array.isArray(x.rows)) return;
+      if(d.replaceSheets === true){
+        const tg = SHEETS[x.id] || Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name);
+        if(tg){ x.id = tg.id; x.ord = tg.ord; x.at = Date.now(); delete UND[tg.id]; SHEETS[tg.id] = shFix(x); sch = true; queueSheetsUp(tg.id); return; }
+      }
       if(SHEETS[x.id]) return;
       const old = Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name && (o.v || 0) < 2 && (x.v || 0) >= 2);
       const same = Object.values(SHEETS).find(o=> o && !o.del && o.group === x.group && o.name === x.name && !old);
+      if(same && d.replaceSheets === true){ x.id = same.id; x.ord = same.ord; x.at = Date.now(); delete UND[same.id]; SHEETS[same.id] = shFix(x); sch = true; queueSheetsUp(same.id); return; }
       if(same) return;
       if(old){ x.id = old.id; x.ord = old.ord; x.at = Date.now(); delete UND[old.id]; SHEETS[old.id] = shFix(x); sch = true; queueSheetsUp(old.id); return; }
       SHEETS[x.id] = shFix(x); sch = true; queueSheetsUp(x.id);

@@ -97,11 +97,11 @@ button{font-family:inherit}
 .sync-pill.ok::before{background:#1f9d55}
 .sync-pill.bad{border-color:var(--danger)}
 .sync-pill.bad::before{background:var(--danger)}
-@media (max-width:420px){.brand-sub{display:none}.sync-pill{padding:6px 10px;font-size:12px}}
+@media (max-width:420px){.tab-btn{font-size:11px;padding-left:0;padding-right:0}.brand-sub{display:none}.sync-pill{padding:6px 10px;font-size:12px}}
 
 .nav{
   position:fixed;left:0;right:0;bottom:0;z-index:60;
-  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:2px;
   background:var(--sheet);border-top:1px solid var(--line);
   padding:6px 8px calc(6px + env(safe-area-inset-bottom));
 }
@@ -692,10 +692,10 @@ body.role-saved .sync-pill{pointer-events:none}
 @media (min-width:760px){
   body{padding-bottom:56px}
   .nav{
-    position:static;display:inline-grid;grid-template-columns:repeat(5,auto);gap:2px;
+    position:static;display:inline-grid;grid-template-columns:repeat(6,auto);gap:2px;
     background:var(--field);border:0;border-radius:16px;padding:4px;
   }
-  .tab-btn{flex-direction:row;gap:8px;min-height:0;padding:10px 18px;font-size:14px;border-radius:12px}
+  .tab-btn{flex-direction:row;gap:6px;min-height:0;padding:10px 12px;font-size:14px;border-radius:12px}
   .tab-btn svg{width:20px;height:20px}
   .tab-btn.active{background:var(--sheet);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
   .view{padding:8px 24px 0}
@@ -733,7 +733,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><span class="ver-tag" id="verTag">v13.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><span class="ver-tag" id="verTag">v13.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -755,6 +755,10 @@ body.role-saved .sync-pill{pointer-events:none}
     <button class="tab-btn" data-view="savedView" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1z"/></svg>
       Saved
+    </button>
+    <button class="tab-btn" data-view="settingsView" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Settings
     </button>
   </nav>
 </header>
@@ -914,10 +918,7 @@ body.role-saved .sync-pill{pointer-events:none}
         <h3 class="field-label">Buyer and brand</h3>
         <label class="small" for="buyerSelect">Buyer</label>
         <select id="buyerSelect" aria-label="Buyer"></select>
-        <div id="buyerEditor">
-          <details class="bx-details" id="manageBrand"><summary>Brands and bags</summary><div class="bx-body" id="bxBrand"></div></details>
-          <details class="bx-details" id="manageBuyer"><summary>Buyers</summary><div class="bx-body" id="bxBuyer"></div></details>
-        </div>
+        <button type="button" class="link-btn" data-goto="settingsView" style="margin-top:8px">Add or edit buyers, brands and expenses in Settings</button>
       </div>
 
       <div class="field-group" id="expGroup">
@@ -931,7 +932,6 @@ body.role-saved .sync-pill{pointer-events:none}
               <div class="unit-input" data-unit="tons"><input type="number" inputmode="decimal" id="lumpTons" step="0.01"></div>
             </div>
             <div id="shipFields" style="margin-top:14px;"></div>
-            <details class="bx-details" id="manageExp"><summary>Edit expense list</summary><div class="bx-body" id="bxExp"></div></details>
           </div>
         </details>
       </div>
@@ -1058,6 +1058,29 @@ body.role-saved .sync-pill{pointer-events:none}
 </div>
 
 <!-- ================= SAVED ================= -->
+<main class="view" id="settingsView" style="display:none;">
+  <div class="layout">
+    <section class="hero">
+      <div class="hero-label">Settings</div>
+      <div class="hero-figure"><span class="amount" id="setCount">0</span><span class="unit">buyers</span></div>
+    </section>
+    <div class="panel">
+      <div class="field-group">
+        <h3 class="field-label">Buyers</h3>
+        <div class="bx-body" id="bxBuyer"></div>
+      </div>
+      <div class="field-group">
+        <h3 class="field-label">Brands and bags</h3>
+        <div class="bx-body" id="bxBrand"></div>
+      </div>
+      <div class="field-group" style="border-bottom:0">
+        <h3 class="field-label">Expenses</h3>
+        <div class="bx-body" id="bxExp"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
 <main class="view" id="savedView" style="display:none;">
   <div class="layout">
     <section class="hero" aria-live="polite">
@@ -2158,13 +2181,14 @@ renderShipFields();
 recalc();
 
 // ============== TAB NAVIGATION ==============
-const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records', reportsView:'reports', savedView:'saved'};
+document.addEventListener('click', e=>{ const g = e.target.closest && e.target.closest('[data-goto]'); if(!g) return; const b = document.querySelector('.tab-btn[data-view="' + g.dataset.goto + '"]'); if(b) b.click(); });
+const VIEW_TONE = {calculatorView:'cost', sellingView:'selling', recordsView:'records', reportsView:'reports', savedView:'saved', settingsView:'settings'};
 document.getElementById('tabNav').addEventListener('click', e=>{
   const btn = e.target.closest('.tab-btn');
   if(!btn) return;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
   const target = btn.dataset.view;
-  ['calculatorView','sellingView','recordsView','reportsView','savedView'].forEach(v=>{
+  ['calculatorView','sellingView','recordsView','reportsView','savedView','settingsView'].forEach(v=>{
     document.getElementById(v).style.display = target===v ? '' : 'none';
   });
   document.body.dataset.view = VIEW_TONE[target];
@@ -3973,12 +3997,12 @@ function renderBuyerList(){
   h += '<button type="button" class="btn btn-secondary btn-sm" id="bxAddBuyer">+ Add buyer</button>';
   el.innerHTML = h;
 }
-function refreshBuyers(){ renderBuyerSelect(); renderBuyerEditor(); try{ recalc(); }catch(e){} }
+function refreshBuyers(){ renderBuyerSelect(); renderBuyerEditor(); try{ $('setCount').textContent = buyerData.buyers.length; }catch(e){} try{ recalc(); }catch(e){} }
 function initBuyersUI(){
   const sel = $('buyerSelect'); if(!sel) return;
   sel.onchange = ()=>{ selectedBuyer = sel.value; try{ localStorage.setItem(BUYER_SEL_KEY, selectedBuyer); }catch(e){} state.bagId = ''; renderBagSelect(); renderBuyerSummary(); recalc(); };
   $('bagSelect').onchange = e=>{ state.bagId = e.target.value; if(state.bagId){ applyBag(); } recalc(); };
-  const ed = $('sellingView');
+  const ed = $('settingsView');
   const focusLast = sel2=>{ const i = ed.querySelectorAll(sel2); if(i.length) i[i.length-1].focus(); };
   ed.addEventListener('click', ev=>{
     const t = ev.target; const d = t.dataset || {};
@@ -4040,7 +4064,7 @@ function mergeRemoteBuyers(snap){
   if((d.updatedAt || 0) > (buyerData.updatedAt || 0)){
     buyerData = {expenses: JSON.parse(JSON.stringify(d.expenses)), buyers: JSON.parse(JSON.stringify(d.buyers)), brands: JSON.parse(JSON.stringify(Array.isArray(d.brands) ? d.brands : [])), updatedAt: d.updatedAt};
     try{ localStorage.setItem(BUYERS_KEY, JSON.stringify(buyerData)); }catch(e){}
-    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#buyerEditor');
+    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('#settingsView');
     renderBuyerSelect(); if(!focused) renderBuyerEditor();
     try{ recalc(); }catch(e){}
   }
@@ -4139,7 +4163,7 @@ function presName(){
   return '';
 }
 function presWhere(){
-  const v = document.body.dataset.view || 'cost'; const names = {cost:'Cost', selling:'Selling', records:'Records', reports:'Reports', saved:'Saved'};
+  const v = document.body.dataset.view || 'cost'; const names = {cost:'Cost', selling:'Selling', records:'Records', reports:'Reports', saved:'Saved', settings:'Settings'};
   let w = names[v] || v; if(v === 'reports'){ const s = shGet(); w += ' › ' + (SH_GROUPS[shGroup] || shGroup) + (s ? ' › ' + s.name : ''); } return w;
 }
 function presenceBeat(){

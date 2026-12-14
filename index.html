@@ -767,7 +767,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.7</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.8</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -1851,8 +1851,10 @@ function renderLoadFromRecordSelect(){
   if(!sel) return;
   const list = loadSavedRecords();
   if(list.length===0){ sel.innerHTML = '<option value="">No records yet</option>'; return; }
-  sel.innerHTML = list.slice().reverse().map(r=>
-    `<option value="${r.id}">${(r.party||'(no party)')} — #${r.processNo||'—'} — ${r.date||''}</option>`
+  const items = r=>{ const n = []; (r.raw||[]).forEach(x=>{ const p = String(x.product||'').replace(/\s*\(lot[^)]*\)\s*$/i,'').trim(); if(p && n.indexOf(p) < 0) n.push(p); }); return n.join(' + ') || 'no item'; };
+  const num = r=> Number(String(r.processNo||'').replace(/\D/g,'')) || 0;
+  sel.innerHTML = list.slice().sort((a,b)=> num(b) - num(a) || String(b.date||'').localeCompare(String(a.date||''))).map(r=>
+    `<option value="${esc(r.id)}">#${esc(r.processNo||'—')} · ${esc(items(r))} · ${esc(r.party||'(no party)')} · ${esc(r.date||'')}</option>`
   ).join('');
 }
 

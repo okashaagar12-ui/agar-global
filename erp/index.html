@@ -35,7 +35,16 @@ body { font-family: "Segoe UI", Tahoma, system-ui, sans-serif; color: var(--ink)
 #netPop .pn { font-weight: 700; } #netPop .pn i { font-weight: 400; color: var(--muted); }
 #netPop .pd { font-size: 12px; color: var(--muted); }
 #netPop button { margin-top: 8px; width: 100%; padding: 6px; border: 1px solid var(--line); background: var(--soft); border-radius: 6px; cursor: pointer; font: inherit; }
-@media (max-width: 760px) { #netPill { right: 8px; top: 34px; } #netPop { right: 8px; top: 60px; } #top { padding-right: 12px !important; } }
+@media (max-width: 760px) {
+  #app { grid-template-rows: auto 1fr 24px; }
+  #top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px !important; min-height: 32px; }
+  #homeBtn, #erpVer, #netPill { position: static !important; }
+  #netPill { margin-left: auto; height: 24px; }
+  #t-title { display: none; }
+  #t-company { order: 5; flex: 1 1 auto; text-align: left; font-size: 13px; }
+  #t-date { order: 6; font-size: 12px; }
+  #netPop { right: 8px; top: 64px; width: calc(100vw - 16px); max-width: 320px; }
+}
 #erpVer { position: fixed; top: 7px; left: 80px; z-index: 50; font-size: 11px; font-weight: 700; color: #0f5c4d; background: #ffd86b; border-radius: 3px; padding: 1px 6px; line-height: 15px; }
 #homeBtn:hover { background: rgba(255,255,255,.15); }
 #t-date { text-align: right; font-weight: 400; }
@@ -160,7 +169,7 @@ table.vl tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding
 <body>
 <div id="app">
   <header id="top">
-    <a href="../?home=1" id="homeBtn" title="Home: switch between Agar ERP and Agar Calculator">⌂ Home</a><span id="erpVer" title="Agar ERP version">ERP v1.3</span><button type="button" id="netPill" title="Connection and who is using the app now"><i></i>…</button><div id="netPop" hidden></div><div id="t-title">Gateway of Agar ERP</div>
+    <a href="../?home=1" id="homeBtn" title="Home: switch between Agar ERP and Agar Calculator">⌂ Home</a><span id="erpVer" title="Agar ERP version">ERP v1.4</span><button type="button" id="netPill" title="Connection and who is using the app now"><i></i>…</button><div id="netPop" hidden></div><div id="t-title">Gateway of Agar ERP</div>
     <div id="t-company"></div>
     <div id="t-date"></div>
   </header>

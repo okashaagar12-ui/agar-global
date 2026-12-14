@@ -993,6 +993,7 @@ function globalButtons() {
   return [
     { k: "F2", t: c && c.changePeriod ? (c.f2Label || "Period") : "Date", fn: changePeriod },
     c && c.changePeriod ? null : { k: "Alt+F2", t: "Period", fn: changeGlobalPeriod },
+    { k: "Alt+G", t: "Go To", fn: goToReport },
     { k: "Alt+F3", t: "Company Info", fn: () => push(companyScreen()) },
     stack.length > 1 ? { k: "Esc", t: "Back", fn: () => cur().esc ? cur().esc() : back() } : null,
   ].filter(Boolean);
@@ -1299,7 +1300,8 @@ function gateway() {
     { t: "Balance Sheet", h: "B", fn: () => push(balanceSheet()) },
     { t: "Profit & Loss A/c", h: "P", fn: () => push(profitLoss()) },
     { t: "Stock Summary", h: "S", fn: () => push(stockSummary()) },
-    { t: "Display", h: "D", fn: () => push(displayMenu()) },
+    { t: "Outstandings", h: "U", fn: () => push(outstandingsMenu()), note: "receivables · payables" },
+    { t: "Display More Reports", h: "D", fn: () => push(displayMenu()) },
     { sec: "" },
     { t: "Company Info.", h: "Y", fn: () => push(companyScreen()) },
     { t: "Quit", h: "Q", fn: () => toast(EMBED ? "Close this tab to quit" : "Close the black Agar ERP window to stop the program") },
@@ -1326,7 +1328,7 @@ function accountsInfo() {
 }
 
 function displayMenu() {
-  return menuScreen("Display", [
+  return menuScreen("Display More Reports", [
     { t: "Trial Balance", h: "T", fn: () => push(trialBalance()) },
     { t: "Day Book", h: "D", fn: () => push(dayBook()) },
     { t: "Account Books", h: "A", fn: () => push(menuScreen("Account Books", [
@@ -1335,7 +1337,7 @@ function displayMenu() {
       { sec: "" }, { t: "Quit", h: "Q", fn: back },
     ])) },
     { t: "Statements of Accounts", h: "S", fn: () => push(menuScreen("Statements of Accounts", [
-      { t: "Outstandings", h: "O", fn: () => push(outstandingsMenu()) },
+      { t: "Outstandings", h: "O", fn: () => push(outstandingsMenu()), note: "receivables · payables" },
       { sec: "" }, { t: "Quit", h: "Q", fn: back },
     ])) },
     { t: "Inventory Books", h: "I", fn: () => push(inventoryBooks()) },
@@ -1343,6 +1345,24 @@ function displayMenu() {
     { sec: "" },
     { t: "Quit", h: "Q", fn: back },
   ]);
+}
+
+// Go To (Alt+G), as in TallyPrime: type the name of any report and open it from anywhere
+async function goToReport() {
+  const R = [
+    ["Outstandings Receivables", () => push(billsReport(1))], ["Outstandings Payables", () => push(billsReport(-1))],
+    ["Ledger Outstandings", async () => { const it = await chooseFrom("Select Ledger", ledgerItems().filter((x) => x.value.billwise)); if (it) push(ledgerOutstanding(it.value.id)); }],
+    ["Group Outstandings", async () => { const it = await chooseFrom("Select Group", groupItems()); if (it) push(groupOutstanding(it.value.name)); }],
+    ["Outstandings", () => push(outstandingsMenu())],
+    ["Balance Sheet", () => push(balanceSheet())], ["Profit & Loss A/c", () => push(profitLoss())], ["Stock Summary", () => push(stockSummary())],
+    ["Trial Balance", () => push(trialBalance())], ["Day Book", () => push(dayBook())],
+    ["Ledger Vouchers", async () => { const it = await chooseFrom("Select Ledger", ledgerItems()); if (it) push(ledgerVouchers(it.value.id)); }],
+    ["Group Summary", async () => { const it = await chooseFrom("Select Group", groupItems()); if (it) push(groupSummary(it.value.id)); }],
+    ["Inventory Books", () => push(inventoryBooks())], ["List of Accounts", () => push(listOfAccounts(false))],
+    ["Accounting Vouchers", () => push(voucherScreen({ vtype: "Payment" }))], ["Display More Reports", () => push(displayMenu())],
+  ];
+  const it = await chooseFrom("Go To", R.map(([n, fn]) => ({ label: n, value: { name: n, fn } })));
+  if (it && it.value && it.value.fn) it.value.fn();
 }
 
 function outstandingsMenu() {

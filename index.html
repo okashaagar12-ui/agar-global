@@ -782,12 +782,13 @@ html.no-splash #splash{display:none}
 @keyframes hsLeave{to{opacity:0;transform:scale(1.04)}}
 
 /* every tab slides in when opened */
-.view.v-in{animation:vIn .38s cubic-bezier(.2,.8,.3,1) both}
-.view.v-in .hero{animation:vHero .5s .05s cubic-bezier(.2,.9,.3,1.1) both}
-.view.v-in .panel,.view.v-in .stack{animation:vIn .45s .1s ease both}
+.view.v-in{animation:vIn .38s cubic-bezier(.2,.8,.3,1) backwards}
+.view.v-in .hero{animation:vHero .5s .05s cubic-bezier(.2,.9,.3,1.1) backwards}
+.view.v-in .panel,.view.v-in .stack{animation:vIn .45s .1s ease backwards}
 @keyframes vIn{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
 @keyframes vHero{0%{opacity:0;transform:translateY(16px) scale(.98)}100%{opacity:1;transform:none}}
-.topbar{animation:vIn .5s ease both}
+/* (no animation on .topbar: a transform there would pin the fixed bottom tab bar and full-page sheets to it) */
+.topbar .brand,.topbar .status-wrap{animation:vIn .5s ease backwards}
 .tab-btn{transition:background .2s,color .2s,transform .15s}
 .tab-btn:active{transform:scale(.94)}
 .btn{transition:transform .12s,filter .2s,background .2s}
@@ -827,7 +828,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.2</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">

@@ -22,6 +22,20 @@ body { font-family: "Segoe UI", Tahoma, system-ui, sans-serif; color: var(--ink)
 #t-company { text-align: center; }
 #homeBtn { position: fixed; top: 4px; left: 8px; z-index: 50; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 4px; padding: 1px 8px; font-weight: 600; line-height: 20px; }
 #t-title { padding-left: 138px; }
+#t-date { padding-right: 0; }
+#top { padding-right: 230px !important; }
+#netPill { position: fixed; top: 4px; right: 10px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 11px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#netPill i { width: 8px; height: 8px; border-radius: 50%; background: #7CFC9A; }
+#netPill.off { background: #fde68a; color: #7a4a00; border-color: #f59e0b; }
+#netPill.off i { background: #dc2626; }
+#netPop { position: fixed; top: 32px; right: 10px; z-index: 300; width: 300px; max-height: 70vh; overflow: auto; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 10px; font-size: 13px; }
+#netPop[hidden] { display: none; }
+#netPop .pr { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+#netPop .dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; margin-top: 5px; flex: none; }
+#netPop .pn { font-weight: 700; } #netPop .pn i { font-weight: 400; color: var(--muted); }
+#netPop .pd { font-size: 12px; color: var(--muted); }
+#netPop button { margin-top: 8px; width: 100%; padding: 6px; border: 1px solid var(--line); background: var(--soft); border-radius: 6px; cursor: pointer; font: inherit; }
+@media (max-width: 760px) { #netPill { right: 8px; top: 34px; } #netPop { right: 8px; top: 60px; } #top { padding-right: 12px !important; } }
 #erpVer { position: fixed; top: 7px; left: 80px; z-index: 50; font-size: 11px; font-weight: 700; color: #0f5c4d; background: #ffd86b; border-radius: 3px; padding: 1px 6px; line-height: 15px; }
 #homeBtn:hover { background: rgba(255,255,255,.15); }
 #t-date { text-align: right; font-weight: 400; }
@@ -146,7 +160,7 @@ table.vl tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding
 <body>
 <div id="app">
   <header id="top">
-    <a href="../?home=1" id="homeBtn" title="Home: switch between Agar ERP and Agar Calculator">⌂ Home</a><span id="erpVer" title="Agar ERP version">ERP v1.2</span><div id="t-title">Gateway of Agar ERP</div>
+    <a href="../?home=1" id="homeBtn" title="Home: switch between Agar ERP and Agar Calculator">⌂ Home</a><span id="erpVer" title="Agar ERP version">ERP v1.3</span><button type="button" id="netPill" title="Connection and who is using the app now"><i></i>…</button><div id="netPop" hidden></div><div id="t-title">Gateway of Agar ERP</div>
     <div id="t-company"></div>
     <div id="t-date"></div>
   </header>
@@ -190,20 +204,105 @@ table.vl tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding
     return res.json();
   }
   window.__erpRq = rq;
+  var roomBase = base ? base.slice(0, -4) : null;   // rooms/<room>
+  async function rqRoom(method, path, body){
+    var url = roomBase + path + '.json'; if(authMode) url += '?auth=' + encodeURIComponent(await token());
+    var res = await fetch(url, {method: method, headers: body !== undefined ? {'Content-Type':'application/json'} : undefined, body: body !== undefined ? JSON.stringify(body) : undefined});
+    if(!res.ok) throw err('network', 'HTTP ' + res.status); return res.json();
+  }
+  // ---- who is online (same list as Agar Calculator: rooms/<room>/presence)
+  function presDevice(){
+    var u = navigator.userAgent || ''; var d = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /Windows/.test(u) ? 'Windows PC' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux PC' : 'Device';
+    var br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+    return d + (br ? ' · ' + br : '');
+  }
+  function presName(){ try{ var n = localStorage.getItem('agarGlobal.myName'); if(n) return n; }catch(e){} var a = sess(); return a && a.email ? a.email.split('@')[0] : ''; }
+  var PR = {id: '', list: []};
+  try{ PR.id = localStorage.getItem('agarGlobal.devId') || ''; if(!PR.id){ PR.id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('agarGlobal.devId', PR.id); } }catch(e){ PR.id = 'd' + Math.random().toString(36).slice(2, 10); }
+  function where(){ var t = document.getElementById('crumb'); return 'Agar ERP' + (t && t.textContent ? ' › ' + t.textContent : ''); }
+  async function beat(gone){
+    if(!roomBase || window.__erpGate) return;
+    var me = {id: PR.id, name: presName(), device: presDevice(), where: where(), at: gone ? 0 : Date.now()};
+    try{ await rqRoom('PUT', '/presence/' + PR.id, {json: JSON.stringify(me), updatedAt: Date.now()}); }catch(e){}
+    try{ var v = await rqRoom('GET', '/presence') || {}; PR.list = Object.keys(v).map(function(k){ return parse(v[k]); }).filter(function(x){ return x && x.id; }); window.__erpOnline = true; }
+    catch(e){ window.__erpOnline = false; }
+    drawNet();
+  }
+  function active(){ var now = Date.now(); var l = PR.list.filter(function(x){ return x.id === PR.id || (now - (x.at || 0) < 100000 && now - (x.at || 0) > -300000); }); if(!l.some(function(x){ return x.id === PR.id; })) l.unshift({id: PR.id, name: presName(), device: presDevice(), where: where(), at: now}); return l; }
+  function esc2(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function drawNet(){
+    var b = document.getElementById('netPill'); if(!b) return;
+    var on = window.__erpOnline !== false && navigator.onLine !== false, n = active().length, pend = window.__erpPending ? window.__erpPending() : 0;
+    b.className = on ? 'on' : 'off';
+    b.innerHTML = '<i></i>' + (on ? 'Online' : 'Offline') + (pend ? ' · ' + pend + ' to sync' : '') + ' · 👥 ' + (on ? n : '?');
+    var p = document.getElementById('netPop'); if(p && !p.hidden) fillPop();
+  }
+  function fillPop(){
+    var p = document.getElementById('netPop'), l = active().sort(function(a, b){ return (b.id === PR.id) - (a.id === PR.id); });
+    var ago = function(t){ var s2 = Math.max(0, Math.round((Date.now() - t) / 1000)); return s2 < 45 ? 'now' : Math.round(s2 / 60) + ' min ago'; };
+    p.innerHTML = '<b>Active now (' + l.length + ')</b>' + l.map(function(x){ return '<div class="pr"><span class="dot"></span><div><div class="pn">' + esc2(x.name || 'Unnamed') + (x.id === PR.id ? ' <i>(you)</i>' : '') + '</div><div class="pd">' + esc2(x.device) + ' · ' + esc2(x.where) + (x.id === PR.id ? '' : ' · ' + ago(x.at)) + '</div></div></div>'; }).join('') +
+      '<button type="button" id="netName">' + (presName() ? 'Change my name' : 'Set my name') + '</button>';
+    document.getElementById('netName').onclick = function(){ var v = prompt('Your name as others will see it:', presName()); if(v == null) return; try{ localStorage.setItem('agarGlobal.myName', v.trim().slice(0, 40)); }catch(e){} beat(); };
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    var b = document.getElementById('netPill'), p = document.getElementById('netPop'); if(!b) return;
+    b.onclick = function(e){ e.stopPropagation(); p.hidden = !p.hidden; if(!p.hidden) fillPop(); };
+    document.addEventListener('click', function(e){ if(!p.hidden && !p.contains(e.target) && e.target !== b) p.hidden = true; });
+    drawNet(); beat(); setInterval(beat, 30000); setInterval(drawNet, 4000);
+    window.addEventListener('online', function(){ beat(); }); window.addEventListener('offline', function(){ window.__erpOnline = false; drawNet(); });
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') beat(); else beat(true); });
+  });
   function parse(v){ try{ return v && v.json ? JSON.parse(v.json) : null; }catch(e){ return null; } }
+  // ---- working offline: every read is kept on this device, every change waits in an outbox until the internet is back
+  var CP = 'agarErp.c:', OB = 'agarErp.outbox';
+  function cget(path){ try{ var t = localStorage.getItem(CP + path); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+  function cput(path, v){ try{ localStorage.setItem(CP + path, JSON.stringify(v)); }catch(e){} }
+  function outbox(){ try{ return JSON.parse(localStorage.getItem(OB) || '[]') || []; }catch(e){ return []; } }
+  function setOutbox(l){ try{ localStorage.setItem(OB, JSON.stringify(l)); }catch(e){} }
+  window.__erpPending = function(){ return outbox().length; };
+  window.__erpOnline = true;
+  function local(method, path, body){   // apply a change to this device's copy (the document and its collection)
+    var i = path.lastIndexOf('/'), coll = path.slice(0, i), id = path.slice(i + 1);
+    if(method === 'DELETE') cput(path, null); else cput(path, body);
+    if(coll){ var c = cget(coll) || {}; if(method === 'DELETE') delete c[id]; else c[id] = body; cput(coll, c); }
+  }
+  var flushing = null;
+  function flush(){
+    if(flushing) return flushing;
+    flushing = (async function(){
+      var l = outbox();
+      while(l.length){ var w = l[0]; await rq(w.m, w.p, w.b); l.shift(); setOutbox(l); }
+      window.__erpOnline = true;
+    })().finally(function(){ flushing = null; });
+    return flushing;
+  }
+  async function write(method, path, body){
+    local(method, path, body);
+    if(outbox().length){ var l = outbox(); l.push({m: method, p: path, b: body}); setOutbox(l); try{ await flush(); }catch(e){ window.__erpOnline = false; } return; }
+    try{ await rq(method, path, body); }
+    catch(e){ if(e.code !== 'network') throw e; var l2 = outbox(); l2.push({m: method, p: path, b: body}); setOutbox(l2); window.__erpOnline = false; }
+  }
+  window.addEventListener('online', function(){ flush().catch(function(){}); });
   function poll(path, cb, eb){
     var last = null, stopped = false, ok = false, busy = false;
     async function tick(){ if(stopped || busy) return; busy = true;
-      try{ var v = await rq('GET', path); ok = true; var sn = JSON.stringify(v); if(sn !== last){ last = sn; cb(v); } }
-      catch(e){ if(!ok && eb){ eb(e); ok = true; } } busy = false; }
+      try{
+        if(outbox().length) await flush();
+        var v = await rq('GET', path); window.__erpOnline = true; ok = true; cput(path, v); var sn = JSON.stringify(v); if(sn !== last){ last = sn; cb(v); }
+      }catch(e){
+        window.__erpOnline = false;
+        var c = cget(path); if(c !== null || !ok){ var sc = JSON.stringify(c); if(sc !== last){ last = sc; cb(c); } ok = true; }
+      }
+      busy = false; }
     tick(); var t = setInterval(tick, 8000);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
+    window.addEventListener('online', tick);
     return function(){ stopped = true; clearInterval(t); };
   }
   var db = (base && !window.__erpGate) ? {
     doc: function(path){ return {
-      set: function(o){ return rq('PUT', '/' + path, {json: JSON.stringify(o), updatedAt: Date.now()}); },
-      delete: function(){ return rq('DELETE', '/' + path); },
+      set: function(o){ return write('PUT', '/' + path, {json: JSON.stringify(o), updatedAt: Date.now()}); },
+      delete: function(){ return write('DELETE', '/' + path); },
       onSnapshot: function(cb, eb){ return poll('/' + path, function(v){ var d = parse(v); cb({exists: !!d, data: function(){ return d; }}); }, eb); }
     }; },
     collection: function(name){ return {
@@ -894,7 +993,9 @@ window.HISAAB_LOCAL = async (path, opts = {}) => {
   catch (e) { if (e instanceof HB.ApiError) throw e; console.error(e); throw new Error("Something went wrong: " + e.message); }
 };
 window.HISAAB_BEFORE = HB.loadBase;
-window.HISAAB_STATUS = () => HB.DB.note === "shared" ? "Saved · shared with the people you give access"
+window.HISAAB_STATUS = () => (window.__erpPending && window.__erpPending()) ? ("Offline · " + window.__erpPending() + " change(s) saved on this device, will sync when online")
+  : (window.__erpOnline === false && HB.DB.note === "shared") ? "Offline · showing the copy saved on this device"
+  : HB.DB.note === "shared" ? "Saved · shared with the people you give access"
   : HB.DB.note === "offline" ? "Not saving — changes are lost when you close this page" : "Connecting to the page's database…";
 window.HISAAB_AFTER = (refresh) => HB.connectDb(() => refresh());
 
@@ -2829,10 +2930,11 @@ function setStatus() {
   const el = $("#status");
   const t = window.HISAAB_STATUS ? window.HISAAB_STATUS() : "";
   el.textContent = t;
-  el.className = /not saving/i.test(t) ? "off" : "";
+  el.className = /not saving|offline/i.test(t) ? "off" : "";
   $("#t-date").textContent = `${dayName(S.date).slice(0, 3)}, ${fmtDate(S.date)}`;
 }
 
+setInterval(() => { try { if (typeof S !== 'undefined' && S.date) setStatus(); } catch (e) {} }, 4000);
 async function refreshAll() {
   S.settings = await api("/api/settings");
   $("#t-company").textContent = S.settings.company_name;

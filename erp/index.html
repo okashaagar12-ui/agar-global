@@ -1,0 +1,2842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agar ERP</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<meta name="theme-color" content="#0f5c4d">
+<meta name="x-search" content="Agar ERP, a keyboard-driven accounting program in the style of classic desktop ERP software such as Tally: a Gateway menu with hotkey letters, F-key buttons down the right, pop-up ledger lists while typing, voucher entry for receipts, payments, sales, purchases and journals with bill-by-bill adjustment, and reports like Trial Balance, Balance Sheet, Profit and Loss, Day Book, ledger vouchers, outstandings and stock summary.">
+<style>
+:root {
+  --ink: #1b2430; --muted: #5b6776; --line: #c9d3dd; --soft: #eef2f5; --bg: #f7f9fb; --panel: #fff;
+  --hd: #0f5c4d; --hd2: #e3efec; --hl: #ffd86b; --hl-ink: #1b2430; --dr: #0f5c4d; --cr: #a1123a;
+  font-size: 13.5px; color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: "Segoe UI", Tahoma, system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden; }
+#app { display: grid; grid-template-rows: 30px 1fr 24px; height: 100vh; }
+#top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--hd); color: #fff; padding: 0 12px; font-weight: 600; }
+#t-company { text-align: center; }
+#homeBtn { position: fixed; top: 4px; left: 8px; z-index: 50; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.45); border-radius: 4px; padding: 1px 8px; font-weight: 600; line-height: 20px; }
+#t-title { padding-left: 76px; }
+#homeBtn:hover { background: rgba(255,255,255,.15); }
+#t-date { text-align: right; font-weight: 400; }
+#mid { display: grid; grid-template-columns: 1fr 132px; min-height: 0; }
+#screen { overflow: auto; outline: none; position: relative; }
+#btns { background: var(--hd2); border-left: 1px solid var(--line); overflow: auto; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+#btns button { all: unset; display: block; padding: 4px 6px; border: 1px solid var(--line); background: #fff; border-radius: 3px; cursor: pointer; font-size: 12px; line-height: 1.25; }
+#btns button:hover { background: var(--hl); }
+#btns button b { display: block; font-size: 11px; color: var(--hd); }
+#btns button[disabled] { opacity: .35; cursor: default; }
+#btns .sep { height: 8px; }
+#foot { display: flex; justify-content: space-between; align-items: center; background: var(--soft); border-top: 1px solid var(--line); padding: 0 10px; font-size: 12px; color: var(--muted); }
+#status.off { color: #92400e; font-weight: 600; }
+u { text-decoration: none; color: var(--cr); font-weight: 700; }
+.dr { color: var(--dr); } .cr { color: var(--cr); } .muted { color: var(--muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* gateway */
+.gw { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(260px, 340px) 1fr; gap: 24px; padding: 28px 20px; align-items: start; }
+.info { border: 1px solid var(--line); background: var(--panel); }
+.info h4, .menu h4 { margin: 0; padding: 5px 10px; background: var(--hd2); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--hd); }
+.info dl { margin: 0; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.info dt { color: var(--muted); } .info dd { margin: 0; font-weight: 600; }
+.menu { border: 1px solid var(--line); background: var(--panel); }
+.menu .sec { padding: 6px 12px 2px; font-size: 11px; color: var(--muted); font-style: italic; }
+.menu .it { padding: 3px 22px; cursor: pointer; }
+.menu .it.on { background: var(--hl); color: var(--hl-ink); font-weight: 600; }
+.menu .it .note { float: right; color: var(--muted); font-size: 11px; font-weight: 400; }
+
+/* reports */
+.rep { padding: 0 0 30px; min-width: 640px; }
+.rhead { display: flex; justify-content: space-between; align-items: end; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+.rhead .c { font-weight: 700; } .rhead .s { color: var(--muted); font-size: 12px; }
+table.r { width: 100%; border-collapse: collapse; background: var(--panel); }
+table.r th { position: sticky; top: 44px; background: var(--soft); border-bottom: 1px solid var(--line); padding: 4px 10px; font-weight: 600; font-size: 12px; text-align: left; z-index: 1; }
+table.r th.num { text-align: right; }
+table.r td { padding: 2px 10px; border: 0; vertical-align: top; }
+table.r tr.g td:first-child { font-weight: 700; }
+table.r tr.sub td { color: var(--muted); font-style: italic; font-size: 12px; }
+table.r tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding-top: 4px; }
+table.r tr.tot2 td { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); font-weight: 700; }
+table.r tr.sel td { background: var(--hl); color: var(--hl-ink); }
+table.r tr[data-i] { cursor: pointer; }
+.ind1 td:first-child { padding-left: 26px !important; } .ind2 td:first-child { padding-left: 42px !important; }
+.ind3 td:first-child { padding-left: 58px !important; } .ind4 td:first-child { padding-left: 74px !important; }
+.tform { display: grid; grid-template-columns: 1fr 1fr; border-top: 0; }
+.tform > div { border-right: 1px solid var(--line); min-width: 0; }
+.tform > div:last-child { border-right: 0; }
+.empty { padding: 30px; color: var(--muted); text-align: center; }
+
+/* forms (vouchers & masters) */
+.frm { padding: 10px 14px 40px; max-width: 1100px; }
+.fhead { display: flex; justify-content: space-between; align-items: center; background: var(--hd2); border: 1px solid var(--line); padding: 5px 10px; margin-bottom: 8px; }
+.vt { background: var(--hd); color: #fff; padding: 2px 10px; border-radius: 2px; font-weight: 700; margin-right: 10px; }
+.frm input, .frm select, .frm textarea { font: inherit; color: inherit; border: 0; border-bottom: 1px dotted #8a98a8; background: transparent; padding: 2px 4px; outline: none; }
+.frm input:focus, .frm textarea:focus, .frm select:focus { background: var(--hl); }
+.frm textarea { width: 100%; resize: vertical; border: 1px dotted #8a98a8; }
+.row { display: flex; gap: 10px; align-items: baseline; margin: 4px 0; }
+.row > label { width: 150px; color: var(--muted); flex: none; }
+.cb { font-size: 12px; color: var(--muted); padding-left: 4px; font-style: italic; }
+table.vl { width: 100%; border-collapse: collapse; margin-top: 8px; }
+table.vl th { text-align: left; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--soft); padding: 4px 6px; font-weight: 600; font-size: 12px; }
+table.vl th.num { text-align: right; }
+table.vl td { padding: 1px 6px; vertical-align: top; }
+table.vl td input { width: 100%; }
+table.vl td input.num { text-align: right; }
+table.vl tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding-top: 4px; }
+.side { width: 36px !important; text-align: center; text-transform: capitalize; }
+.bills-mini { font-size: 12px; color: var(--muted); padding-left: 10px; }
+.yn { margin-top: 14px; }
+
+/* list panel (Tally-style pop-up list) */
+#overlay { position: fixed; inset: 30px 132px 24px 0; pointer-events: none; z-index: 20; }
+.lp { position: absolute; top: 6px; right: 6px; bottom: 6px; width: min(360px, 60vw); background: var(--panel); border: 1px solid var(--hd); box-shadow: 0 4px 18px rgba(0,0,0,.18); display: flex; flex-direction: column; pointer-events: auto; }
+.lp h5 { margin: 0; padding: 5px 10px; background: var(--hd); color: #fff; font-size: 12px; }
+.lp .q { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.lp .q input { width: 100%; font: inherit; border: 1px solid var(--line); padding: 3px 6px; outline: none; }
+.lp .items { overflow: auto; flex: 1; }
+.lp .li { padding: 2px 10px; display: flex; justify-content: space-between; gap: 10px; cursor: pointer; white-space: nowrap; }
+.lp .li span:last-child { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.lp .li.on { background: var(--hl); }
+.lp .li.on span:last-child { color: var(--ink); }
+.lp .more { padding: 4px 10px; color: var(--muted); font-size: 12px; }
+.dlg { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--hd); box-shadow: 0 6px 24px rgba(0,0,0,.22); min-width: 280px; max-width: 92vw; pointer-events: auto; }
+.dlg h5 { margin: 0; padding: 6px 12px; background: var(--hd); color: #fff; font-size: 13px; }
+.dlg .bd { padding: 12px 14px; }
+.dlg .yn button { font: inherit; padding: 4px 16px; margin-right: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.dlg .yn button.on, .dlg .yn button:focus { background: var(--hl); outline: none; }
+.dlg input { font: inherit; border: 0; border-bottom: 1px dotted #8a98a8; padding: 2px 4px; outline: none; }
+.dlg input:focus { background: var(--hl); }
+.dlg table { border-collapse: collapse; width: 100%; }
+.dlg td, .dlg th { padding: 2px 6px; text-align: left; font-size: 12.5px; }
+.dlg th { background: var(--soft); border-bottom: 1px solid var(--line); }
+.dlg td input { width: 100%; }
+.shade { position: absolute; inset: 0; background: rgba(20, 30, 40, .12); pointer-events: auto; }
+#toast { position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 4px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; max-width: 80vw; }
+#toast.show { opacity: 1; } #toast.err { background: var(--cr); }
+
+/* import screen (desktop) */
+.imp { padding: 14px; max-width: 1000px; }
+.imp .drop { border: 2px dashed var(--line); padding: 22px; text-align: center; background: #fff; margin: 10px 0; }
+.imp .drop.over { border-color: var(--hd); background: var(--hd2); }
+.imp .res { border: 1px solid var(--line); background: #fff; padding: 8px 12px; margin: 8px 0; }
+.imp label { display: block; margin: 8px 0; }
+.imp ol li { margin-bottom: 4px; }
+
+@media (max-width: 760px) {
+  #mid { grid-template-columns: 1fr; } #btns { display: none; } #overlay { right: 0; }
+  .gw { grid-template-columns: 1fr; } .gw .spacer { display: none; }
+  .tform { grid-template-columns: 1fr; }
+}
+@media print {
+  #top, #btns, #foot, #overlay { display: none !important; }
+  #app { display: block; height: auto; } body { overflow: visible; } #screen { overflow: visible; }
+  table.r tr.sel td { background: none; }
+  .rhead, table.r th { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <a href="../?home=1" id="homeBtn" title="Home: switch between Agar ERP and Agar Calculator">⌂ Home</a><div id="t-title">Gateway of Agar ERP</div>
+    <div id="t-company"></div>
+    <div id="t-date"></div>
+  </header>
+  <div id="mid">
+    <main id="screen" tabindex="-1"></main>
+    <aside id="btns"></aside>
+  </div>
+  <footer id="foot"><span id="crumb"></span><span id="status"></span></footer>
+</div>
+<div id="overlay"></div>
+<div id="toast"></div>
+<script>
+/* Agar ERP inside the Agar Global app (GitHub version): the "database" the ERP expects is kept in the same
+   Firebase Realtime Database as the calculator, under rooms/<room>/erp/. The company's opening data (the Tally import)
+   is not in this public page: it is loaded once from a file on a PC and then kept in that database. */
+(function(){
+  var KEY = 'agarGlobal.setup', AK = 'agarGlobal.auth';
+  function cfg(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } }
+  function sess(){ try{ return JSON.parse(localStorage.getItem(AK) || 'null'); }catch(e){ return null; } }
+  var c = cfg(), DBU = c.u ? String(c.u).trim().replace(/\/+$/, '') : '', API = c.a ? String(c.a).trim() : '';
+  var base = (DBU && c.r) ? DBU + '/rooms/' + encodeURIComponent(String(c.r).trim()) + '/erp' : null;
+  var authMode = !!API, S = authMode ? sess() : null;
+  window.__erpGate = !base ? 'nosetup' : (authMode && !S) ? 'signin' : (authMode && S.role !== 'admin') ? 'noaccess' : '';
+  function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
+  async function token(){
+    var cur = sess(); if(!cur) throw err('signin', 'Signed out');
+    if(Date.now() > cur.exp - 60000){
+      var res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(API), {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cur.refreshToken)});
+      if(!res.ok) throw err('signin', 'Please sign in again in Agar Global.');
+      var j = await res.json(); cur.idToken = j.id_token; cur.refreshToken = j.refresh_token || cur.refreshToken; cur.exp = Date.now() + (Number(j.expires_in) || 3600) * 1000;
+      try{ localStorage.setItem(AK, JSON.stringify(cur)); }catch(e){}
+    }
+    return cur.idToken;
+  }
+  async function rq(method, path, body){
+    var url = base + path + '.json'; if(authMode) url += '?auth=' + encodeURIComponent(await token());
+    var res; try{ res = await fetch(url, {method: method, headers: body !== undefined ? {'Content-Type':'application/json'} : undefined, body: body !== undefined ? JSON.stringify(body) : undefined}); }
+    catch(e){ throw err('network', 'No internet connection'); }
+    if(res.status === 401 || res.status === 403) throw err('denied', 'Not allowed by the database rules');
+    if(!res.ok) throw err('network', 'HTTP ' + res.status);
+    return res.json();
+  }
+  window.__erpRq = rq;
+  function parse(v){ try{ return v && v.json ? JSON.parse(v.json) : null; }catch(e){ return null; } }
+  function poll(path, cb, eb){
+    var last = null, stopped = false, ok = false, busy = false;
+    async function tick(){ if(stopped || busy) return; busy = true;
+      try{ var v = await rq('GET', path); ok = true; var sn = JSON.stringify(v); if(sn !== last){ last = sn; cb(v); } }
+      catch(e){ if(!ok && eb){ eb(e); ok = true; } } busy = false; }
+    tick(); var t = setInterval(tick, 8000);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
+    return function(){ stopped = true; clearInterval(t); };
+  }
+  var db = (base && !window.__erpGate) ? {
+    doc: function(path){ return {
+      set: function(o){ return rq('PUT', '/' + path, {json: JSON.stringify(o), updatedAt: Date.now()}); },
+      delete: function(){ return rq('DELETE', '/' + path); },
+      onSnapshot: function(cb, eb){ return poll('/' + path, function(v){ var d = parse(v); cb({exists: !!d, data: function(){ return d; }}); }, eb); }
+    }; },
+    collection: function(name){ return {
+      onSnapshot: function(cb, eb){ var prev = {}; return poll('/' + name, function(v){
+        var docs = [], now = {}; Object.keys(v || {}).forEach(function(id){ var d = parse(v[id]); if(!d) return; now[id] = 1; docs.push({id: id, exists: true, data: function(){ return d; }}); });
+        var gone = Object.keys(prev).filter(function(id){ return !now[id]; }); prev = now;
+        cb({docs: docs, docChanges: function(){ return gone.map(function(id){ return {type:'removed', doc:{id:id, data:function(){ return {}; }}}; }); }});
+      }, eb); }
+    }; }
+  } : null;
+  window.claude = {use: async function(n){ return n === 'db' ? db : null; }};
+
+  // ---- the company's opening data: from the shared database (cached on this device), or loaded once from a file
+  var CK = 'agarErp.base', CA = 'agarErp.baseAt';
+  function cached(){ try{ var t = localStorage.getItem(CK); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+  function keep(o, at){ try{ localStorage.setItem(CK, JSON.stringify(o)); localStorage.setItem(CA, String(at || 0)); }catch(e){} }
+  function askFile(msg){
+    return new Promise(function(resolve){
+      var sc = document.getElementById('screen');
+      sc.innerHTML = '<div style="max-width:560px;margin:40px auto;padding:20px;border:1px solid var(--line);background:#fff">' +
+        '<h3 style="margin:0 0 8px">Load the company data</h3><p class="muted" style="margin:0 0 14px">' + msg + '</p>' +
+        '<input type="file" id="erpBaseFile" accept=".json,application/json"><p id="erpBaseMsg" class="muted"></p></div>';
+      document.getElementById('erpBaseFile').onchange = function(e){
+        var f = e.target.files[0]; if(!f) return; var m = document.getElementById('erpBaseMsg'); m.textContent = 'Reading…';
+        var fr = new FileReader(); fr.onload = async function(){
+          var o; try{ o = JSON.parse(fr.result); }catch(x){ m.textContent = 'That file is not the company data file.'; return; }
+          if(!o || !o.settings || !Array.isArray(o.ledgers) || !Array.isArray(o.groups)){ m.textContent = 'That file is not the company data file (no ledgers or groups in it).'; return; }
+          var at = Date.now(); m.textContent = 'Saving to the shared database…';
+          var vs = Array.isArray(o.vouchers) ? o.vouchers : []; delete o.vouchers;
+          try{ await rq('PUT', '/base', {json: JSON.stringify(o), updatedAt: at}); await rq('PUT', '/baseAt', at);
+            var have = (await rq('GET', '/vouchers').catch(function(){ return null; })) || {};
+            for(var i = 0; i < vs.length; i++){ var v = vs[i]; if(v && v.id && !have[v.id]) await rq('PUT', '/vouchers/' + v.id, {json: JSON.stringify(v), updatedAt: at}); } }
+          catch(x){ m.textContent = 'Loaded on this device only. It could not be saved for the others: ' + x.message; }
+          keep(o, at); resolve(o);
+        }; fr.readAsText(f);
+      };
+    });
+  }
+  window.__erpLoadBase = async function(){
+    var g = window.__erpGate;
+    if(g === 'nosetup') throw new Error('This device is not connected yet. Go Home, open Agar Calculator and connect it (tap the status pill at the top), then come back.');
+    if(g === 'signin') throw new Error('Sign in first: go Home, open Agar Calculator and sign in, then come back.');
+    if(g === 'noaccess') throw new Error('Agar ERP is only for admin logins.');
+    var at = null; try{ at = await rq('GET', '/baseAt'); }catch(e){ var c0 = cached(); if(c0) return c0; throw e; }
+    if(!at) return askFile('This is the first time Agar ERP is opened with your shared database. Pick the company data file (agar-erp-company-data.json) once, on a PC. After that every device gets it automatically.');
+    var c1 = cached(); if(c1 && String(at) === localStorage.getItem(CA)) return c1;
+    var v = await rq('GET', '/base'); var o = parse(v); if(!o) return askFile('The company data in the shared database could not be read. Pick the company data file again.');
+    keep(o, at); return o;
+  };
+  window.__erpReplaceBase = function(){ return askFile('Pick a new company data file. It replaces the opening data for everyone; vouchers entered here are kept.').then(function(){ location.reload(); }); };
+})();
+</script>
+<script>
+/* Agar ERP in-page engine: same rules as the Python server (paisa integers, Debit = +, Credit = -).
+   Base data = Tally import as on BASE.settings.balances_as_of (read-only, embedded).
+   Changes (vouchers, new/edited ledgers, groups, settings) live in the artifact database. */
+"use strict";
+
+const HB = (() => {
+let BASE = null, ST = null, baseLedger = null, baseGroup = null, baseItem = null, baseSG = null, baseGD = null;
+const DB = { ready: false, db: null, saved: true, note: "" };
+
+async function loadBase() {
+  BASE = await window.__erpLoadBase();
+  ST = {
+    settings: { ...BASE.settings },
+    groups: new Map(BASE.groups.map((g) => [g.id, { ...g }])),
+    ledgers: new Map(BASE.ledgers.map((l) => [l.id, { ...l }])),
+    openingBills: BASE.bills.map((b) => ({ ...b })),
+    vouchers: new Map(),
+    stock: BASE.stock,
+    items: new Map((BASE.items || []).map((i) => [i.id, { ...i }])),
+    sgroups: new Map((BASE.stock_groups || []).map((g) => [g.id, { ...g }])),
+    godowns: new Map((BASE.godowns || [{ id: 1, name: "Main Location" }]).map((g) => [g.id, { ...g }])),
+  };
+  baseItem = new Map((BASE.items || []).map((i) => [i.id, i]));
+  baseSG = new Map((BASE.stock_groups || []).map((g) => [g.id, g]));
+  baseGD = new Map((BASE.godowns || []).map((g) => [g.id, g]));
+  baseLedger = new Map(BASE.ledgers.map((l) => [l.id, l]));
+  baseGroup = new Map(BASE.groups.map((g) => [g.id, g]));
+}
+
+class ApiError extends Error {}
+const fail = (m) => { throw new ApiError(m); };
+const todayISO = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+const newId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+const VOUCHER_TYPES = ["Sales", "Purchase", "Receipt", "Payment", "Journal", "Contra", "Credit Note", "Debit Note"];
+const fmtP = (p) => (Math.abs(p) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ------------------------------------------------------------------ persistence
+async function dbWrite(path, value) {
+  if (!DB.db) { DB.saved = false; return; }
+  try {
+    if (value === null) await DB.db.doc(path).delete();
+    else await DB.db.doc(path).set(value);
+  } catch (e) {
+    DB.saved = false;
+    window.toast && toast("Could not save to the shared database: " + (e.message || e), true);
+  }
+}
+
+function applyLedgerDoc(id, d) {
+  if (d.deleted) { ST.ledgers.delete(id); return; }
+  ST.ledgers.set(id, { ...(baseLedger.get(id) || {}), ...d, id });
+}
+function applyGroupDoc(id, d) {
+  if (d.deleted) { ST.groups.delete(id); return; }
+  ST.groups.set(id, { ...(baseGroup.get(id) || {}), ...d, id });
+}
+
+async function connectDb(onChange) {
+  const timer = setTimeout(() => { if (!DB.ready) { DB.note = "offline"; onChange("timeout"); } }, 10000);
+  let db = null;
+  try { db = await window.claude?.use?.("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); DB.note = "offline"; onChange("offline"); return; }
+  DB.db = db;
+  let pending = 7;
+  const done = () => { if (--pending === 0) { clearTimeout(timer); DB.ready = true; DB.note = "shared"; onChange("ready"); } };
+  const watch = (name, apply, isDoc = false) => {
+    let first = true;
+    const ref = isDoc ? db.doc(name) : db.collection(name);
+    ref.onSnapshot((snap) => {
+      if (isDoc) { if (snap.exists) apply(snap.data()); }
+      else snap.docs.forEach((d) => apply(d));
+      if (!isDoc && snap.docChanges) {
+        try { snap.docChanges().forEach((ch) => { if (ch.type === "removed") apply(ch.doc, true); }); } catch (e) { /* older runtimes */ }
+      }
+      if (first) { first = false; done(); } else onChange("update");
+    }, (err) => { if (first) { first = false; done(); } console.warn(name, err); });
+  };
+  watch("settings/main", (d) => { const s = { ...d }; delete s.today; Object.assign(ST.settings, s); }, true);
+  watch("groups", (d, removed) => { const id = +d.id; if (removed) { if (!baseGroup.has(id)) ST.groups.delete(id); else ST.groups.set(id, { ...baseGroup.get(id) }); } else applyGroupDoc(id, d.data()); });
+  watch("ledgers", (d, removed) => { const id = +d.id; if (removed) { if (!baseLedger.has(id)) ST.ledgers.delete(id); else ST.ledgers.set(id, { ...baseLedger.get(id) }); } else applyLedgerDoc(id, d.data()); });
+  const masterWatch = (coll, map, base) => watch(coll, (d, removed) => {
+    const id = +d.id;
+    if (removed) { if (base().has(id)) ST[map].set(id, { ...base().get(id) }); else ST[map].delete(id); return; }
+    const x = d.data();
+    if (x.deleted) ST[map].delete(id); else ST[map].set(id, { ...(base().get(id) || {}), ...x, id });
+  });
+  masterWatch("items", "items", () => baseItem);
+  masterWatch("stockgroups", "sgroups", () => baseSG);
+  masterWatch("godowns", "godowns", () => baseGD);
+  watch("vouchers", (d, removed) => { const id = +d.id; if (removed) ST.vouchers.delete(id); else ST.vouchers.set(id, { ...d.data(), id }); });
+}
+
+// ------------------------------------------------------------------ helpers
+const groupByName = (n) => [...ST.groups.values()].find((g) => g.name.toLowerCase() === String(n).toLowerCase());
+const ledgerByName = (n) => [...ST.ledgers.values()].find((l) => l.name.toLowerCase() === String(n).toLowerCase());
+const booksFrom = () => ST.settings.books_from || "1900-01-01";
+const dayBefore = (d) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+const vouchersSorted = () => [...ST.vouchers.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id));
+
+function descendantIds(gid) {
+  const out = new Set([gid]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const g of ST.groups.values()) if (out.has(g.parent_id) && !out.has(g.id)) { out.add(g.id); changed = true; }
+  }
+  return out;
+}
+
+function ledgerBalances({ upto, after, includeOpening = true } = {}) {
+  const bal = new Map();
+  for (const l of ST.ledgers.values()) bal.set(l.id, includeOpening ? l.opening || 0 : 0);
+  for (const v of ST.vouchers.values()) {
+    if (upto && v.date > upto) continue;
+    if (after && v.date <= after) continue;
+    for (const e of v.entries || []) if (bal.has(e.ledger_id)) bal.set(e.ledger_id, bal.get(e.ledger_id) + e.amount);
+  }
+  return bal;
+}
+
+function buildTree(bal) {
+  const nodes = new Map();
+  for (const g of ST.groups.values())
+    nodes.set(g.id, { type: "group", id: g.id, name: g.name, nature: g.nature, affects_gp: g.affects_gp, parent_id: g.parent_id, children: [], balance: 0 });
+  for (const l of ST.ledgers.values()) {
+    const n = nodes.get(l.group_id);
+    if (n) n.children.push({ type: "ledger", id: l.id, name: l.name, balance: bal.get(l.id) || 0 });
+  }
+  const roots = [];
+  for (const n of [...nodes.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) {
+    if (n.parent_id && nodes.has(n.parent_id)) nodes.get(n.parent_id).children.push(n);
+    else roots.push(n);
+  }
+  const total = (n) => {
+    if (n.type === "ledger") return n.balance;
+    n.balance = n.children.reduce((s, c) => s + total(c), 0);
+    n.children.sort((a, b) => (a.type !== b.type ? (a.type === "group" ? -1 : 1) : a.name.toLowerCase().localeCompare(b.name.toLowerCase())));
+    return n.balance;
+  };
+  roots.forEach(total);
+  return { roots, nodes };
+}
+
+function prune(n) {
+  if (n.type === "ledger") return n.balance ? n : null;
+  const kids = n.children.map(prune).filter(Boolean);
+  if (!kids.length && !n.balance) return null;
+  return { ...n, children: kids };
+}
+
+const openingDiff = () => [...ST.ledgers.values()].reduce((s, l) => s + (l.opening || 0), 0);
+
+// ------------------------------------------------------------------ vouchers
+function nextNumber(vtype) {
+  let best = 0;
+  for (const v of ST.vouchers.values()) if (v.vtype === vtype) { const m = /(\d+)\s*$/.exec(v.number || ""); if (m) best = Math.max(best, +m[1]); }
+  return String(best + 1);
+}
+
+function validateVoucher(data) {
+  const vtype = (data.vtype || "").trim() || fail("Voucher type is required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")) fail("Invalid date");
+  const lines = [];
+  for (const e of data.entries || []) {
+    const led = ST.ledgers.get(+e.ledger_id) || fail(`Ledger not found`);
+    const amt = Math.round(+e.amount || 0);
+    if (!amt) continue;
+    lines.push({ led, amt, bills: e.bills || [] });
+  }
+  const stock = cleanStock(data.items);
+  if (lines.length < 2 && !(lines.length === 0 && stock.length)) fail("A voucher needs at least one debit and one credit line");
+  const total = lines.reduce((s, x) => s + x.amt, 0);
+  if (total) fail(`Debit and credit totals differ by ${fmtP(total)}`);
+  const number = String(data.number || "").trim() || nextNumber(vtype);
+  const entries = lines.map(({ led, amt, bills }) => {
+    let clean = [];
+    if (led.billwise) {
+      clean = bills.filter((b) => Math.round(+b.amount || 0)).map((b) => {
+        const type = b.type || "New Ref";
+        const name = (b.name || "").trim();
+        if (["New Ref", "Agst Ref", "Advance"].includes(type) && !name) fail(`Bill name missing for ${led.name}`);
+        return { name: name || "On Account", type, amount: Math.round(+b.amount), due_date: b.due_date || null };
+      });
+      if (!clean.length) clean = [{ name: `${vtype.slice(0, 3).toUpperCase()}-${number}`, type: "New Ref", amount: amt, due_date: null }];
+      if (clean.reduce((s, b) => s + b.amount, 0) !== amt) fail(`Bill amounts for ${led.name} must add up to the line amount`);
+    }
+    return { ledger_id: led.id, amount: amt, bills: clean };
+  });
+  return { vtype, number, date: data.date, narration: data.narration || "", ref: data.ref || "", entries, stock };
+}
+
+function getVoucher(id) {
+  const v = ST.vouchers.get(id) || fail("Voucher not found");
+  return {
+    ...v, items: v.items || [],
+    stock: (v.stock || []).map((x) => {
+      const it = ST.items.get(x.item_id) || { name: "(deleted item)", unit: "", alt_unit: "", factor: 0 };
+      return { ...x, item: it.name, unit: it.unit, alt_unit: it.alt_unit, factor: it.factor, godown: ST.godowns.get(x.godown_id)?.name || "", qty_text: fmtQty(Math.abs(x.qty), it) };
+    }),
+    entries: (v.entries || []).map((e) => {
+      const l = ST.ledgers.get(e.ledger_id);
+      return { ...e, ledger: l ? l.name : "(deleted ledger)", billwise: l ? l.billwise : 0 };
+    }),
+  };
+}
+
+// ------------------------------------------------------------------ bills
+function allBills(upto) {
+  const out = ST.openingBills.filter((b) => ST.ledgers.has(b.ledger_id)).map((b) => ({ ...b, type: b.bill_type, voucher_id: null }));
+  for (const v of ST.vouchers.values()) {
+    if (upto && v.date > upto) continue;
+    for (const e of v.entries || []) for (const b of e.bills || [])
+      out.push({ ledger_id: e.ledger_id, name: b.name, type: b.type, bill_type: b.type, bill_date: v.date, due_date: b.due_date, amount: b.amount, voucher_id: v.id });
+  }
+  return out;
+}
+
+function rebalanceOpeningBills(lid) {
+  ST.openingBills = ST.openingBills.filter((b) => !(b.ledger_id === lid && b.src === "auto"));
+  const l = ST.ledgers.get(lid);
+  if (!l || !l.billwise) return;
+  const mine = ST.openingBills.filter((b) => b.ledger_id === lid);
+  const diff = (l.opening || 0) - mine.reduce((s, b) => s + b.amount, 0);
+  if (diff) ST.openingBills.push({ ledger_id: lid, name: mine.length ? "On Account" : "Opening Balance", bill_type: mine.length ? "On Account" : "New Ref",
+    bill_date: booksFrom(), due_date: null, amount: diff, src: "auto" });
+}
+
+function outstandings(upto, groupName, ledgerId) {
+  let ids = null;
+  if (ledgerId) ids = new Set([ledgerId]);
+  else if (groupName) {
+    const g = groupByName(groupName) || fail("Group not found");
+    const gids = descendantIds(g.id);
+    ids = new Set([...ST.ledgers.values()].filter((l) => gids.has(l.group_id)).map((l) => l.id));
+  }
+  const agg = new Map();
+  for (const b of allBills(upto)) {
+    if (ids && !ids.has(b.ledger_id)) continue;
+    const key = b.ledger_id + "\u0001" + (b.bill_type === "On Account" ? "On Account" : b.name);
+    const a = agg.get(key) || { ledger_id: b.ledger_id, name: b.bill_type === "On Account" ? "On Account" : b.name, bill_date: b.bill_date || "", due_date: b.due_date, amount: 0 };
+    a.amount += b.amount;
+    if (b.bill_date && (!a.bill_date || b.bill_date < a.bill_date)) a.bill_date = b.bill_date;
+    if (b.due_date && (!a.due_date || b.due_date > a.due_date)) a.due_date = b.due_date;
+    agg.set(key, a);
+  }
+  const today = new Date(upto + "T00:00:00Z");
+  const days = (d) => (d ? Math.round((today - new Date(d + "T00:00:00Z")) / 86400000) : null);
+  const parties = new Map();
+  for (const a of agg.values()) {
+    if (!a.amount) continue;
+    const l = ST.ledgers.get(a.ledger_id);
+    const p = parties.get(a.ledger_id) || { ledger_id: a.ledger_id, ledger: l.name, bills: [], total: 0 };
+    p.bills.push({ name: a.name, bill_date: a.bill_date, due_date: a.due_date, amount: a.amount, age_days: days(a.bill_date), overdue_days: days(a.due_date) });
+    p.total += a.amount;
+    parties.set(a.ledger_id, p);
+  }
+  const bal = ledgerBalances({ upto });
+  const out = [...parties.values()].sort((a, b) => a.ledger.toLowerCase().localeCompare(b.ledger.toLowerCase()));
+  out.forEach((p) => { p.bills.sort((a, b) => (a.bill_date < b.bill_date ? -1 : 1)); p.ledger_balance = bal.get(p.ledger_id) || 0; });
+  return { upto, parties: out, total: out.reduce((s, p) => s + p.total, 0) };
+}
+
+// ------------------------------------------------------------------ reports
+function ledgerReport(id, from, to) {
+  const L = ST.ledgers.get(id) || fail("Ledger not found");
+  const g = ST.groups.get(L.group_id);
+  let opening = L.opening || 0;
+  const rows = [];
+  for (const v of vouchersSorted()) {
+    const mine = (v.entries || []).filter((e) => e.ledger_id === id);
+    if (!mine.length) continue;
+    const amt = mine.reduce((s, e) => s + e.amount, 0);
+    if (v.date < from) { opening += amt; continue; }
+    if (v.date > to) continue;
+    const others = (v.entries || []).filter((e) => e.ledger_id !== id).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+    const opp = others.filter((e) => (e.amount > 0) !== (amt > 0));
+    const use = opp.length ? opp : others;
+    let particulars = use.length ? ST.ledgers.get(use[0].ledger_id)?.name || "" : "";
+    if (use.length > 1) particulars += " (multiple)";
+    rows.push({ voucher_id: v.id, date: v.date, vtype: v.vtype, number: v.number, particulars, narration: v.narration, debit: Math.max(amt, 0), credit: Math.max(-amt, 0), balance: 0 });
+  }
+  let run = opening;
+  rows.forEach((r) => { run += r.debit - r.credit; r.balance = run; });
+  return { ledger: { ...L, group_name: g ? g.name : "" }, opening, rows, closing: run,
+    total_debit: rows.reduce((s, r) => s + r.debit, 0), total_credit: rows.reduce((s, r) => s + r.credit, 0) };
+}
+
+function daybook(from, to, vtype) {
+  return vouchersSorted().filter((v) => v.date >= from && v.date <= to && (!vtype || v.vtype === vtype)).map((v) => {
+    const lines = (v.entries || []).map((e) => ({ ledger: ST.ledgers.get(e.ledger_id)?.name || "(deleted)", amount: e.amount }));
+    if (!lines.length && (v.stock || []).length)
+      return { ...v, particulars: ST.items.get(v.stock[0].item_id)?.name || "", amount: v.stock.filter((x) => x.qty < 0).reduce((s, x) => s + x.amount, 0), lines };
+    return { ...v, particulars: lines[0]?.ledger || "", amount: lines.filter((x) => x.amount > 0).reduce((s, x) => s + x.amount, 0), lines };
+  });
+}
+
+function trialBalance(upto) {
+  const bal = ledgerBalances({ upto });
+  const { roots } = buildTree(bal);
+  let dr = 0, cr = 0;
+  for (const b of bal.values()) { if (b > 0) dr += b; else cr -= b; }
+  return { upto, groups: roots.map(prune).filter(Boolean), total_debit: dr, total_credit: cr, opening_difference: openingDiff() };
+}
+
+function stockValues(upto) {
+  const sih = groupByName("Stock-in-hand");
+  const ids = sih ? descendantIds(sih.id) : new Set();
+  const opening = [...ST.ledgers.values()].filter((l) => ids.has(l.group_id)).reduce((s, l) => s + (l.opening || 0), 0);
+  const closing = ST.items.size ? positions(upto || todayISO()).reduce((s, p) => s + p.value, 0)
+    : Math.round(parseFloat(String(ST.settings.closing_stock || "0").replace(/,/g, "")) * 100) || 0;
+  return { opening, closing };
+}
+
+function pnl(from, to) {
+  const includeOpening = from <= booksFrom();
+  const bal = ledgerBalances({ upto: to, after: dayBefore(from), includeOpening });
+  const { roots } = buildTree(bal);
+  let { opening, closing } = stockValues(to);
+  if (!includeOpening) opening = 0;
+  const sections = { trading_dr: [], trading_cr: [], pl_dr: [], pl_cr: [] };
+  for (const r of roots) {
+    if (!["Income", "Expenses"].includes(r.nature)) continue;
+    const p = prune(r);
+    if (!p) continue;
+    sections[(r.affects_gp ? "trading_" : "pl_") + (r.nature === "Expenses" ? "dr" : "cr")].push(p);
+  }
+  const sum = (a) => a.reduce((s, g) => s + g.balance, 0);
+  const gross = (-sum(sections.trading_cr) + closing) - (sum(sections.trading_dr) + opening);
+  const net = gross + -sum(sections.pl_cr) - sum(sections.pl_dr);
+  return { from, to, sections, opening_stock: opening, closing_stock: closing, gross_profit: gross, net_profit: net };
+}
+
+function balanceSheet(upto) {
+  const bal = ledgerBalances({ upto });
+  const { roots } = buildTree(bal);
+  const pl = pnl(booksFrom(), upto);
+  const { opening, closing } = stockValues(upto);
+  const assets = [], liabilities = [];
+  for (const r of roots) {
+    if (["Income", "Expenses"].includes(r.nature)) continue;
+    if (r.name === "Current Assets" && closing - opening) {
+      let s = r.children.find((c) => c.type === "group" && c.name === "Stock-in-hand");
+      if (!s) { s = { type: "group", name: "Stock-in-hand", balance: 0, children: [] }; r.children.push(s); }
+      const d = closing - opening;
+      s.children.push({ type: "ledger", id: null, name: "Closing stock adjustment", balance: d });
+      s.balance += d; r.balance += d;
+    }
+    const p = prune(r);
+    if (p) (r.nature === "Assets" ? assets : liabilities).push(p);
+  }
+  const od = openingDiff();
+  const sum = (a) => a.reduce((s, g) => s + g.balance, 0);
+  return { upto, assets, liabilities, net_profit: pl.net_profit, opening_difference: od,
+    total_assets: sum(assets) + Math.max(-od, 0), total_liabilities: -sum(liabilities) + pl.net_profit + Math.max(od, 0), closing_stock: closing };
+}
+
+function reconcileList() {
+  return [...ST.ledgers.values()].filter((l) => l.opening_src === "diff" && l.opening).map((l) => ({ id: l.id, name: l.name, opening: l.opening, group_name: ST.groups.get(l.group_id)?.name || "" }));
+}
+
+
+// ------------------------------------------------------------------ inventory (Tally model: stock groups > items, godowns, average cost)
+const compound = (it) => !!(it.alt_unit && it.factor);
+const perMain = (it) => Math.round((compound(it) ? it.factor : 1) * 1000);
+const num3 = (x) => String(+x.toFixed(3));
+function fmtQty(q, it) {
+  if (!q) return "";
+  const sign = q < 0 ? "-" : "";
+  q = Math.abs(q);
+  if (compound(it)) {
+    const pm = perMain(it), whole = Math.floor(q / pm), rest = q - whole * pm, parts = [];
+    if (whole) parts.push(`${whole} ${it.unit}`);
+    if (rest) parts.push(`${num3(rest / 1000)} ${it.alt_unit}`);
+    return sign + parts.join(" ");
+  }
+  return `${sign}${num3(q / 1000)} ${it.unit}`;
+}
+const mainGodown = () => [...ST.godowns.values()].find((g) => g.name === "Main Location")?.id || [...ST.godowns.keys()][0] || 1;
+
+function cleanStock(lines) {
+  return (lines || []).map((ln, i) => {
+    const it = ST.items.get(+ln.item_id) || fail("Stock item not found");
+    const qty = Math.round(+ln.qty || 0);
+    if (!qty) fail(`Enter the quantity for ${it.name}`);
+    const gid = +ln.godown_id && ST.godowns.has(+ln.godown_id) ? +ln.godown_id : mainGodown();
+    return { item_id: it.id, godown_id: gid, qty, amount: Math.abs(Math.round(+ln.amount || 0)), rate_text: ln.rate_text || "", line: i };
+  });
+}
+
+function positions(upto, godownId) {
+  const acc = new Map([...ST.items.values()].map((i) => [i.id, { in_qty: 0, in_val: 0, out_qty: 0, out_val: 0 }]));
+  for (const v of ST.vouchers.values()) {
+    if (upto && v.date > upto) continue;
+    for (const x of v.stock || []) {
+      const a = acc.get(x.item_id);
+      if (!a || (godownId && x.godown_id !== godownId)) continue;
+      if (x.qty >= 0) { a.in_qty += x.qty; a.in_val += x.amount; } else { a.out_qty -= x.qty; a.out_val += x.amount; }
+    }
+  }
+  const base = godownId ? new Map(positions(upto).map((p) => [p.id, p.rate_raw])) : null;
+  return [...ST.items.values()].map((it) => {
+    const a = acc.get(it.id);
+    const inG = !godownId || (it.op_godown_id || mainGodown()) === godownId;
+    const opQ = inG ? it.op_qty || 0 : 0;
+    const closing = opQ + a.in_qty - a.out_qty;
+    let rate;
+    if (base) rate = base.get(it.id) || 0;
+    else { const tq = (it.op_qty || 0) + a.in_qty, tv = (it.op_value || 0) + a.in_val; rate = tq ? tv / tq : 0; }
+    let value = closing ? Math.round(closing * rate) : 0;
+    if (!godownId && closing && a.in_qty === 0 && closing === (it.op_qty || 0)) value = it.op_value || 0;
+    return { id: it.id, name: it.name, group_id: it.group_id, unit: it.unit, alt_unit: it.alt_unit, factor: it.factor,
+      op_qty: opQ, op_value: inG ? it.op_value || 0 : 0, ...a, closing, value, rate_raw: rate,
+      rate_main: rate ? Math.abs(Math.round(rate * perMain(it))) : 0, closing_text: fmtQty(closing, it) };
+  });
+}
+
+function itemVouchers(id, from, to) {
+  const it = ST.items.get(id) || fail("Item not found");
+  let opening = it.op_qty || 0;
+  const out = [];
+  for (const v of vouchersSorted()) {
+    for (const x of (v.stock || []).filter((y) => y.item_id === id)) {
+      if (v.date < from) { opening += x.qty; continue; }
+      if (v.date > to) continue;
+      const first = (v.entries || [])[0];
+      const gname = ST.godowns.get(x.godown_id)?.name || "";
+      out.push({ voucher_id: v.id, date: v.date, vtype: v.vtype, number: v.number, particulars: first ? ST.ledgers.get(first.ledger_id)?.name || "" : gname,
+        qty: x.qty, amount: x.amount, rate_text: x.rate_text, godown: gname });
+    }
+  }
+  let run = opening;
+  for (const x of out) { run += x.qty; x.balance = run; x.qty_text = fmtQty(Math.abs(x.qty), it); x.balance_text = fmtQty(run, it); }
+  return { item: it, opening, opening_text: fmtQty(opening, it), rows: out, closing: run, closing_text: fmtQty(run, it),
+    in_text: fmtQty(out.filter((x) => x.qty > 0).reduce((t, x) => t + x.qty, 0), it),
+    out_text: fmtQty(-out.filter((x) => x.qty < 0).reduce((t, x) => t + x.qty, 0), it) };
+}
+
+const byName = (map, n, id) => [...map.values()].find((x) => x.name.toLowerCase() === n.toLowerCase() && x.id !== id);
+async function inventoryApi(method, path, q, body) {
+  let m;
+  const sortN = (a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+  if (path === "/api/inventory") {
+    const pos = new Map(positions(q.to || todayISO()).map((p) => [p.id, p]));
+    return { items: [...ST.items.values()].sort(sortN).map((it) => { const p = pos.get(it.id) || {}; return { ...it, closing: p.closing || 0, closing_text: p.closing_text || "", rate_main: p.rate_main || 0, value: p.value || 0 }; }),
+      groups: [...ST.sgroups.values()].sort(sortN), godowns: [...ST.godowns.values()].sort(sortN) };
+  }
+  if (path === "/api/reports/stock-summary") {
+    const upto = q.to || todayISO(), pos = positions(upto, q.godown_id ? +q.godown_id : null);
+    return { upto, items: pos, groups: [...ST.sgroups.values()], total: pos.reduce((t, p) => t + p.value, 0), godowns: [...ST.godowns.values()].sort(sortN) };
+  }
+  if (path === "/api/reports/item-vouchers") return { from: q.from || booksFrom(), to: q.to || todayISO(), ...itemVouchers(+q.id, q.from || booksFrom(), q.to || todayISO()) };
+  if (path === "/api/items" && method === "POST" || (m = /^\/api\/items\/(\d+)$/.exec(path)) && method === "PUT") {
+    const id = m ? +m[1] : newId();
+    if (m && !ST.items.has(id)) fail("Item not found");
+    const name = (body.name || "").trim() || fail("Item name is required");
+    if (byName(ST.items, name, id)) fail("That item name is already used");
+    const unit = (body.unit || "Nos").trim(), alt = (body.alt_unit || "").trim();
+    const factor = alt ? +body.factor || 0 : 0;
+    if (alt && factor <= 0) fail(`Enter how many ${alt} make one ${unit}`);
+    const it = { id, name, group_id: +body.group_id || null, unit, alt_unit: alt, factor, op_qty: Math.round(+body.op_qty || 0), op_value: Math.round(+body.op_value || 0), op_godown_id: +body.op_godown_id || mainGodown() };
+    ST.items.set(id, it);
+    await dbWrite("items/" + id, it);
+    return { id };
+  }
+  if ((m = /^\/api\/items\/(\d+)$/.exec(path)) && method === "DELETE") {
+    const id = +m[1];
+    if ([...ST.vouchers.values()].some((v) => (v.stock || []).some((x) => x.item_id === id))) fail("This item is used in vouchers; delete those first");
+    ST.items.delete(id);
+    await dbWrite("items/" + id, baseItem.has(id) ? { deleted: true } : null);
+    return { ok: true };
+  }
+  if (path === "/api/stock-groups" && method === "POST" || (m = /^\/api\/stock-groups\/(\d+)$/.exec(path)) && method === "PUT") {
+    const id = m ? +m[1] : newId();
+    const name = (body.name || "").trim() || fail("Name is required");
+    if (byName(ST.sgroups, name, id)) fail("That name is already used");
+    const pid = +body.parent_id || null;
+    for (let p = pid; p; p = ST.sgroups.get(p)?.parent_id) if (p === id) fail("A group cannot be placed under itself or its own sub-group");
+    const g = { id, name, parent_id: pid };
+    ST.sgroups.set(id, g);
+    await dbWrite("stockgroups/" + id, g);
+    return { id };
+  }
+  if (path === "/api/godowns" && method === "POST" || (m = /^\/api\/godowns\/(\d+)$/.exec(path)) && method === "PUT") {
+    const id = m ? +m[1] : newId();
+    const name = (body.name || "").trim() || fail("Name is required");
+    if (byName(ST.godowns, name, id)) fail("That name is already used");
+    ST.godowns.set(id, { id, name });
+    await dbWrite("godowns/" + id, { id, name });
+    return { id };
+  }
+  return undefined;
+}
+
+// ------------------------------------------------------------------ API router (same paths as the server)
+async function localApi(method, path, q, body) {
+  let m;
+  const inv = await inventoryApi(method, path, q, body);
+  if (inv !== undefined) return inv;
+  if (path === "/api/settings") {
+    if (method === "GET") return { ...ST.settings, voucher_types: VOUCHER_TYPES, today: todayISO(), storage: DB.note };
+    const patch = {};
+    for (const k of ["company_name", "books_from", "closing_stock", "address"]) if (k in body) patch[k] = String(body[k]);
+    Object.assign(ST.settings, patch);
+    const save = { ...ST.settings }; delete save.today;
+    await dbWrite("settings/main", save);
+    return ST.settings;
+  }
+  if (path === "/api/groups" && method === "GET")
+    return [...ST.groups.values()].map((g) => ({ ...g, parent: ST.groups.get(g.parent_id)?.name || null })).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  if (path === "/api/groups" && method === "POST") {
+    const name = (body.name || "").trim() || fail("Group name is required");
+    if (groupByName(name) || ledgerByName(name)) fail("That name is already used");
+    const p = ST.groups.get(+body.parent_id) || fail("Choose a parent group");
+    const g = { id: newId(), name, parent_id: p.id, nature: p.nature, affects_gp: p.affects_gp, billwise: p.billwise, is_reserved: 0 };
+    ST.groups.set(g.id, g);
+    await dbWrite("groups/" + g.id, g);
+    return { id: g.id };
+  }
+  if ((m = /^\/api\/groups\/(\d+)$/.exec(path)) && method === "PUT") {
+    const id = +m[1], g = ST.groups.get(id) || fail("Group not found");
+    if (g.is_reserved) fail("Standard groups cannot be altered");
+    const name = (body.name || "").trim() || fail("Group name is required");
+    const clash = groupByName(name);
+    if ((clash && clash.id !== id) || ledgerByName(name)) fail("That name is already used");
+    const p = ST.groups.get(+body.parent_id) || fail("Choose a parent group");
+    const family = descendantIds(id);
+    if (family.has(p.id)) fail("A group cannot be placed under itself or its own sub-group");
+    ST.groups.set(id, { ...g, name, parent_id: p.id });
+    for (const fid of family) {
+      const x = { ...ST.groups.get(fid), nature: p.nature, affects_gp: p.affects_gp };
+      ST.groups.set(fid, x);
+      await dbWrite("groups/" + fid, x);
+    }
+    return { id };
+  }
+  if ((m = /^\/api\/groups\/(\d+)$/.exec(path)) && method === "DELETE") {
+    const id = +m[1], g = ST.groups.get(id) || fail("Group not found");
+    if (g.is_reserved) fail("Standard groups cannot be deleted");
+    if ([...ST.ledgers.values()].some((l) => l.group_id === id) || [...ST.groups.values()].some((x) => x.parent_id === id)) fail("Group has ledgers or sub-groups");
+    ST.groups.delete(id);
+    await dbWrite("groups/" + id, baseGroup.has(id) ? { deleted: true } : null);
+    return { ok: true };
+  }
+  if (path === "/api/ledgers" && method === "GET") {
+    const bal = ledgerBalances();
+    return [...ST.ledgers.values()].map((l) => ({ ...l, group_name: ST.groups.get(l.group_id)?.name || "", balance: bal.get(l.id) || 0 }))
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  }
+  if ((m = /^\/api\/ledgers\/(\d+)$/.exec(path)) && method === "GET") {
+    const l = ST.ledgers.get(+m[1]) || fail("Ledger not found");
+    return { ...l, group_name: ST.groups.get(l.group_id)?.name || "" };
+  }
+  if (path === "/api/ledgers" && method === "POST" || (m = /^\/api\/ledgers\/(\d+)$/.exec(path)) && method === "PUT") {
+    const id = m ? +m[1] : newId();
+    const old = m ? ST.ledgers.get(id) || fail("Ledger not found") : null;
+    const name = (body.name || "").trim() || fail("Ledger name is required");
+    const g = ST.groups.get(+body.group_id) || fail("Choose a group");
+    const clash = ledgerByName(name);
+    if ((clash && clash.id !== id) || groupByName(name)) fail("That name is already used");
+    const l = { ...(old || { is_reserved: 0 }), id, name, group_id: g.id, opening: Math.round(+body.opening || 0), billwise: body.billwise ? 1 : 0,
+      address: body.address || "", phone: body.phone || "", notes: body.notes || "", opening_src: old && old.opening === Math.round(+body.opening || 0) ? old.opening_src : "manual" };
+    ST.ledgers.set(id, l);
+    rebalanceOpeningBills(id);
+    await dbWrite("ledgers/" + id, l);
+    return { id };
+  }
+  if ((m = /^\/api\/ledgers\/(\d+)$/.exec(path)) && method === "DELETE") {
+    const id = +m[1], l = ST.ledgers.get(id) || fail("Ledger not found");
+    if (l.is_reserved) fail("This ledger cannot be deleted");
+    if ([...ST.vouchers.values()].some((v) => (v.entries || []).some((e) => e.ledger_id === id))) fail("Ledger has vouchers; delete those first");
+    ST.ledgers.delete(id);
+    await dbWrite("ledgers/" + id, baseLedger.has(id) ? { deleted: true } : null);
+    return { ok: true };
+  }
+  if (path === "/api/next-number") return { number: nextNumber(q.vtype || "Journal") };
+  if ((m = /^\/api\/vouchers\/(\d+)$/.exec(path))) {
+    const id = +m[1];
+    if (method === "GET") return getVoucher(id);
+    if (method === "DELETE") { ST.vouchers.delete(id); await dbWrite("vouchers/" + id, null); return { ok: true }; }
+    if (method === "PUT") {
+      const old = ST.vouchers.get(id) || fail("Voucher not found");
+      const v = { ...validateVoucher(body), id, created_at: old.created_at };
+      ST.vouchers.set(id, v);
+      await dbWrite("vouchers/" + id, v);
+      return { id };
+    }
+  }
+  if (path === "/api/vouchers" && method === "POST") {
+    const v = { ...validateVoucher(body), id: newId(), created_at: new Date().toISOString() };
+    ST.vouchers.set(v.id, v);
+    await dbWrite("vouchers/" + v.id, v);
+    return { id: v.id };
+  }
+  if (path === "/api/pending-bills") {
+    const lid = +q.ledger_id, ex = +(q.exclude_voucher || 0);
+    const agg = new Map();
+    for (const b of allBills()) {
+      if (b.ledger_id !== lid || b.bill_type === "On Account" || (ex && b.voucher_id === ex)) continue;
+      const a = agg.get(b.name) || { name: b.name, bill_date: b.bill_date, amount: 0 };
+      a.amount += b.amount;
+      if (b.bill_date && b.bill_date < a.bill_date) a.bill_date = b.bill_date;
+      agg.set(b.name, a);
+    }
+    return [...agg.values()].filter((a) => a.amount).sort((a, b) => (a.bill_date < b.bill_date ? -1 : 1));
+  }
+  const from = q.from || booksFrom(), to = q.to || todayISO();
+  if (path === "/api/reports/daybook") return { from, to, rows: daybook(from, to, q.vtype) };
+  if (path === "/api/reports/ledger") return { from, to, ...ledgerReport(+q.id, from, to) };
+  if (path === "/api/reports/trial-balance") return trialBalance(to);
+  if (path === "/api/reports/pnl") return pnl(from, to);
+  if (path === "/api/reports/balance-sheet") return balanceSheet(to);
+  if (path === "/api/reports/outstandings") return outstandings(to, q.group, q.ledger_id ? +q.ledger_id : null);
+  if (path === "/api/stock") return { rows: ST.stock, total: ST.stock.reduce((s, r) => s + r.value, 0), as_of: ST.settings.closing_stock_date };
+  if (path === "/api/reconcile") return { differences: reconcileList() };
+  if (path === "/api/reports/group-summary") {
+    const { nodes } = buildTree(ledgerBalances({ upto: to }));
+    return nodes.get(+q.id) || fail("Group not found");
+  }
+  fail("This feature needs the desktop version");
+}
+
+return { localApi, loadBase, connectDb, DB, ApiError };
+})();
+
+</script>
+<script>
+
+window.HISAAB_LOCAL = async (path, opts = {}) => {
+  const [p, query] = path.split("?");
+  const q = Object.fromEntries(new URLSearchParams(query || ""));
+  try { return structuredClone(await HB.localApi(opts.method || "GET", p, q, opts.json || {})); }
+  catch (e) { if (e instanceof HB.ApiError) throw e; console.error(e); throw new Error("Something went wrong: " + e.message); }
+};
+window.HISAAB_BEFORE = HB.loadBase;
+window.HISAAB_STATUS = () => HB.DB.note === "shared" ? "Saved · shared with the people you give access"
+  : HB.DB.note === "offline" ? "Not saving — changes are lost when you close this page" : "Connecting to the page's database…";
+window.HISAAB_AFTER = (refresh) => HB.connectDb(() => refresh());
+
+</script>
+<script>
+/* Agar ERP — keyboard-first, Tally-style interface.
+   Amounts from the API are paisa (integers); Debit = +, Credit = -. */
+"use strict";
+
+const EMBED = typeof window.HISAAB_LOCAL === "function";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NF = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amt = (p) => (p ? NF.format(Math.abs(p) / 100) : "");
+const amt0 = (p) => NF.format(Math.abs(p || 0) / 100);
+const drcr = (p) => (p ? `${amt(p)} ${p > 0 ? "Dr" : "Cr"}` : "");
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmtDate = (d) => { if (!d) return ""; const [y, m, dd] = d.split("-"); return `${+dd}-${MON[+m - 1]}-${y}`; };
+const dayName = (d) => (d ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(d + "T00:00:00Z").getUTCDay()] : "");
+const localToday = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const toPaisa = (s) => { s = String(s ?? "").replace(/,/g, "").trim(); if (!s) return 0; const n = Number(s); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+const plain = (p) => (p ? NF.format(Math.abs(p) / 100) : "");
+
+function parseDate(s, ref) {
+  s = String(s || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const r = (ref || localToday()).split("-").map(Number);
+  const parts = s.split(/[-/. ]+/).filter(Boolean);
+  if (!parts.length || parts.length > 3) return null;
+  const d = +parts[0];
+  let m = r[1], y = r[0];
+  if (parts[1] !== undefined) {
+    const mi = MON.findIndex((x) => x.toLowerCase() === parts[1].slice(0, 3).toLowerCase());
+    m = mi >= 0 ? mi + 1 : +parts[1];
+  }
+  if (parts[2] !== undefined) { y = +parts[2]; if (y < 100) y += 2000; }
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (!d || isNaN(dt) || dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+async function api(path, opts = {}) {
+  if (EMBED) return window.HISAAB_LOCAL(path, opts);
+  const init = { method: opts.method || "GET", headers: {} };
+  if (opts.json !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.json); }
+  else if (opts.body !== undefined) { init.headers["Content-Type"] = "application/octet-stream"; init.body = opts.body; }
+  const r = await fetch(path, init);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
+  return data;
+}
+const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
+
+function toast(msg, err = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "show" + (err ? " err" : "");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => (t.className = ""), err ? 5000 : 2200);
+}
+
+// ------------------------------------------------------------------ state
+const S = { settings: {}, ledgers: [], groups: [], L: new Map(), LN: new Map(), G: new Map(), period: { from: "", to: "" }, date: localToday() };
+
+async function refreshMasters() {
+  [S.ledgers, S.groups] = await Promise.all([api("/api/ledgers"), api("/api/groups")]);
+  S.L = new Map(S.ledgers.map((l) => [l.id, l]));
+  S.LN = new Map(S.ledgers.map((l) => [l.name.toLowerCase(), l]));
+  S.G = new Map(S.groups.map((g) => [g.id, g]));
+}
+const ledgerItems = () => S.ledgers.map((l) => ({ label: l.name, sub: l.group_name, value: l }));
+const groupItems = () => S.groups.map((g) => ({ label: g.name, sub: g.parent ? "under " + g.parent : "Primary", value: g }));
+
+// ------------------------------------------------------------------ screen stack
+const stack = [];
+const cur = () => stack[stack.length - 1];
+function push(s) { stack.push(s); show(); }
+function back() { if (stack.length > 1) { stack.pop(); show(); } }
+function swap(s) { stack[stack.length - 1] = s; show(); }
+
+async function show() {
+  const s = cur();
+  closeOverlays();
+  $("#t-title").textContent = s.title;
+  $("#crumb").textContent = stack.map((x) => x.crumb || x.title).join("  →  ");
+  renderButtons();
+  const el = $("#screen");
+  el.scrollTop = 0;
+  try { await s.render(el); }
+  catch (e) { console.error(e); el.innerHTML = `<div class="empty cr">${esc(e.message)}</div>`; }
+  renderButtons();
+  if (!s.ownFocus) el.focus({ preventScroll: true });
+}
+
+function globalButtons() {
+  const c = cur();
+  return [
+    { k: "F2", t: c && c.changePeriod ? (c.f2Label || "Period") : "Date", fn: changePeriod },
+    c && c.changePeriod ? null : { k: "Alt+F2", t: "Period", fn: changeGlobalPeriod },
+    { k: "Alt+F3", t: "Company Info", fn: () => push(companyScreen()) },
+    stack.length > 1 ? { k: "Esc", t: "Back", fn: () => cur().esc ? cur().esc() : back() } : null,
+  ].filter(Boolean);
+}
+function allButtons() { return [...(cur()?.buttons?.() || []), ...globalButtons()]; }
+function renderButtons() {
+  const box = $("#btns");
+  const own = cur()?.buttons?.() || [];
+  box.innerHTML = "";
+  const add = (b) => {
+    if (!b) { const d = document.createElement("div"); d.className = "sep"; box.append(d); return; }
+    const x = document.createElement("button");
+    x.innerHTML = `<b>${esc(b.k)}</b>${esc(b.t)}`;
+    if (b.off) x.disabled = true;
+    x.addEventListener("mousedown", (e) => e.preventDefault());
+    x.addEventListener("click", () => !b.off && b.fn());
+    box.append(x);
+  };
+  own.forEach(add);
+  if (own.length) add(null);
+  globalButtons().forEach(add);
+}
+
+function keyName(e) {
+  let k = e.key;
+  if (k === "Escape") k = "Esc";
+  if (k.length === 1) k = k.toUpperCase();
+  return (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + k;
+}
+
+// Pop-ups get keys first (capture phase), so a key meant for a prompt never reaches the field underneath.
+window.addEventListener("keydown", (e) => {
+  if (!OV.length) return;
+  const o = OV[OV.length - 1];
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); o.esc(); return; }
+  if ((o.key && o.key(e)) || o.modal) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+document.addEventListener("keydown", (e) => {
+  if (OV.length) return;
+  const k = keyName(e);
+  if (k === "Esc") {
+    e.preventDefault();
+    if (cur().esc) cur().esc(); else back();
+    return;
+  }
+  const b = allButtons().find((x) => x.k === k && !x.off);
+  if (b) { e.preventDefault(); b.fn(); return; }
+  if (cur()?.key && cur().key(e, k)) e.preventDefault();
+});
+
+// ------------------------------------------------------------------ overlays: dialogs and Tally-style lists
+const OV = [];
+const ovRoot = () => $("#overlay");
+function closeOverlays() { while (OV.length) OV.pop().remove(); ovRoot().querySelectorAll(".lp").forEach((x) => x.remove()); }
+
+function openDialog({ title, html, onEsc, key, shade = true }) {
+  const wrap = document.createElement("div");
+  wrap.innerHTML = (shade ? '<div class="shade"></div>' : "") + `<div class="dlg"><h5>${esc(title)}</h5><div class="bd">${html}</div></div>`;
+  ovRoot().append(wrap);
+  const o = { el: wrap, esc: () => onEsc ? onEsc() : o.close(), key, remove: () => wrap.remove(), close: () => { const i = OV.indexOf(o); if (i >= 0) OV.splice(i, 1); wrap.remove(); } };
+  OV.push(o);
+  return o;
+}
+
+function ask(question, { yes = "Yes", no = "No", title = "Accept?" } = {}) {
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    if (prev && prev.blur) prev.blur();
+    let val = true;
+    const o = openDialog({
+      title, html: `<div>${esc(question)}</div><div class="yn"><button data-v="1">${esc(yes)}</button><button data-v="0">${esc(no)}</button></div>`,
+      onEsc: () => done(false),
+      key: (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "y") { done(true); return true; }
+        if (k === "n") { done(false); return true; }
+        if (["arrowleft", "arrowright", "tab"].includes(k)) { val = !val; paint(); return true; }
+        if (k === "enter") { done(val); return true; }
+        return false;
+      },
+    });
+    o.modal = true;
+    const btns = o.el.querySelectorAll("button");
+    const paint = () => btns.forEach((b) => b.classList.toggle("on", (b.dataset.v === "1") === val));
+    btns.forEach((b) => b.addEventListener("click", () => done(b.dataset.v === "1")));
+    paint();
+    function done(v) { o.close(); if (prev && prev.focus) prev.focus(); resolve(v); }
+  });
+}
+
+/* The list that appears on the right while a field is being filled, as in Tally.
+   items: [{label, sub, value}]. Returns a controller. */
+function listPanel(title, items, { query = "", current = "" } = {}) {
+  const el = document.createElement("div");
+  el.className = "lp";
+  el.innerHTML = `<h5>${esc(title)}</h5><div class="items"></div>`;
+  ovRoot().append(el);
+  const box = el.querySelector(".items");
+  let shown = [], idx = 0;
+  const ctl = {
+    moved: false,
+    el,
+    filter(q) {
+      const s = q.trim().toLowerCase();
+      if (!s) shown = items;
+      else {
+        const a = [], b = [];
+        for (const it of items) { const n = it.label.toLowerCase(); if (n.startsWith(s)) a.push(it); else if (n.includes(s)) b.push(it); }
+        shown = a.concat(b);
+      }
+      idx = 0;
+      ctl.moved = false;
+      if (current && !s) { const i = shown.findIndex((x) => x.label.toLowerCase() === current.toLowerCase()); if (i >= 0) idx = i; }
+      ctl.paint();
+    },
+    paint() {
+      const start = Math.max(0, Math.min(idx - 150, shown.length - 300));
+      const vis = shown.slice(start, start + 300);
+      box.innerHTML = vis.map((it, i) => `<div class="li${start + i === idx ? " on" : ""}" data-i="${start + i}"><span>${esc(it.label)}</span><span>${esc(it.sub || "")}</span></div>`).join("") +
+        (shown.length > vis.length ? `<div class="more">${shown.length - vis.length} more — keep typing to narrow the list</div>` : "") +
+        (!shown.length ? `<div class="more">No match</div>` : "");
+      box.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+    },
+    move(d) { if (!shown.length) return; idx = Math.max(0, Math.min(shown.length - 1, idx + d)); ctl.moved = true; ctl.paint(); },
+    cur: () => shown[idx] || null,
+    count: () => shown.length,
+    close: () => el.remove(),
+    onClick: null,
+  };
+  box.addEventListener("mousedown", (e) => {
+    const r = e.target.closest(".li");
+    if (!r) return;
+    e.preventDefault();
+    idx = +r.dataset.i;
+    ctl.paint();
+    ctl.onClick && ctl.onClick(ctl.cur());
+  });
+  ctl.filter(query);
+  return ctl;
+}
+
+/* Attach a list to an input: list opens on focus, filters while typing, arrows move, Enter picks. */
+function attachList(input, { title, items, onPick, onEmpty, strict = true, when = null }) {
+  let lp = null;
+  const open = () => {
+    if (lp || (when && !when())) return;
+    ovRoot().querySelectorAll(".lp").forEach((x) => x.remove());
+    lp = listPanel(title, typeof items === "function" ? items() : items, { current: input.value });
+    lp.onClick = (it) => pick(it);
+  };
+  const close = () => { if (lp) { lp.close(); lp = null; } };
+  const pick = (it) => { input.value = it.label; close(); onPick(it); };
+  input.addEventListener("focus", open);
+  input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 120));
+  input.addEventListener("input", () => { open(); if (lp) lp.filter(input.value); });
+  input.addEventListener("keydown", (e) => {
+    if (when && !when()) return;
+    if (!lp && ["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) open();
+    if (!lp) return;
+    if (e.key === "ArrowDown") { lp.move(1); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === "ArrowUp") { lp.move(-1); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === "PageDown") { lp.move(15); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === "PageUp") { lp.move(-15); e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === "Enter") {
+      e.preventDefault(); e.stopPropagation();
+      if (!input.value.trim()) {
+        // blank field: an "end of list" line (onEmpty) unless the user moved to an item; otherwise take the highlighted item
+        if (onEmpty && !lp.moved) { close(); onEmpty(); return; }
+        if (lp.cur()) { pick(lp.cur()); return; }
+        close(); return;
+      }
+      const exact = (typeof items === "function" ? items() : items).find((x) => x.label.toLowerCase() === input.value.trim().toLowerCase());
+      const it = exact || lp.cur();
+      if (it) pick(it); else if (!strict) { close(); onPick({ label: input.value.trim(), value: null }); } else toast("Not in the list", true);
+    }
+  });
+  return { open, close };
+}
+
+/* A list on its own (e.g. "Select Ledger"). Resolves with the chosen item or null. */
+function chooseFrom(title, items, current = "") {
+  return new Promise((resolve) => {
+    const o = openDialog({ title, html: `<input class="qq" placeholder="Type to search" style="width:100%">`, shade: true, onEsc: () => done(null) });
+    o.el.querySelector(".dlg").style.top = "70px";
+    o.el.querySelector(".dlg").style.transform = "translateX(-50%)";
+    const inp = o.el.querySelector(".qq");
+    const lp = listPanel(title, items, { current });
+    lp.onClick = (it) => done(it);
+    inp.addEventListener("input", () => lp.filter(inp.value));
+    o.key = (e) => {
+      if (e.key === "ArrowDown") { lp.move(1); return true; }
+      if (e.key === "ArrowUp") { lp.move(-1); return true; }
+      if (e.key === "PageDown") { lp.move(15); return true; }
+      if (e.key === "PageUp") { lp.move(-15); return true; }
+      if (e.key === "Enter") { if (lp.cur()) done(lp.cur()); return true; }
+      return false;
+    };
+    setTimeout(() => inp.focus(), 0);
+    function done(v) { lp.close(); o.close(); resolve(v); }
+  });
+}
+
+/* Small form dialog: fields [{name, label, value, type:'date'|'text'}]. Enter moves; Enter on last accepts. */
+function formDialog(title, fields) {
+  return new Promise((resolve) => {
+    const html = `<table>${fields.map((f, i) => `<tr><td>${esc(f.label)}</td><td><input data-f="${i}" value="${esc(f.type === "date" ? fmtDate(f.value) : f.value || "")}"></td><td class="muted" data-d="${i}"></td></tr>`).join("")}</table>`;
+    const o = openDialog({ title, html, onEsc: () => { o.close(); resolve(null); } });
+    const ins = [...o.el.querySelectorAll("input")];
+    const hint = (i) => { const f = fields[i]; if (f.type === "date") { const d = parseDate(ins[i].value); o.el.querySelector(`[data-d="${i}"]`).textContent = d ? dayName(d) : ""; } };
+    ins.forEach((inp, i) => {
+      hint(i);
+      inp.addEventListener("input", () => hint(i));
+      inp.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault(); e.stopPropagation();
+        const f = fields[i];
+        if (f.type === "date") { const d = parseDate(inp.value); if (!d) { toast("Enter a date like 5-12-2026", true); return; } inp.value = fmtDate(d); }
+        if (i < ins.length - 1) { ins[i + 1].focus(); ins[i + 1].select(); return; }
+        const out = {};
+        fields.forEach((f2, j) => { out[f2.name] = f2.type === "date" ? parseDate(ins[j].value) : ins[j].value; });
+        o.close(); resolve(out);
+      });
+    });
+    setTimeout(() => { ins[0].focus(); ins[0].select(); }, 0);
+  });
+}
+
+async function changePeriod() {
+  const s = cur();
+  if (s.changePeriod) return s.changePeriod();
+  const r = await formDialog("Change Current Date", [{ name: "date", label: "Date", value: S.date, type: "date" }]);
+  if (!r) return;
+  S.date = r.date;
+  if (S.date > S.period.to) S.period.to = S.date;
+  setStatus();
+  show();
+}
+
+async function changeGlobalPeriod() {
+  const r = await formDialog("Change Period", [{ name: "from", label: "From", value: S.period.from, type: "date" }, { name: "to", label: "To", value: S.period.to, type: "date" }]);
+  if (!r) return;
+  if (r.from > r.to) return toast("'From' is after 'To'", true);
+  S.period = r;
+  show();
+}
+
+// ------------------------------------------------------------------ menus (Gateway)
+function hot(label, h) {
+  if (!h) return esc(label);
+  const i = label.toLowerCase().indexOf(h.toLowerCase());
+  if (i < 0) return esc(label);
+  return esc(label.slice(0, i)) + "<u>" + esc(label[i]) + "</u>" + esc(label.slice(i + 1));
+}
+
+function menuScreen(title, items, { crumb, gateway = false } = {}) {
+  let sel = items.findIndex((x) => x.t);
+  const pickable = () => items.map((x, i) => (x.t ? i : -1)).filter((i) => i >= 0);
+  const s = {
+    title, crumb: crumb || title,
+    render(el) {
+      const info = gateway ? `<div class="info"><h4>Current Period</h4><dl><dt>From</dt><dd>${fmtDate(S.period.from)}</dd><dt>To</dt><dd>${fmtDate(S.period.to)}</dd></dl>
+        <h4>Current Date</h4><dl><dt></dt><dd>${dayName(S.date)}, ${fmtDate(S.date)}</dd></dl>
+        <h4>Company</h4><dl><dt>Name</dt><dd>${esc(S.settings.company_name)}</dd><dt>Books from</dt><dd>${fmtDate(S.settings.books_from)}</dd>
+        ${S.settings.balances_as_of ? `<dt>Tally data</dt><dd>as on ${fmtDate(S.settings.balances_as_of)}</dd>` : ""}</dl></div>` : `<div class="spacer"></div>`;
+      el.innerHTML = `<div class="gw">${info}<div class="menu"><h4>${esc(title)}</h4>${items.map((x, i) => x.t
+        ? `<div class="it${i === sel ? " on" : ""}" data-i="${i}">${hot(x.t, x.h)}${x.note ? `<span class="note">${esc(x.note)}</span>` : ""}</div>`
+        : `<div class="sec">${esc(x.sec || "")}</div>`).join("")}</div><div class="spacer"></div></div>`;
+      el.querySelectorAll(".it").forEach((d) => {
+        d.addEventListener("click", () => { sel = +d.dataset.i; paint(); items[sel].fn(); });
+      });
+      const paint = () => el.querySelectorAll(".it").forEach((d) => d.classList.toggle("on", +d.dataset.i === sel));
+      s._paint = paint;
+    },
+    key(e, k) {
+      const p = pickable();
+      const at = p.indexOf(sel);
+      if (k === "ArrowDown") { sel = p[(at + 1) % p.length]; s._paint(); return true; }
+      if (k === "ArrowUp") { sel = p[(at - 1 + p.length) % p.length]; s._paint(); return true; }
+      if (k === "Home") { sel = p[0]; s._paint(); return true; }
+      if (k === "End") { sel = p[p.length - 1]; s._paint(); return true; }
+      if (k === "Enter") { items[sel].fn(); return true; }
+      if (k.length === 1) {
+        const i = items.findIndex((x) => x.h && x.h.toLowerCase() === k.toLowerCase());
+        if (i >= 0) { sel = i; s._paint(); items[i].fn(); return true; }
+      }
+      return false;
+    },
+  };
+  return s;
+}
+
+function gateway() {
+  return menuScreen("Gateway of Agar ERP", [
+    { sec: "Masters" },
+    { t: "Accounts Info.", h: "A", fn: () => push(accountsInfo()) },
+    { t: "Inventory Info.", h: "I", fn: () => push(inventoryInfo()) },
+    { sec: "Transactions" },
+    { t: "Accounting Vouchers", h: "V", fn: () => push(voucherScreen({ vtype: "Payment" })) },
+    { t: "Inventory Vouchers", h: "N", fn: () => push(stockJournal()), note: "stock journal" },
+    { sec: "Utilities" },
+    { t: EMBED ? "About this Data" : "Import of Data", h: "O", fn: () => push(EMBED ? aboutScreen() : importScreen()) },
+    { sec: "Reports" },
+    { t: "Balance Sheet", h: "B", fn: () => push(balanceSheet()) },
+    { t: "Profit & Loss A/c", h: "P", fn: () => push(profitLoss()) },
+    { t: "Stock Summary", h: "S", fn: () => push(stockSummary()) },
+    { t: "Display", h: "D", fn: () => push(displayMenu()) },
+    { sec: "" },
+    { t: "Company Info.", h: "Y", fn: () => push(companyScreen()) },
+    { t: "Quit", h: "Q", fn: () => toast(EMBED ? "Close this tab to quit" : "Close the black Agar ERP window to stop the program") },
+  ], { gateway: true, crumb: "Gateway" });
+}
+
+function accountsInfo() {
+  return menuScreen("Accounts Info.", [
+    { t: "Groups", h: "G", fn: () => push(menuScreen("Groups", [
+      { sec: "Single Group" },
+      { t: "Create", h: "C", fn: () => push(groupForm(null)) },
+      { t: "Display", h: "D", fn: () => push(listOfAccounts(true)) },
+      { t: "Alter", h: "A", fn: async () => { const it = await chooseFrom("List of Groups", groupItems()); if (it) push(groupForm(it.value)); } },
+    ])) },
+    { t: "Ledgers", h: "L", fn: () => push(menuScreen("Ledgers", [
+      { sec: "Single Ledger" },
+      { t: "Create", h: "C", fn: () => push(ledgerForm(null)) },
+      { t: "Display", h: "D", fn: async () => { const it = await chooseFrom("List of Ledgers", ledgerItems()); if (it) push(ledgerForm(it.value.id, true)); } },
+      { t: "Alter", h: "A", fn: async () => { const it = await chooseFrom("List of Ledgers", ledgerItems()); if (it) push(ledgerForm(it.value.id)); } },
+    ])) },
+    { sec: "" },
+    { t: "Quit", h: "Q", fn: back },
+  ]);
+}
+
+function displayMenu() {
+  return menuScreen("Display", [
+    { t: "Trial Balance", h: "T", fn: () => push(trialBalance()) },
+    { t: "Day Book", h: "D", fn: () => push(dayBook()) },
+    { t: "Account Books", h: "A", fn: () => push(menuScreen("Account Books", [
+      { t: "Ledger", h: "L", fn: async () => { const it = await chooseFrom("Select Ledger", ledgerItems()); if (it) push(ledgerVouchers(it.value.id)); } },
+      { t: "Group Summary", h: "G", fn: async () => { const it = await chooseFrom("Select Group", groupItems()); if (it) push(groupSummary(it.value.id)); } },
+      { sec: "" }, { t: "Quit", h: "Q", fn: back },
+    ])) },
+    { t: "Statements of Accounts", h: "S", fn: () => push(menuScreen("Statements of Accounts", [
+      { t: "Outstandings", h: "O", fn: () => push(outstandingsMenu()) },
+      { sec: "" }, { t: "Quit", h: "Q", fn: back },
+    ])) },
+    { t: "Inventory Books", h: "I", fn: () => push(inventoryBooks()) },
+    { t: "List of Accounts", h: "L", fn: () => push(listOfAccounts(false)) },
+    { sec: "" },
+    { t: "Quit", h: "Q", fn: back },
+  ]);
+}
+
+function outstandingsMenu() {
+  return menuScreen("Outstandings", [
+    { t: "Receivables", h: "R", fn: () => push(billsReport(1)) },
+    { t: "Payables", h: "P", fn: () => push(billsReport(-1)) },
+    { t: "Ledger", h: "L", fn: async () => { const it = await chooseFrom("Select Ledger", ledgerItems().filter((x) => x.value.billwise)); if (it) push(ledgerOutstanding(it.value.id)); } },
+    { t: "Group", h: "G", fn: async () => { const it = await chooseFrom("Select Group", groupItems()); if (it) push(groupOutstanding(it.value.name)); } },
+    { sec: "" }, { t: "Quit", h: "Q", fn: back },
+  ]);
+}
+
+// ------------------------------------------------------------------ generic report screen
+/* cfg: {title, crumb, sub(), cols:[{h, num}], load(state) -> rows, detail:true, period:'asat'|'range'|'own', range:{from,to}}
+   row: {c:[html...], cls, ind, go, sel:false to skip} */
+function reportScreen(cfg) {
+  const st = { detailed: !!cfg.startDetailed, sel: 0, rows: [], range: cfg.range ? { ...cfg.range } : null };
+  let selectable = [];
+  const s = {
+    title: cfg.title, crumb: cfg.crumb || cfg.title,
+    async render(el) {
+      st.rows = await cfg.load(st);
+      selectable = st.rows.map((r, i) => (r.sel === false || r.cls?.includes("tot") ? -1 : i)).filter((i) => i >= 0);
+      if (!selectable.includes(st.sel)) st.sel = selectable[0] ?? -1;
+      const head = `<div class="rhead"><div><div class="c">${esc(S.settings.company_name)}</div><div class="s">${cfg.sub ? cfg.sub(st) : ""}</div></div>
+        <div class="s" style="text-align:right">${esc(cfg.title)}<br>${periodText(cfg, st)}</div></div>`;
+      if (cfg.tform) { el.innerHTML = `<div class="rep">${head}${renderTForm(st.rows, cfg)}</div>`; }
+      else {
+        el.innerHTML = `<div class="rep">${head}<table class="r"><thead><tr>${cfg.cols.map((c) => `<th class="${c.num ? "num" : ""}"${c.w ? ` style="width:${c.w}"` : ""}>${c.h}</th>`).join("")}</tr></thead><tbody>
+          ${st.rows.map((r, i) => `<tr data-i="${i}" class="${r.cls || ""} ${r.ind ? "ind" + Math.min(r.ind, 4) : ""}">${r.c.map((x, j) => `<td class="${cfg.cols[j]?.num ? "num" : ""}">${x ?? ""}</td>`).join("")}</tr>`).join("")}
+          </tbody></table>${st.rows.length ? "" : `<div class="empty">${cfg.empty || "Nothing to show for this period. Press F2 to change it."}</div>`}</div>`;
+      }
+      el.querySelectorAll("tr[data-i]").forEach((tr) => {
+        tr.addEventListener("click", () => { const i = +tr.dataset.i; if (selectable.includes(i)) { st.sel = i; paint(); } });
+        tr.addEventListener("dblclick", () => { const r = st.rows[+tr.dataset.i]; r?.go && r.go(); });
+      });
+      paint();
+    },
+    key(e, k) {
+      const at = selectable.indexOf(st.sel);
+      const go = (n) => { st.sel = selectable[Math.max(0, Math.min(selectable.length - 1, n))]; paint(true); return true; };
+      if (k === "ArrowDown") return go(at + 1);
+      if (k === "ArrowUp") return go(at - 1);
+      if (k === "PageDown") return go(at + 20);
+      if (k === "PageUp") return go(at - 20);
+      if (k === "Home") return go(0);
+      if (k === "End") return go(selectable.length - 1);
+      if (cfg.tform && (k === "ArrowRight" || k === "ArrowLeft")) {
+        const r = st.rows[st.sel];
+        const other = selectable.find((i) => st.rows[i].side !== r.side);
+        if (other !== undefined && ((k === "ArrowRight" && r.side === 0) || (k === "ArrowLeft" && r.side === 1))) { st.sel = other; paint(true); }
+        return true;
+      }
+      if (k === "Enter") { const r = st.rows[st.sel]; if (r?.go) r.go(); return true; }
+      return false;
+    },
+    buttons() {
+      return [
+        cfg.detail ? { k: "Alt+F1", t: st.detailed ? "Condensed" : "Detailed", fn: () => { st.detailed = !st.detailed; show(); } } : null,
+        { k: "Alt+C", t: "Copy for Excel", fn: () => copyReport() },
+        EMBED ? null : { k: "Alt+P", t: "Print", fn: () => window.print() },
+        ...(cfg.buttons ? cfg.buttons(st) : []),
+      ].filter(Boolean);
+    },
+    changePeriod: async () => {
+      if (cfg.period === "asat") {
+        const r = await formDialog("Change Date", [{ name: "to", label: "As on", value: S.period.to, type: "date" }]);
+        if (r) { S.period.to = r.to; show(); }
+        return;
+      }
+      const cur = st.range || S.period;
+      const r = await formDialog("Change Period", [{ name: "from", label: "From", value: cur.from, type: "date" }, { name: "to", label: "To", value: cur.to, type: "date" }]);
+      if (!r) return;
+      if (r.from > r.to) return toast("'From' is after 'To'", true);
+      if (st.range) st.range = r; else S.period = r;
+      show();
+    },
+  };
+  function paint(scroll) {
+    document.querySelectorAll("#screen tr.sel").forEach((x) => x.classList.remove("sel"));
+    const tr = document.querySelector(`#screen tr[data-i="${st.sel}"]`);
+    if (tr) { tr.classList.add("sel"); if (scroll) tr.scrollIntoView({ block: "nearest" }); }
+  }
+  return s;
+}
+
+function periodText(cfg, st) {
+  if (cfg.period === "asat") return `as at ${fmtDate(S.period.to)}`;
+  const r = st.range || S.period;
+  return r.from === r.to ? fmtDate(r.from) : `${fmtDate(r.from)} to ${fmtDate(r.to)}`;
+}
+
+function renderTForm(rows, cfg) {
+  const side = (n) => `<table class="r"><thead><tr><th>${cfg.cols[n * 2].h}</th><th class="num">${cfg.cols[n * 2 + 1].h}</th></tr></thead><tbody>
+    ${rows.map((r, i) => (r.side === n ? `<tr data-i="${i}" class="${r.cls || ""} ${r.ind ? "ind" + Math.min(r.ind, 4) : ""}"><td>${r.c[0]}</td><td class="num">${r.c[1] ?? ""}</td></tr>` : "")).join("")}</tbody></table>`;
+  return `<div class="tform"><div>${side(0)}</div><div>${side(1)}</div></div>`;
+}
+
+async function copyReport() {
+  const rows = [...document.querySelectorAll("#screen table.r tr")].map((tr) => [...tr.children].map((td) => td.innerText.replace(/\s+/g, " ").trim()).join("\t"));
+  try { await navigator.clipboard.writeText(rows.join("\n")); toast("Copied — paste into Excel"); }
+  catch (e) { toast("Copying isn't allowed here", true); }
+}
+
+// ------------------------------------------------------------------ reports
+const PRIMARY_ORDER = ["Capital Account", "Loans (Liability)", "Current Liabilities", "Branch / Divisions", "Fixed Assets", "Investments", "Current Assets",
+  "Misc. Expenses (ASSET)", "Suspense A/c", "Sales Accounts", "Purchase Accounts", "Direct Incomes", "Direct Expenses", "Indirect Incomes", "Indirect Expenses"];
+const NATURE_AFTER = { Liabilities: "Capital Account", Assets: "Current Assets", Income: "Indirect Incomes", Expenses: "Indirect Expenses" };
+function primaryRank(n) {
+  const i = PRIMARY_ORDER.indexOf(n.name);
+  if (i >= 0) return i;
+  const after = PRIMARY_ORDER.indexOf(NATURE_AFTER[n.nature] || "Suspense A/c");
+  return after + 0.5;  // your own primary groups sit next to Tally's of the same nature
+}
+const tallyOrder = (nodes) => [...nodes].sort((a, b) => primaryRank(a) - primaryRank(b) || a.name.localeCompare(b.name));
+const drCol = (b) => (b > 0 ? amt(b) : "");
+const crCol = (b) => (b < 0 ? amt(b) : "");
+
+function treeRows(nodes, depth, detailed, maxDepth) {
+  const out = [];
+  for (const n of nodes) {
+    out.push({ c: [esc(n.name), drCol(n.balance), crCol(n.balance)], cls: n.type === "group" ? "g" : "", ind: depth,
+      go: n.type === "group" ? () => push(groupSummary(n.id)) : n.id ? () => push(ledgerVouchers(n.id)) : null });
+    if (n.children && n.children.length && (detailed || depth < maxDepth)) out.push(...treeRows(n.children, depth + 1, detailed, maxDepth));
+  }
+  return out;
+}
+
+function trialBalance() {
+  return reportScreen({
+    title: "Trial Balance", period: "asat", detail: true,
+    cols: [{ h: "Particulars" }, { h: "Closing Balance<br>Debit", num: true, w: "180px" }, { h: "<br>Credit", num: true, w: "180px" }],
+    async load(st) {
+      const r = await api("/api/reports/trial-balance?" + qs({ to: S.period.to }));
+      const rows = treeRows(tallyOrder(r.groups), 0, st.detailed, 0);
+      const diff = r.total_debit - r.total_credit;
+      if (diff) rows.push({ c: ["<i>Difference in Opening Balances</i>", diff < 0 ? amt(diff) : "", diff > 0 ? amt(diff) : ""], cls: "sub" });
+      const t = Math.max(r.total_debit, r.total_credit);
+      rows.push({ c: ["Grand Total", amt0(t), amt0(t)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function groupSummary(gid) {
+  const g = S.G.get(gid);
+  return reportScreen({
+    title: "Group Summary", crumb: g ? g.name : "Group", period: "asat", detail: true,
+    sub: () => esc(g ? g.name : ""),
+    cols: [{ h: "Particulars" }, { h: "Closing Balance<br>Debit", num: true, w: "180px" }, { h: "<br>Credit", num: true, w: "180px" }],
+    async load(st) {
+      const n = await api("/api/reports/group-summary?" + qs({ id: gid, to: S.period.to }));
+      const kids = (n.children || []).filter((c) => c.balance || st.detailed);
+      const rows = treeRows(kids, 0, st.detailed, 0);
+      rows.push({ c: ["Grand Total", drCol(n.balance), crCol(n.balance)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function ledgerVouchers(lid) {
+  const l = S.L.get(lid);
+  return reportScreen({
+    title: "Ledger Vouchers", crumb: l ? l.name : "Ledger", detail: true, range: { ...S.period },
+    sub: () => `Ledger: <b>${esc(l ? l.name : "")}</b>`,
+    cols: [{ h: "Date", w: "100px" }, { h: "Particulars" }, { h: "Vch Type", w: "110px" }, { h: "Vch No.", w: "80px" }, { h: "Debit", num: true, w: "140px" }, { h: "Credit", num: true, w: "140px" }],
+    async load(st) {
+      const r = await api("/api/reports/ledger?" + qs({ id: lid, from: st.range.from, to: st.range.to }));
+      const rows = [];
+      for (const x of r.rows) {
+        rows.push({ c: [fmtDate(x.date), `${x.debit ? "To" : "By"} ${esc(x.particulars)}`, esc(x.vtype), esc(x.number), amt(x.debit), amt(x.credit)], go: () => openVoucher(x.voucher_id, x.vtype) });
+        if (st.detailed && x.narration) rows.push({ c: ["", `<i>${esc(x.narration)}</i>`, "", "", "", ""], cls: "sub", sel: false });
+      }
+      rows.push({ c: ["", "Opening Balance", "", "", drCol(r.opening), crCol(r.opening)], cls: "tot" });
+      rows.push({ c: ["", "Current Total", "", "", amt0(r.total_debit), amt0(r.total_credit)], cls: "sub", sel: false });
+      rows.push({ c: ["", "Closing Balance", "", "", drCol(r.closing), crCol(r.closing)], cls: "tot2" });
+      return rows;
+    },
+    buttons: () => [{ k: "Alt+L", t: "Outstanding", fn: () => push(ledgerOutstanding(lid)), off: !(l && l.billwise) }],
+  });
+}
+
+function dayBook() {
+  return reportScreen({
+    title: "Day Book", detail: true, range: { from: S.date, to: S.date },
+    empty: "No vouchers on this date. Press F2 to choose a period.",
+    cols: [{ h: "Date", w: "100px" }, { h: "Particulars" }, { h: "Vch Type", w: "110px" }, { h: "Vch No.", w: "80px" }, { h: "Debit Amount", num: true, w: "140px" }, { h: "Credit Amount", num: true, w: "140px" }],
+    async load(st) {
+      const r = await api("/api/reports/daybook?" + qs({ from: st.range.from, to: st.range.to }));
+      const rows = [];
+      for (const v of r.rows) {
+        let first = v.lines[0];
+        const hs = SINGLE[v.vtype];
+        if (hs && v.lines.length >= 2) {
+          const partyIsHead = v.vtype === "Sales" || v.vtype === "Purchase";
+          first = v.lines.find((x) => (Math.sign(x.amount) === hs) === partyIsHead) || first;
+        }
+        const a = first ? first.amount : 0;
+        rows.push({ c: [fmtDate(v.date), esc(first ? first.ledger : v.particulars), esc(v.vtype), esc(v.number), a > 0 ? amt(a) : "", a < 0 ? amt(a) : ""], go: () => openVoucher(v.id, v.vtype) });
+        if (st.detailed) {
+          v.lines.forEach((ln) => rows.push({ c: ["", `${ln.amount > 0 ? "Dr" : "Cr"} &nbsp; ${esc(ln.ledger)}`, "", "", ln.amount > 0 ? amt(ln.amount) : "", ln.amount < 0 ? amt(ln.amount) : ""], cls: "sub", sel: false, ind: 1 }));
+          if (v.narration) rows.push({ c: ["", `<i>${esc(v.narration)}</i>`, "", "", "", ""], cls: "sub", sel: false, ind: 1 });
+        }
+      }
+      return rows;
+    },
+  });
+}
+
+function billsReport(sign) {
+  return reportScreen({
+    title: sign > 0 ? "Bills Receivable" : "Bills Payable", period: "asat",
+    cols: [{ h: "Date", w: "100px" }, { h: "Ref. No.", w: "110px" }, { h: "Party's Name" }, { h: "Pending Amount", num: true, w: "150px" }, { h: "Due on", w: "100px" }, { h: "Overdue by days", num: true, w: "110px" }],
+    async load() {
+      const r = await api("/api/reports/outstandings?" + qs({ to: S.period.to }));
+      const bills = [];
+      r.parties.forEach((p) => p.bills.forEach((b) => { if (Math.sign(b.amount) === sign) bills.push({ ...b, party: p.ledger, lid: p.ledger_id }); }));
+      bills.sort((a, b) => (a.bill_date < b.bill_date ? -1 : a.bill_date > b.bill_date ? 1 : 0));
+      const rows = bills.map((b) => ({ c: [fmtDate(b.bill_date), esc(b.name), esc(b.party), amt(b.amount), fmtDate(b.due_date), b.overdue_days > 0 ? b.overdue_days : ""], go: () => push(ledgerOutstanding(b.lid)) }));
+      rows.push({ c: ["", "", "Total", amt0(bills.reduce((s, b) => s + b.amount, 0)), "", ""], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function ledgerOutstanding(lid) {
+  const l = S.L.get(lid);
+  return reportScreen({
+    title: "Ledger Outstandings", crumb: l ? l.name : "Ledger", period: "asat",
+    sub: () => `Ledger: <b>${esc(l ? l.name : "")}</b>`,
+    cols: [{ h: "Date", w: "100px" }, { h: "Ref. No." }, { h: "Pending Amount", num: true, w: "170px" }, { h: "Due on", w: "100px" }, { h: "Overdue by days", num: true, w: "110px" }],
+    async load() {
+      const r = await api("/api/reports/outstandings?" + qs({ to: S.period.to, ledger_id: lid }));
+      const p = r.parties[0];
+      const rows = p ? p.bills.map((b) => ({ c: [fmtDate(b.bill_date), esc(b.name), drcr(b.amount), fmtDate(b.due_date), b.overdue_days > 0 ? b.overdue_days : ""] })) : [];
+      rows.push({ c: ["", "Total", drcr(p ? p.total : 0), "", ""], cls: "tot2" });
+      if (p && p.ledger_balance !== p.total) rows.push({ c: ["", "<i>Ledger balance (includes amounts not allocated to bills)</i>", drcr(p.ledger_balance), "", ""], cls: "sub", sel: false });
+      return rows;
+    },
+    buttons: () => [{ k: "Alt+V", t: "Ledger Vouchers", fn: () => push(ledgerVouchers(lid)) }],
+  });
+}
+
+function groupOutstanding(gname) {
+  return reportScreen({
+    title: "Group Outstandings", crumb: gname, period: "asat", detail: true,
+    sub: () => `Group: <b>${esc(gname)}</b>`,
+    cols: [{ h: "Particulars" }, { h: "Pending Amount<br>Debit", num: true, w: "170px" }, { h: "<br>Credit", num: true, w: "170px" }],
+    async load(st) {
+      const r = await api("/api/reports/outstandings?" + qs({ to: S.period.to, group: gname }));
+      const rows = [];
+      for (const p of r.parties) {
+        rows.push({ c: [esc(p.ledger), drCol(p.total), crCol(p.total)], cls: "g", go: () => push(ledgerOutstanding(p.ledger_id)) });
+        if (st.detailed) p.bills.forEach((b) => rows.push({ c: [`${fmtDate(b.bill_date)} &nbsp; ${esc(b.name)}`, drCol(b.amount), crCol(b.amount)], cls: "sub", ind: 1, sel: false }));
+      }
+      rows.push({ c: ["Grand Total", drCol(r.total), crCol(r.total)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function listOfAccounts(groupsOnly) {
+  return reportScreen({
+    title: groupsOnly ? "List of Groups" : "List of Accounts", detail: !groupsOnly,
+    cols: [{ h: "Particulars" }, { h: groupsOnly ? "Ledgers" : "Group", num: groupsOnly, w: "220px" }],
+    async load(st) {
+      const byParent = new Map();
+      S.groups.forEach((g) => byParent.set(g.parent_id || 0, [...(byParent.get(g.parent_id || 0) || []), g]));
+      const counts = new Map();
+      S.ledgers.forEach((l) => counts.set(l.group_id, [...(counts.get(l.group_id) || []), l]));
+      const rows = [];
+      const walk = (pid, d) => (byParent.get(pid) || []).forEach((g) => {
+        rows.push({ c: [esc(g.name), groupsOnly ? (counts.get(g.id) || []).length : esc(g.parent || "Primary")], cls: "g", ind: d,
+          go: () => push(groupsOnly ? groupForm(g) : groupSummary(g.id)) });
+        walk(g.id, d + 1);
+        if (!groupsOnly && st.detailed) (counts.get(g.id) || []).forEach((l) => rows.push({ c: [esc(l.name), esc(g.name)], ind: d + 1, go: () => push(ledgerForm(l.id, true)) }));
+      });
+      walk(0, 0);
+      return rows;
+    },
+  });
+}
+
+function balanceSheet() {
+  return reportScreen({
+    title: "Balance Sheet", period: "asat", detail: true, tform: true,
+    cols: [{ h: "Liabilities" }, { h: `as at ${fmtDate(S.period.to)}` }, { h: "Assets" }, { h: `as at ${fmtDate(S.period.to)}` }],
+    async load(st) {
+      const r = await api("/api/reports/balance-sheet?" + qs({ to: S.period.to }));
+      const rows = [];
+      const side = (nodes, n, flip) => nodes.forEach((g) => {
+        const b = flip ? -g.balance : g.balance;
+        rows.push({ side: n, c: [esc(g.name), b < 0 ? `(-)${amt(b)}` : amt(b)], cls: "g", go: g.id ? () => push(groupSummary(g.id)) : null });
+        if (st.detailed) (g.children || []).forEach((c) => { const cb = flip ? -c.balance : c.balance; rows.push({ side: n, ind: 1, c: [esc(c.name), cb < 0 ? `(-)${amt(cb)}` : amt(cb)], go: c.type === "group" && c.id ? () => push(groupSummary(c.id)) : c.id ? () => push(ledgerVouchers(c.id)) : null }); });
+      });
+      side(tallyOrder(r.liabilities), 0, true);
+      rows.push({ side: 0, c: ["Profit &amp; Loss A/c", r.net_profit < 0 ? `(-)${amt(r.net_profit)}` : amt(r.net_profit)], cls: "g", go: () => push(profitLoss()) });
+      if (r.opening_difference > 0) rows.push({ side: 0, c: ["Diff. in Opening Balances", amt(r.opening_difference)], cls: "g" });
+      side(tallyOrder(r.assets), 1, false);
+      if (r.opening_difference < 0) rows.push({ side: 1, c: ["Diff. in Opening Balances", amt(r.opening_difference)], cls: "g" });
+      rows.push({ side: 0, c: ["Total", amt0(r.total_liabilities)], cls: "tot2" });
+      rows.push({ side: 1, c: ["Total", amt0(r.total_assets)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function profitLoss() {
+  return reportScreen({
+    title: "Profit & Loss A/c", detail: true, tform: true,
+    cols: [{ h: "Particulars" }, { h: "" }, { h: "Particulars" }, { h: "" }],
+    async load(st) {
+      const r = await api("/api/reports/pnl?" + qs({ from: S.period.from, to: S.period.to }));
+      const X = r.sections, rows = [];
+      for (const k of Object.keys(X)) X[k] = tallyOrder(X[k]);
+      const sum = (a) => a.reduce((s, g) => s + g.balance, 0);
+      const grp = (nodes, n, flip) => nodes.forEach((g) => {
+        const b = flip ? -g.balance : g.balance;
+        rows.push({ side: n, c: [esc(g.name), amt(b)], cls: "g", go: () => push(groupSummary(g.id)) });
+        if (st.detailed) (g.children || []).forEach((c) => rows.push({ side: n, ind: 1, c: [esc(c.name), amt(flip ? -c.balance : c.balance)], go: c.type === "group" ? () => push(groupSummary(c.id)) : () => push(ledgerVouchers(c.id)) }));
+      });
+      const gp = r.gross_profit, np = r.net_profit;
+      if (r.opening_stock) rows.push({ side: 0, c: ["Opening Stock", amt(r.opening_stock)], cls: "g" });
+      grp(X.trading_dr, 0, false);
+      if (gp > 0) rows.push({ side: 0, c: ["<i>Gross Profit c/o</i>", amt(gp)], cls: "g" });
+      grp(X.trading_cr, 1, true);
+      if (r.closing_stock) rows.push({ side: 1, c: ["Closing Stock", amt(r.closing_stock)], cls: "g", go: () => push(stockSummary()) });
+      if (gp < 0) rows.push({ side: 1, c: ["<i>Gross Loss c/o</i>", amt(gp)], cls: "g" });
+      const t1 = Math.max(sum(X.trading_dr) + r.opening_stock, -sum(X.trading_cr) + r.closing_stock);
+      rows.push({ side: 0, c: ["", amt0(t1)], cls: "tot" });
+      rows.push({ side: 1, c: ["", amt0(t1)], cls: "tot" });
+      if (gp < 0) rows.push({ side: 0, c: ["<i>Gross Loss b/f</i>", amt(gp)], cls: "g" });
+      grp(X.pl_dr, 0, false);
+      if (np > 0) rows.push({ side: 0, c: ["<b>Nett Profit</b>", amt(np)], cls: "g" });
+      if (gp > 0) rows.push({ side: 1, c: ["<i>Gross Profit b/f</i>", amt(gp)], cls: "g" });
+      grp(X.pl_cr, 1, true);
+      if (np < 0) rows.push({ side: 1, c: ["<b>Nett Loss</b>", amt(np)], cls: "g" });
+      const t2 = sum(X.pl_dr) + Math.max(-gp, 0) + Math.max(np, 0);
+      rows.push({ side: 0, c: ["Total", amt0(t2)], cls: "tot2" });
+      rows.push({ side: 1, c: ["Total", amt0(t2)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+// ------------------------------------------------------------------ keyboard form helpers
+/* Inputs carrying data-nav are visited in page order with Enter; Backspace on an empty field goes back. */
+function navList(root) { return [...root.querySelectorAll("[data-nav]")].filter((x) => !x.disabled && x.offsetParent !== null); }
+function focusEl(x) { if (!x) return; x.focus(); if (x.select && x.tagName === "INPUT") x.select(); }
+function nextField(el, root) { const l = navList(root); focusEl(l[l.indexOf(el) + 1]); }
+function prevField(el, root) { const l = navList(root); focusEl(l[l.indexOf(el) - 1]); }
+function yesNoInput(inp) {
+  inp.addEventListener("keydown", (e) => {
+    if (e.key.length === 1 && /[yn]/i.test(e.key)) { inp.value = e.key.toLowerCase() === "y" ? "Yes" : "No"; e.preventDefault(); }
+    if (e.key === " ") { inp.value = inp.value === "Yes" ? "No" : "Yes"; e.preventDefault(); }
+  });
+}
+
+// ------------------------------------------------------------------ masters: ledger and group forms
+function ledgerForm(lid, readOnly = false) {
+  let L = null, root = null, dirty = false;
+  const s = {
+    title: lid ? (readOnly ? "Ledger Display" : "Ledger Alteration") : "Ledger Creation", crumb: lid ? "Ledger" : "Ledger Creation", ownFocus: true,
+    async render(el) {
+      await refreshMasters();
+      L = lid ? await api("/api/ledgers/" + lid) : { name: "", group_id: S.groups.find((g) => g.name === "Sundry Debtors")?.id, opening: 0, billwise: 1, address: "", phone: "", notes: "" };
+      const g = S.G.get(L.group_id);
+      el.innerHTML = `<div class="frm"><div class="fhead"><b>${esc(s.title)}</b><span class="muted">${lid ? "Ctrl+A to accept · Alt+D to delete" : "Ctrl+A to accept"}</span></div>
+        <div class="row"><label>Name</label><input data-nav data-k="name" style="width:420px" value="${esc(L.name)}"></div>
+        <div class="row"><label>Under</label><input data-nav data-k="under" style="width:300px" value="${esc(g ? g.name : "")}"><span class="cb" data-k="ugrp">${esc(g?.parent ? "(" + g.parent + ")" : "")}</span></div>
+        <div class="row"><label>Maintain balances bill-by-bill</label><input data-nav data-k="bw" style="width:60px" value="${L.billwise ? "Yes" : "No"}"></div>
+        <div class="row"><label>Address</label><textarea data-nav data-k="addr" rows="2" style="max-width:420px">${esc(L.address || "")}</textarea></div>
+        <div class="row"><label>Phone</label><input data-nav data-k="phone" style="width:220px" value="${esc(L.phone || "")}"></div>
+        <div class="row"><label>Notes</label><input data-nav data-k="notes" style="width:420px" value="${esc(L.notes || "")}"></div>
+        <div class="row"><label>Opening Balance</label><input data-nav data-k="ob" class="num" style="width:160px" value="${plain(L.opening)}">
+          <input data-nav data-k="obs" style="width:40px" value="${L.opening < 0 ? "Cr" : "Dr"}"><span class="cb">(on ${fmtDate(S.settings.books_from)})</span></div>
+        ${lid ? `<div class="row"><label>Closing Balance</label><b>${drcr(S.L.get(lid)?.balance || 0) || "0.00"}</b></div>` : ""}</div>`;
+      root = el;
+      const f = (k) => el.querySelector(`[data-k="${k}"]`);
+      if (readOnly) { el.querySelectorAll("[data-nav]").forEach((x) => (x.readOnly = true)); return; }
+      attachList(f("under"), { title: "List of Groups", items: groupItems, onPick: (it) => { L.group_id = it.value.id; f("ugrp").textContent = it.value.parent ? `(${it.value.parent})` : ""; f("bw").value = it.value.billwise ? "Yes" : "No"; nextField(f("under"), el); } });
+      yesNoInput(f("bw"));
+      f("obs").addEventListener("keydown", (e) => { if (/^[dc]$/i.test(e.key)) { f("obs").value = e.key.toLowerCase() === "d" ? "Dr" : "Cr"; e.preventDefault(); } });
+      el.querySelectorAll("[data-nav]").forEach((inp) => {
+        inp.addEventListener("input", () => (dirty = true));
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            if (inp.dataset.k === "under") return;
+            e.preventDefault();
+            if (inp.dataset.k === "obs") return accept(true);
+            nextField(inp, el);
+          } else if (e.key === "Backspace" && !inp.value) { e.preventDefault(); prevField(inp, el); }
+        });
+      });
+      focusEl(f("name"));
+    },
+    buttons: () => readOnly ? [] : [{ k: "Ctrl+A", t: "Accept", fn: () => accept(false) }, lid ? { k: "Alt+D", t: "Delete", fn: del } : null].filter(Boolean),
+    async esc() { if (dirty && !readOnly && !(await ask("Quit without saving?", { title: "Quit?" }))) return; back(); },
+  };
+  async function accept(confirm) {
+    const f = (k) => root.querySelector(`[data-k="${k}"]`);
+    const ob = toPaisa(f("ob").value);
+    if (Number.isNaN(ob)) return toast("Opening balance is not a number", true);
+    if (!f("name").value.trim()) { focusEl(f("name")); return toast("Enter the ledger name", true); }
+    const grp = S.groups.find((g) => g.name.toLowerCase() === f("under").value.trim().toLowerCase());
+    if (!grp) { focusEl(f("under")); return toast("Choose a group from the list", true); }
+    if (confirm && !(await ask("Accept?"))) return;
+    const body = { name: f("name").value.trim(), group_id: grp.id, billwise: f("bw").value === "Yes", address: f("addr").value, phone: f("phone").value, notes: f("notes").value,
+      opening: Math.abs(ob) * (f("obs").value === "Cr" ? -1 : 1) };
+    try {
+      await api(lid ? "/api/ledgers/" + lid : "/api/ledgers", { method: lid ? "PUT" : "POST", json: body });
+      toast(`Ledger "${body.name}" ${lid ? "altered" : "created"}`);
+      await refreshMasters();
+      dirty = false;
+      if (lid) back(); else show();
+    } catch (e) { toast(e.message, true); }
+  }
+  async function del() {
+    if (!(await ask(`Delete ledger "${L.name}"?`, { title: "Delete?" }))) return;
+    try { await api("/api/ledgers/" + lid, { method: "DELETE" }); toast("Deleted"); await refreshMasters(); back(); } catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+function groupForm(group) {
+  let root = null;
+  const s = {
+    title: group ? "Group Alteration" : "Group Creation", ownFocus: true,
+    async render(el) {
+      await refreshMasters();
+      const parent = group ? S.G.get(group.parent_id) : S.groups.find((g) => g.name === "Sundry Debtors");
+      el.innerHTML = `<div class="frm"><div class="fhead"><b>${esc(s.title)}</b><span class="muted">Ctrl+A to accept</span></div>
+        <div class="row"><label>Name</label><input data-nav data-k="name" style="width:380px" value="${esc(group ? group.name : "")}"></div>
+        <div class="row"><label>Under</label><input data-nav data-k="under" style="width:300px" value="${esc(parent ? parent.name : "Primary")}"></div>
+        ${group && group.is_reserved ? `<p class="muted">This is a standard group and cannot be altered.</p>` : ""}</div>`;
+      root = el;
+      const f = (k) => el.querySelector(`[data-k="${k}"]`);
+      if (group && group.is_reserved) { el.querySelectorAll("input").forEach((x) => (x.readOnly = true)); return; }
+      attachList(f("under"), { title: "List of Groups", items: groupItems, onPick: () => accept(true) });
+      f("name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); nextField(f("name"), el); } });
+      focusEl(f("name"));
+    },
+    buttons: () => (group && group.is_reserved ? [] : [{ k: "Ctrl+A", t: "Accept", fn: () => accept(false) }, group ? { k: "Alt+D", t: "Delete", fn: del } : null].filter(Boolean)),
+  };
+  async function accept(confirm) {
+    const f = (k) => root.querySelector(`[data-k="${k}"]`);
+    const p = S.groups.find((g) => g.name.toLowerCase() === f("under").value.trim().toLowerCase());
+    if (!f("name").value.trim()) return toast("Enter the group name", true);
+    if (!p) return toast("Choose a parent group from the list", true);
+    if (confirm && !(await ask("Accept?"))) return;
+    try {
+      await api(group ? "/api/groups/" + group.id : "/api/groups", { method: group ? "PUT" : "POST", json: { name: f("name").value.trim(), parent_id: p.id } });
+      toast("Group saved"); await refreshMasters();
+      if (group) back(); else show();
+    } catch (e) { toast(e.message, true); }
+  }
+  async function del() {
+    if (!(await ask(`Delete group "${group.name}"?`, { title: "Delete?" }))) return;
+    try { await api("/api/groups/" + group.id, { method: "DELETE" }); toast("Deleted"); await refreshMasters(); back(); } catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------ voucher entry
+const VTYPES = [["Contra", "F4"], ["Payment", "F5"], ["Receipt", "F6"], ["Journal", "F7"], ["Sales", "F8"], ["Purchase", "F9"], ["Credit Note", "Ctrl+F8"], ["Debit Note", "Ctrl+F9"]];
+// Single-entry types: the "Account"/party line and its sign (+1 Dr / -1 Cr). Rows take the opposite sign.
+const SINGLE = { Payment: -1, Receipt: 1, Contra: -1, Sales: 1, Purchase: -1 };
+const INVOICE_TYPES = ["Sales", "Purchase"];
+const HEAD_LABEL = { Payment: "Account", Receipt: "Account", Contra: "Account", Sales: "Party's A/c Name", Purchase: "Party's A/c Name" };
+
+function voucherScreen(opt = {}) {
+  let V = null, root = null, dirty = false, busy = false;
+  const isAlter = !!opt.id;
+  const s = {
+    title: isAlter ? "Accounting Voucher Alteration" : "Accounting Voucher Creation", crumb: isAlter ? "Voucher Alteration" : "Voucher Creation", ownFocus: true,
+    async render(el) {
+      root = el;
+      await refreshMasters();
+      if (!V) V = isAlter ? await loadVoucher(opt.id) : await blank(opt.vtype || "Payment", S.date);
+      build();
+    },
+    buttons() {
+      const b = VTYPES.map(([t, k]) => ({ k, t, fn: () => changeType(t), off: isAlter && t !== V?.vtype }));
+      b.push({ k: "Alt+F7", t: "Stock Journal", fn: () => swap(stockJournal()), off: isAlter });
+      b.push({ k: "Alt+I", t: V?.invoice ? "Acct Invoice" : "Item Invoice", fn: toggleInvoice, off: isAlter || !V || !INVOICE_TYPES.includes(V.vtype) });
+      b.push({ k: "Ctrl+A", t: "Accept", fn: () => accept(false) });
+      if (isAlter) b.push({ k: "Alt+D", t: "Delete", fn: del });
+      return b.filter(Boolean);
+    },
+    async esc() {
+      if (dirty && !(await ask("Quit without saving this voucher?", { title: "Quit?" }))) return;
+      back();
+    },
+    changePeriod: () => focusEl(root.querySelector('[data-k="date"]')),  // F2 = Date, as in Tally
+    f2Label: "Date",
+  };
+
+  async function blank(vtype, date, invoice) {
+    const { number } = await api("/api/next-number?" + qs({ vtype }));
+    const single = vtype in SINGLE;
+    if (invoice === undefined) invoice = INVOICE_TYPES.includes(vtype) && S.inv.items.length > 0;
+    return { id: null, vtype, number, date, ref: "", narration: "", single, head: { ledger: "", bills: null },
+      invoice, sled: invoice ? defaultSalesLedger(vtype) : "", stock: invoice ? [newStock()] : [],
+      rows: invoice ? [] : single ? [newRow(-SINGLE[vtype])] : [newRow(vtype === "Credit Note" ? -1 : 1)], tallyItems: [] };
+  }
+  function newRow(side, amount = "") { return { side, ledger: "", amount, bills: null }; }
+  function newStock() { return { item: "", godown: "", qty: "", rate: "", per: "", amount: "" }; }
+  function defaultSalesLedger(vtype) {
+    const want = vtype === "Sales" ? "Sales Accounts" : "Purchase Accounts";
+    const l = S.ledgers.find((x) => x.group_name === want && /^(sale|sales|purchase|purchases)$/i.test(x.name)) || S.ledgers.find((x) => x.group_name === want);
+    return l ? l.name : "";
+  }
+  async function toggleInvoice() {
+    if (isAlter || !INVOICE_TYPES.includes(V.vtype)) return;
+    if (dirty && !(await ask("Switch the invoice mode? Lines entered so far will be cleared.", { title: "Item / Accounting Invoice" }))) return;
+    V = await blank(V.vtype, V.date, !V.invoice);
+    dirty = false; build(); renderButtons();
+  }
+
+  async function loadVoucher(id) {
+    const v = await api("/api/vouchers/" + id);
+    const toRow = (e) => ({ side: e.amount > 0 ? 1 : -1, ledger: e.ledger, amount: plain(e.amount), bills: e.billwise ? e.bills.map((b) => ({ type: b.type, name: b.name, amount: Math.abs(b.amount), due: b.due_date })) : null });
+    const hs = SINGLE[v.vtype];
+    const heads = hs ? v.entries.filter((e) => Math.sign(e.amount) === hs) : [];
+    const V2 = { id, vtype: v.vtype, number: v.number, date: v.date, ref: v.ref || "", narration: v.narration || "", tallyItems: v.items || [], invoice: false, stock: [], sled: "" };
+    if (hs && heads.length === 1 && INVOICE_TYPES.includes(v.vtype) && v.stock && v.stock.length) {
+      const h = toRow(heads[0]);
+      const others = v.entries.filter((e) => e !== heads[0]);
+      const itemsSum = v.stock.reduce((t, x) => t + x.amount, 0);
+      const sl = others.find((e) => Math.abs(e.amount) === itemsSum) || others[0];
+      return { ...V2, single: true, invoice: true, tallyItems: [], head: { ledger: h.ledger, bills: h.bills }, sled: sl ? sl.ledger : "",
+        stock: v.stock.map((x) => { const [r, per] = (x.rate_text || "").split("/"); return { item: x.item, godown: x.godown || "", qty: x.qty_text, rate: r || "", per: per || x.unit, amount: plain(x.amount) }; }),
+        rows: others.filter((e) => e !== sl).map((e) => { const r = toRow(e); r.amount = (Math.sign(e.amount) === hs ? "-" : "") + plain(e.amount); return r; }) };
+    }
+    if (hs && heads.length === 1 && v.entries.length >= 2) {
+      const h = toRow(heads[0]);
+      return { ...V2, single: true, head: { ledger: h.ledger, bills: h.bills }, rows: v.entries.filter((e) => e !== heads[0]).map(toRow) };
+    }
+    return { ...V2, single: false, head: { ledger: "", bills: null }, rows: v.entries.map(toRow) };
+  }
+
+  async function changeType(t) {
+    if (isAlter || t === V.vtype) return;
+    if (dirty && !(await ask(`Change to ${t}? Lines entered so far will be cleared.`, { title: "Change Voucher Type" }))) return;
+    V = await blank(t, V.date);
+    dirty = false;
+    build();
+    renderButtons();
+  }
+
+  const led = (name) => S.LN.get((name || "").trim().toLowerCase());
+  const curBal = (name) => { const l = led(name); return l ? `Cur Bal: ${drcr(l.balance) || "0.00"}` : ""; };
+  const rowSign = (r) => (V.single ? -SINGLE[V.vtype] : r.side);
+  const itemsSum = () => (V.invoice ? V.stock.reduce((t, l) => t + (toPaisa(l.amount) || 0), 0) : 0);
+  const totals = () => {
+    let dr = 0, cr = 0;
+    V.rows.forEach((r) => { const a = toPaisa(r.amount) || 0; if (rowSign(r) > 0) dr += a; else cr += a; });
+    return { dr, cr, diff: dr - cr, items: itemsSum(), sum: itemsSum() + V.rows.reduce((s2, r) => s2 + (toPaisa(r.amount) || 0), 0) };
+  };
+  const billsText = (r) => (r.bills && r.bills.length ? r.bills.map((b) => `${b.type}: ${b.name} ${amt0(b.amount)}`).join(" · ") : "");
+
+  function build() {
+    const single = V.single;
+    const today = V.date;
+    root.innerHTML = `<div class="frm">
+      <div class="fhead"><div><span class="vt">${esc(V.vtype)}</span>No. <input data-nav data-k="number" style="width:80px" value="${esc(V.number)}"></div>
+        <div>Date <input data-nav data-k="date" style="width:110px" value="${esc(fmtDate(today))}"> <span class="muted" data-k="day">${dayName(today)}</span></div></div>
+      <div class="row"><label>${V.vtype === "Purchase" ? "Supplier Inv. No." : "Ref."}</label><input data-nav data-k="ref" style="width:240px" value="${esc(V.ref)}"></div>
+      ${single ? `<div class="row"><label>${HEAD_LABEL[V.vtype]}</label><input data-nav data-k="head" style="width:360px" value="${esc(V.head.ledger)}"><span class="cb" data-k="headbal">${esc(curBal(V.head.ledger))}</span></div>
+        <div class="bills-mini" data-k="headbills" style="margin-left:160px">${esc(billsText(V.head))}</div>` : ""}
+      ${V.invoice ? `<div class="row"><label>${V.vtype} Ledger</label><input data-nav data-k="sled" style="width:360px" value="${esc(V.sled)}"><span class="cb" data-k="sledbal">${esc(curBal(V.sled))}</span></div>
+        <table class="vl"><thead><tr><th>Name of Item</th>${multiGodown() ? '<th style="width:150px">Godown</th>' : ""}<th class="num" style="width:150px">Quantity</th><th class="num" style="width:110px">Rate</th><th style="width:60px">per</th><th class="num" style="width:150px">Amount</th></tr></thead>
+        <tbody data-k="stock"></tbody></table>` : ""}
+      <table class="vl" data-k="extras" ${V.invoice && !V.rows.length ? 'style="display:none"' : ""}><thead><tr>${single ? `<th>${V.invoice ? "Particulars (other charges; enter a discount as minus)" : "Particulars"}</th><th class="num" style="width:180px">Amount</th>` : `<th style="width:48px">Dr/Cr</th><th>Particulars</th><th class="num" style="width:170px">Debit</th><th class="num" style="width:170px">Credit</th>`}</tr></thead>
+      <tbody data-k="rows"></tbody><tfoot><tr class="tot">${single ? `<td></td><td class="num" data-k="t1"></td>` : `<td></td><td data-k="tdiff" class="cr"></td><td class="num" data-k="tdr"></td><td class="num" data-k="tcr"></td>`}</tr></tfoot></table>
+      ${V.invoice ? `<table class="vl"><tr class="tot"><td>Total</td><td class="num" data-k="tinv" style="width:180px"></td></tr></table>` : ""}
+      ${V.tallyItems && V.tallyItems.length ? `<table class="vl"><thead><tr><th>Stock item (from Tally)</th><th>Quantity</th><th>Rate</th><th class="num">Amount</th></tr></thead><tbody>${V.tallyItems.map((i) => `<tr><td>${esc(i.item)}</td><td>${esc(i.qty)}</td><td>${esc(i.rate)}</td><td class="num">${amt(i.amount)}</td></tr>`).join("")}</tbody></table>` : ""}
+      <div class="row" style="margin-top:10px"><label>Narration</label><textarea data-nav data-k="narr" rows="2" style="max-width:640px">${esc(V.narration)}</textarea></div>
+      <p class="muted" style="font-size:12px">Enter moves to the next field · lists open as you type · Enter on an empty Particulars line goes to Narration · Ctrl+A accepts · Esc quits</p></div>`;
+    const tb = root.querySelector('[data-k="rows"]');
+    root.querySelector(".frm").addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && e.target.matches("input[data-nav]") && !e.target.value) { e.preventDefault(); prevField(e.target, root); }
+    });
+    V.rows.forEach((r, i) => tb.append(rowEl(r, i)));
+    if (V.invoice) V.stock.forEach((l) => root.querySelector('[data-k="stock"]').append(stockEl(l)));
+    wireHead();
+    updateTotals();
+    focusEl(V.vtype === "Purchase" && !isAlter ? root.querySelector('[data-k="ref"]') : single ? root.querySelector('[data-k="head"]') : tb.querySelector('[data-f="side"]'));
+  }
+
+  function wireHead() {
+    const f = (k) => root.querySelector(`[data-k="${k}"]`);
+    const date = f("date");
+    date.addEventListener("input", () => { const d = parseDate(date.value, V.date); f("day").textContent = d ? dayName(d) : ""; });
+    for (const k of ["number", "date", "ref"]) {
+      f(k).addEventListener("input", () => (dirty = true));
+      f(k).addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (k === "date") {
+          const d = parseDate(date.value, V.date);
+          if (!d) return toast("Enter a date like 8-12-2026", true);
+          V.date = d; date.value = fmtDate(d); f("day").textContent = dayName(d);
+        }
+        if (k === "number") V.number = f(k).value.trim();
+        if (k === "ref") V.ref = f(k).value;
+        nextField(f(k), root);
+      });
+    }
+    if (V.single) {
+      const h = f("head");
+      attachList(h, { title: "List of Ledger Accounts", items: ledgerItems, onPick: (it) => {
+        V.head.ledger = it.label; V.head.bills = null; dirty = true;
+        f("headbal").textContent = curBal(it.label);
+        focusEl(V.invoice ? f("sled") : root.querySelector('[data-k="rows"] [data-f="ledger"]'));
+      } });
+    }
+    if (V.invoice) {
+      const want = V.vtype === "Sales" ? "Sales Accounts" : "Purchase Accounts";
+      attachList(f("sled"), { title: `List of ${V.vtype} Ledgers`, items: () => ledgerItems().filter((x) => x.value.group_name === want || S.G.get(x.value.group_id)?.parent === want), onPick: (it) => {
+        V.sled = it.label; dirty = true; f("sledbal").textContent = curBal(it.label);
+        focusEl(root.querySelector('[data-k="stock"] [data-f="item"]'));
+      } });
+    }
+    const n = f("narr");
+    n.addEventListener("input", () => { V.narration = n.value; dirty = true; });
+    n.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); V.narration = n.value; accept(true); } });
+  }
+
+  function rowEl(r, i) {
+    const tr = document.createElement("tr");
+    const single = V.single;
+    const amtCell = (side) => (single || r.side === side ? `<input data-nav data-f="amount" class="num" value="${esc(r.amount)}">` : "");
+    tr.innerHTML = single
+      ? `<td><input data-nav data-f="ledger" value="${esc(r.ledger)}"><div class="cb" data-f="bal">${esc(curBal(r.ledger))}</div><div class="bills-mini" data-f="bills">${esc(billsText(r))}</div></td><td>${amtCell(0)}</td>`
+      : `<td><input data-nav data-f="side" class="side" value="${r.side > 0 ? "Dr" : "Cr"}"></td><td><input data-nav data-f="ledger" value="${esc(r.ledger)}"><div class="cb" data-f="bal">${esc(curBal(r.ledger))}</div><div class="bills-mini" data-f="bills">${esc(billsText(r))}</div></td><td>${amtCell(1)}</td><td>${amtCell(-1)}</td>`;
+    const q = (k) => tr.querySelector(`[data-f="${k}"]`);
+    const idx = () => V.rows.indexOf(r);
+    if (!single) {
+      const sd = q("side");
+      sd.addEventListener("keydown", (e) => {
+        if (/^[dcbt]$/i.test(e.key)) { const nv = /[db]/i.test(e.key) ? 1 : -1; e.preventDefault(); if (nv !== r.side) { r.side = nv; redrawRow(); } return; }
+        if (e.key === "Enter") { e.preventDefault(); focusEl(q("ledger")); }
+      });
+    }
+    attachList(q("ledger"), { title: "List of Ledger Accounts", items: ledgerItems,
+      onPick: (it) => {
+        r.ledger = it.label; dirty = true;
+        q("bal").textContent = curBal(it.label);
+        if (!r.amount) {
+          const t = totals();
+          if (!single) { const need = r.side > 0 ? -t.diff : t.diff; if (need > 0) r.amount = plain(need); }
+          q("amount").value = r.amount;
+        }
+        focusEl(q("amount"));
+      },
+      onEmpty: () => {
+        const filled = V.rows.filter((x) => x.ledger && toPaisa(x.amount));
+        if (!filled.length && V.invoice) {
+          V.rows.splice(idx(), 1); tr.remove(); updateTotals();
+          if (!V.rows.length) root.querySelector('[data-k="extras"]').style.display = "none";
+          headBills().then(() => focusEl(root.querySelector('[data-k="narr"]')));
+          return;
+        }
+        if (!filled.length) return toast("Select a ledger", true);
+        // drop this empty line and go to narration
+        if (V.rows.length > 1 && !r.ledger) { V.rows.splice(idx(), 1); tr.remove(); updateTotals(); }
+        headBills().then(() => focusEl(root.querySelector('[data-k="narr"]')));
+      },
+    });
+    const a = q("amount");
+    a.addEventListener("input", () => { r.amount = a.value; dirty = true; updateTotals(); });
+    a.addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const p = toPaisa(a.value);
+      if (Number.isNaN(p) || !p || (p < 0 && !V.invoice)) return toast("Enter an amount", true);
+      r.amount = (p < 0 ? "-" : "") + plain(p); a.value = r.amount; updateTotals();
+      const l = led(r.ledger);
+      if (l && l.billwise) {
+        r.bills = await billWise(l, p * rowSign(r), r.bills);
+        q("bills").textContent = billsText(r);
+      }
+      // next line, as in Tally
+      let nxt = V.rows[idx() + 1];
+      if (!nxt) {
+        const t = totals();
+        if (!single && t.diff === 0) { focusEl(root.querySelector('[data-k="narr"]')); return; }
+        nxt = newRow(single ? r.side : t.diff > 0 ? -1 : 1, single ? "" : plain(Math.abs(t.diff)));
+        V.rows.push(nxt);
+        root.querySelector('[data-k="rows"]').append(rowEl(nxt, V.rows.length - 1));
+        updateTotals();
+      }
+      const ntr = root.querySelectorAll('[data-k="rows"] tr')[idx() + 1];
+      focusEl(ntr.querySelector(single ? '[data-f="ledger"]' : '[data-f="side"]'));
+    });
+    function redrawRow() { const n = rowEl(r, idx()); tr.replaceWith(n); updateTotals(); focusEl(n.querySelector('[data-f="side"]')); }
+    return tr;
+  }
+
+  // Bill-wise details for the party on the Account / Party line (Sales, Purchase, or a party used as the Account)
+  async function headBills() {
+    if (!V.single) return;
+    const h = led(V.head.ledger);
+    if (!h || !h.billwise) return;
+    const total = totals().sum;
+    if (!total) return;
+    const keep = V.head.bills && V.head.bills.reduce((s2, b) => s2 + b.amount, 0) === total ? V.head.bills : null;
+    V.head.bills = await billWise(h, total * SINGLE[V.vtype], keep);
+    root.querySelector('[data-k="headbills"]').textContent = billsText(V.head);
+  }
+
+  // ---- item lines (Name of Item, Godown, Quantity, Rate, per, Amount), as in a Tally item invoice
+  const itemOf = (n) => S.IN.get((n || "").trim().toLowerCase());
+  function stockEl(l) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><input data-nav data-f="item" value="${esc(l.item)}"><div class="cb" data-f="ibal"></div></td>${multiGodown() ? `<td><input data-nav data-f="godown" value="${esc(l.godown)}"></td>` : ""}
+      <td><input data-nav data-f="qty" class="num" value="${esc(l.qty)}"></td><td><input data-nav data-f="rate" class="num" value="${esc(l.rate)}"></td>
+      <td><input data-nav data-f="per" value="${esc(l.per)}"></td><td><input data-nav data-f="amount" class="num" value="${esc(l.amount)}"></td>`;
+    const q = (k) => tr.querySelector(`[data-f="${k}"]`);
+    const showBal = () => { const it = itemOf(l.item); q("ibal").textContent = it ? `In stock: ${it.closing_text || "nil"}` : ""; };
+    showBal();
+    const calc = () => {
+      const it = itemOf(l.item);
+      const qq = it ? parseQty(l.qty, it) : NaN;
+      if (it && qq && !Number.isNaN(qq) && rateNum(l.rate)) { l.amount = plain(Math.round(qtyIn(Math.abs(qq), it, l.per || it.unit) * rateNum(l.rate) * 100)); q("amount").value = l.amount; }
+      updateTotals();
+    };
+    attachList(q("item"), { title: "List of Stock Items", items: itemItems,
+      onPick: (x) => { l.item = x.label; if (!l.per) { l.per = x.value.unit; q("per").value = l.per; } dirty = true; showBal(); focusEl(multiGodown() ? q("godown") : q("qty")); },
+      onEmpty: () => {
+        if (!V.stock.some((x) => x.item && toPaisa(x.amount))) return toast("Enter at least one item, or press Alt+I for an accounting invoice", true);
+        if (V.stock.length > 1 && !l.item) { V.stock.splice(V.stock.indexOf(l), 1); tr.remove(); updateTotals(); }
+        // then any other charges (bilty, cartage, discount) as ledger lines, as in Tally
+        const ex = root.querySelector('[data-k="extras"]');
+        ex.style.display = "";
+        if (!V.rows.length) { const r = newRow(-SINGLE[V.vtype]); V.rows.push(r); root.querySelector('[data-k="rows"]').append(rowEl(r, 0)); }
+        focusEl(root.querySelector('[data-k="rows"] [data-f="ledger"]'));
+      } });
+    if (multiGodown()) attachList(q("godown"), { title: "List of Godowns", items: godownItems, onPick: (x) => { l.godown = x.label; focusEl(q("qty")); } });
+    q("qty").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const it = itemOf(l.item);
+      if (!it) return toast("Select the item first", true);
+      const qq = parseQty(q("qty").value, it);
+      if (Number.isNaN(qq) || qq <= 0) return toast("Enter the quantity, e.g. 120 or 120 KT 25 Kg", true);
+      l.qty = fmtQty(qq, it); q("qty").value = l.qty; dirty = true; calc(); focusEl(q("rate"));
+    });
+    q("rate").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); l.rate = q("rate").value; if (rateNum(l.rate)) { l.rate = NF.format(rateNum(l.rate)); q("rate").value = l.rate; } calc(); focusEl(q("per")); });
+    attachList(q("per"), { title: "Units", items: () => { const it = itemOf(l.item); return it ? [{ label: it.unit, value: it.unit }, ...(compound(it) ? [{ label: it.alt_unit, value: it.alt_unit }] : [])] : []; },
+      onPick: (x) => { l.per = x.label; calc(); focusEl(q("amount")); } });
+    q("amount").addEventListener("input", () => { l.amount = q("amount").value; updateTotals(); });
+    q("amount").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const p = toPaisa(q("amount").value);
+      if (Number.isNaN(p) || p <= 0) return toast("Enter the amount", true);
+      l.amount = plain(p); q("amount").value = l.amount; updateTotals();
+      let n = V.stock[V.stock.indexOf(l) + 1];
+      if (!n) { n = newStock(); V.stock.push(n); root.querySelector('[data-k="stock"]').append(stockEl(n)); }
+      focusEl(root.querySelectorAll('[data-k="stock"] tr')[V.stock.indexOf(n)].querySelector('[data-f="item"]'));
+    });
+    return tr;
+  }
+
+  function updateTotals() {
+    const t = totals();
+    const g = (k) => root.querySelector(`[data-k="${k}"]`);
+    if (V.invoice) g("tinv").textContent = amt0(t.sum);
+    if (V.single) g("t1").textContent = amt0(t.sum - t.items);
+    else { g("tdr").textContent = amt0(t.dr); g("tcr").textContent = amt0(t.cr); g("tdiff").textContent = t.diff ? `Difference ${amt0(t.diff)} ${t.diff > 0 ? "Dr" : "Cr"}` : ""; }
+  }
+
+  /* Bill-wise Details pop-up. Amounts in the dialog are positive; they take the line's sign when saved. */
+  async function billWise(l, signed, existing) {
+    const total = Math.abs(signed);
+    const pend = await api("/api/pending-bills?" + qs({ ledger_id: l.id, exclude_voucher: V.id || 0 }));
+    const against = pend.filter((b) => Math.sign(b.amount) === -Math.sign(signed));
+    const defType = against.length && ["Receipt", "Payment", "Journal", "Credit Note", "Debit Note", "Contra"].includes(V.vtype) ? "Agst Ref" : "New Ref";
+    const rows = existing && existing.length ? existing.map((b) => ({ ...b })) : [];
+    return new Promise((resolve) => {
+      const o = openDialog({ title: `Bill-wise Details for: ${l.name}`, html: `<div class="muted" style="margin-bottom:6px">Upto: <b>${amt0(signed)} ${signed > 0 ? "Dr" : "Cr"}</b></div>
+        <table><thead><tr><th style="width:110px">Type of Ref</th><th>Name</th><th style="width:110px">Due Date</th><th style="width:140px" class="num">Amount</th></tr></thead><tbody></tbody>
+        <tfoot><tr><td></td><td class="muted" data-r="left"></td><td></td><td class="num" data-r="sum"></td></tr></tfoot></table>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Agst Ref picks from pending bills · Esc puts any remainder On Account</p>`, onEsc: () => finish(true) });
+      const dlg = o.el.querySelector(".dlg");
+      dlg.style.minWidth = "620px";
+      const tb = o.el.querySelector("tbody");
+      const used = () => rows.reduce((s2, b) => s2 + (b.amount || 0), 0);
+      const foot = () => { o.el.querySelector('[data-r="sum"]').textContent = amt0(used()); const left = total - used(); o.el.querySelector('[data-r="left"]').textContent = left ? `Remaining: ${amt0(left)}` : "Fully allocated"; };
+      const add = (b) => {
+        rows.push(b);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><input data-b="type" value="${esc(b.type)}"></td><td><input data-b="name" value="${esc(b.name)}"></td><td><input data-b="due" value="${esc(b.due ? fmtDate(b.due) : "")}"></td><td><input data-b="amount" class="num" value="${esc(b.amount ? plain(b.amount) : "")}"></td>`;
+        tb.append(tr);
+        const q = (k) => tr.querySelector(`[data-b="${k}"]`);
+        attachList(q("type"), { title: "Method of Adj.", items: ["Agst Ref", "New Ref", "Advance", "On Account"].map((x) => ({ label: x, value: x })), onPick: (it) => {
+          b.type = it.value;
+          if (b.type === "On Account") { b.name = "On Account"; q("name").value = b.name; focusEl(q("amount")); return; }
+          if (b.type === "New Ref" && !b.name) { b.name = V.vtype === "Purchase" && V.ref ? V.ref : V.number; q("name").value = b.name; }
+          focusEl(q("name"));
+        } });
+        const pendItems = () => against.map((p) => ({ label: p.name, sub: `${amt0(p.amount)} ${p.amount > 0 ? "Dr" : "Cr"} · ${fmtDate(p.bill_date)}`, value: p }));
+        attachList(q("name"), { title: "Pending Bills", items: pendItems, when: () => b.type === "Agst Ref", onPick: (it) => {
+          b.name = it.label;
+          const others = used() - (b.amount || 0);
+          b.amount = Math.min(total - others, Math.abs(it.value.amount));
+          q("amount").value = plain(b.amount); foot();
+          focusEl(q("amount"));
+        } });
+        q("name").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && b.type !== "Agst Ref") { e.preventDefault(); b.name = q("name").value.trim(); if (!b.name) return toast("Enter the bill name", true); focusEl(b.type === "New Ref" ? q("due") : q("amount")); }
+        });
+        q("due").addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (q("due").value.trim()) { const d = parseDate(q("due").value, V.date); if (!d) return toast("Enter a date like 8-1-2027, or leave empty", true); b.due = d; q("due").value = fmtDate(d); } else b.due = null;
+          if (!b.amount) { b.amount = total - used(); q("amount").value = plain(b.amount); }
+          focusEl(q("amount"));
+        });
+        q("amount").addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const p = toPaisa(q("amount").value);
+          if (Number.isNaN(p) || p <= 0) return toast("Enter an amount", true);
+          b.amount = p; q("amount").value = plain(p); foot();
+          if (used() > total) return toast("More than the line amount", true);
+          if (used() === total) return finish(false);
+          add({ type: defType, name: "", amount: total - used(), due: null });
+          focusEl(tb.lastElementChild.querySelector('[data-b="type"]'));
+        });
+        q("amount").addEventListener("input", () => { b.amount = toPaisa(q("amount").value) || 0; foot(); });
+        foot();
+        return tr;
+      };
+      if (rows.length) { const r0 = rows.splice(0); r0.forEach(add); }
+      else add({ type: defType, name: defType === "New Ref" ? (V.vtype === "Purchase" && V.ref ? V.ref : V.number) : "", amount: total, due: null });
+      setTimeout(() => focusEl(tb.querySelector('[data-b="type"]')), 0);
+      function finish(fromEsc) {
+        const clean = rows.filter((b) => b.amount && b.name);
+        const left = total - clean.reduce((s2, b) => s2 + b.amount, 0);
+        if (left > 0) clean.push({ type: "On Account", name: "On Account", amount: left, due: null });
+        if (left < 0) return toast("Bills add up to more than the line amount", true);
+        ovRoot().querySelectorAll(".lp").forEach((x) => x.remove());
+        o.close();
+        resolve(clean);
+      }
+    });
+  }
+
+  function buildBody() {
+    const entries = [];
+    const signBills = (bills, sign) => (bills || []).map((b) => ({ type: b.type, name: b.name, amount: b.amount * sign, due_date: b.due || null }));
+    let total = 0;
+    for (const r of V.rows) {
+      if (!r.ledger && !toPaisa(r.amount)) continue;
+      const l = led(r.ledger);
+      if (!l) throw new Error(`Ledger "${r.ledger}" not found`);
+      const p = toPaisa(r.amount);
+      if (!p || Number.isNaN(p)) throw new Error(`Enter an amount for ${l.name}`);
+      const sg = rowSign(r);
+      total += p;
+      entries.push({ ledger_id: l.id, amount: p * sg, bills: l.billwise ? signBills(r.bills, sg) : [] });
+    }
+    let stock;
+    if (V.invoice) {
+      stock = [];
+      let isum = 0;
+      for (const l of V.stock) {
+        if (!l.item && !l.qty && !toPaisa(l.amount)) continue;
+        const it = itemOf(l.item);
+        if (!it) throw new Error(`Stock item "${l.item}" not found`);
+        const qq = parseQty(l.qty, it);
+        if (!qq || Number.isNaN(qq)) throw new Error(`Enter the quantity for ${it.name}`);
+        const a = toPaisa(l.amount);
+        if (!a || Number.isNaN(a)) throw new Error(`Enter the amount for ${it.name}`);
+        const g = S.GD.get((l.godown || "").toLowerCase());
+        stock.push({ item_id: it.id, godown_id: g ? g.id : null, qty: (V.vtype === "Sales" ? -1 : 1) * Math.abs(qq), amount: a, rate_text: l.rate ? `${l.rate}/${l.per || it.unit}` : "" });
+        isum += a;
+      }
+      if (!stock.length) throw new Error("Enter at least one item");
+      const sl = led(V.sled);
+      if (!sl) throw new Error(`Select the ${V.vtype} ledger`);
+      entries.push({ ledger_id: sl.id, amount: -SINGLE[V.vtype] * isum, bills: [] });
+      total += isum;
+    }
+    if (V.single) {
+      const h = led(V.head.ledger);
+      if (!h) throw new Error(`Select the ${HEAD_LABEL[V.vtype]}`);
+      const sg = SINGLE[V.vtype];
+      let bills = [];
+      if (h.billwise) {
+        bills = V.head.bills && V.head.bills.reduce((s2, b) => s2 + b.amount, 0) === total ? V.head.bills
+          : [{ type: "New Ref", name: V.vtype === "Purchase" && V.ref ? V.ref : V.number, amount: total }];
+        bills = signBills(bills, sg);
+      }
+      entries.unshift({ ledger_id: h.id, amount: total * sg, bills });
+    }
+    const body = { vtype: V.vtype, number: V.number, date: V.date, ref: V.ref, narration: V.narration, entries };
+    if (stock) body.items = stock;
+    return body;
+  }
+
+  async function accept(confirm) {
+    if (busy) return;
+    busy = true;
+    try { await acceptInner(confirm); } finally { busy = false; }
+  }
+  async function acceptInner(confirm) {
+    const f = (k) => root.querySelector(`[data-k="${k}"]`);
+    V.number = f("number").value.trim(); V.ref = f("ref").value; V.narration = f("narr").value;
+    const d = parseDate(f("date").value, V.date);
+    if (!d) return toast("Check the date", true);
+    V.date = d;
+    let body;
+    try { body = buildBody(); } catch (e) { return toast(e.message, true); }
+    if (!V.single) { const t = totals(); if (t.diff) return toast(`Debit and credit differ by ${amt0(t.diff)}`, true); }
+    if (confirm && !(await ask("Accept?"))) return;
+    try {
+      await api(isAlter ? "/api/vouchers/" + V.id : "/api/vouchers", { method: isAlter ? "PUT" : "POST", json: body });
+      toast(`${V.vtype} No. ${V.number} ${isAlter ? "altered" : "saved"}`);
+      S.date = V.date;
+      dirty = false;
+      await refreshMasters();
+      if (V.invoice) await refreshInventory();
+      if (isAlter) back();
+      else { V = await blank(V.vtype, V.date); build(); }
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function del() {
+    if (!(await ask(`Delete ${V.vtype} No. ${V.number}?`, { title: "Delete?" }))) return;
+    try { await api("/api/vouchers/" + V.id, { method: "DELETE" }); toast("Voucher deleted"); await refreshMasters(); dirty = false; back(); }
+    catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------ inventory (Tally model)
+/* Quantities are integers in thousandths of the item's smallest unit (Kg in "KT of 50 Kg"). */
+const compound = (it) => !!(it && it.alt_unit && it.factor);
+const perMain = (it) => Math.round((compound(it) ? it.factor : 1) * 1000);
+const trim3 = (x) => x.toFixed(3).replace(/\.?0+$/, "");
+function fmtQty(q, it) {
+  if (!q || !it) return "";
+  const sign = q < 0 ? "-" : "";
+  q = Math.abs(q);
+  if (compound(it)) {
+    const pm = perMain(it), whole = Math.floor(q / pm), rest = q - whole * pm;
+    return sign + [whole ? `${whole} ${it.unit}` : "", rest ? `${trim3(rest / 1000)} ${it.alt_unit}` : ""].filter(Boolean).join(" ");
+  }
+  return `${sign}${trim3(q / 1000)} ${it.unit}`;
+}
+function parseQty(text, it) {
+  let s = String(text || "").replace(/,/g, "").trim();
+  if (!s) return 0;
+  const neg = s.startsWith("-");
+  s = s.replace(/^-/, "");
+  let total = 0, found = false;
+  for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*([A-Za-z]*)/g)) {
+    found = true;
+    const n = parseFloat(m[1]), u = m[2].toLowerCase();
+    total += compound(it) && u && u === it.alt_unit.toLowerCase() ? n * 1000 : n * perMain(it);
+  }
+  if (!found) return NaN;
+  return (neg ? -1 : 1) * Math.round(total);
+}
+const qtyIn = (q, it, per) => (compound(it) && per && per.toLowerCase() === it.alt_unit.toLowerCase() ? q / 1000 : q / perMain(it));
+const rateNum = (r) => { const n = parseFloat(String(r || "").replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+
+S.inv = { items: [], groups: [], godowns: [] };
+async function refreshInventory() {
+  S.inv = await api("/api/inventory?" + qs({ to: S.period.to > S.date ? S.period.to : S.date }));
+  S.IN = new Map(S.inv.items.map((i) => [i.name.toLowerCase(), i]));
+  S.GD = new Map(S.inv.godowns.map((g) => [g.name.toLowerCase(), g]));
+  S.SG = new Map(S.inv.groups.map((g) => [g.id, g]));
+}
+const itemItems = () => S.inv.items.map((i) => ({ label: i.name, sub: i.closing_text || "nil", value: i }));
+const godownItems = () => S.inv.godowns.map((g) => ({ label: g.name, value: g }));
+const stockGroupItems = () => [{ label: "Primary", sub: "top level", value: { id: null, name: "Primary" } },
+  ...S.inv.groups.map((g) => ({ label: g.name, sub: g.parent_id ? "under " + (S.SG.get(g.parent_id)?.name || "") : "Primary", value: g }))];
+const multiGodown = () => S.inv.godowns.length > 1;
+const openVoucher = (id, vtype) => push(vtype === "Stock Journal" ? stockJournal({ id }) : voucherScreen({ id }));
+
+function inventoryInfo() {
+  return menuScreen("Inventory Info.", [
+    { t: "Stock Groups", h: "G", fn: () => push(menuScreen("Stock Groups", [
+      { sec: "Single Stock Group" },
+      { t: "Create", h: "C", fn: () => push(stockGroupForm(null)) },
+      { t: "Alter", h: "A", fn: async () => { await refreshInventory(); const it = await chooseFrom("List of Stock Groups", stockGroupItems().slice(1)); if (it) push(stockGroupForm(it.value)); } },
+      { sec: "" }, { t: "Quit", h: "Q", fn: back },
+    ])) },
+    { t: "Stock Items", h: "I", fn: () => push(menuScreen("Stock Items", [
+      { sec: "Single Stock Item" },
+      { t: "Create", h: "C", fn: () => push(stockItemForm(null)) },
+      { t: "Display", h: "D", fn: async () => { await refreshInventory(); const it = await chooseFrom("List of Stock Items", itemItems()); if (it) push(stockItemForm(it.value.id, true)); } },
+      { t: "Alter", h: "A", fn: async () => { await refreshInventory(); const it = await chooseFrom("List of Stock Items", itemItems()); if (it) push(stockItemForm(it.value.id)); } },
+      { sec: "" }, { t: "Quit", h: "Q", fn: back },
+    ])) },
+    { t: "Godowns", h: "O", fn: () => push(menuScreen("Godowns", [
+      { t: "Create", h: "C", fn: () => push(godownForm(null)) },
+      { t: "Alter", h: "A", fn: async () => { await refreshInventory(); const it = await chooseFrom("List of Godowns", godownItems()); if (it) push(godownForm(it.value)); } },
+      { sec: "" }, { t: "Quit", h: "Q", fn: back },
+    ])) },
+    { sec: "" },
+    { t: "Quit", h: "Q", fn: back },
+  ]);
+}
+
+function inventoryBooks() {
+  return menuScreen("Inventory Books", [
+    { t: "Stock Item", h: "I", fn: async () => { await refreshInventory(); const it = await chooseFrom("Select Stock Item", itemItems()); if (it) push(itemVouchers(it.value.id)); } },
+    { t: "Godown Summary", h: "G", fn: async () => { await refreshInventory(); const it = await chooseFrom("Select Godown", godownItems()); if (it) push(stockSummary(null, it.value)); } },
+    { t: "Stock Journal Register", h: "J", fn: () => push(dayBookOf("Stock Journal")) },
+    { sec: "" }, { t: "Quit", h: "Q", fn: back },
+  ]);
+}
+
+/* Live Stock Summary (or one stock group, or one godown) — quantities and average-cost values. */
+function stockSummary(groupId = null, godown = null) {
+  return reportScreen({
+    title: godown ? "Godown Summary" : "Stock Summary", crumb: godown ? godown.name : groupId ? S.SG.get(groupId)?.name : "Stock Summary",
+    period: "asat", detail: true,
+    sub: () => (godown ? `Godown: <b>${esc(godown.name)}</b>` : groupId ? `Stock Group: <b>${esc(S.SG.get(groupId)?.name || "")}</b>` : ""),
+    cols: [{ h: "Particulars" }, { h: "Closing Balance<br>Quantity", num: true, w: "170px" }, { h: "<br>Rate", num: true, w: "120px" }, { h: "<br>Value", num: true, w: "170px" }],
+    empty: "No stock items yet. Create them under Inventory Info., or import Tally's Stock Summary.",
+    async load(st) {
+      await refreshInventory();
+      const r = await api("/api/reports/stock-summary?" + qs({ to: S.period.to, godown_id: godown ? godown.id : "" }));
+      const kids = new Map();
+      r.groups.forEach((g) => kids.set(g.parent_id || 0, [...(kids.get(g.parent_id || 0) || []), g]));
+      const byGroup = new Map();
+      r.items.forEach((i) => byGroup.set(i.group_id || 0, [...(byGroup.get(i.group_id || 0) || []), i]));
+      const totalOf = (gid) => (byGroup.get(gid) || []).reduce((s2, i) => s2 + i.value, 0) + (kids.get(gid) || []).reduce((s2, g) => s2 + totalOf(g.id), 0);
+      const rows = [];
+      const itemRow = (i, d) => rows.push({ c: [esc(i.name), esc(i.closing_text), i.closing ? amt(i.rate_main) : "", amt(i.value)], ind: d, go: () => push(itemVouchers(i.id)) });
+      const walk = (gid, d) => {
+        [...(kids.get(gid) || [])].sort((a, b) => a.name.localeCompare(b.name)).forEach((g) => {
+          const t = totalOf(g.id);
+          const items = (byGroup.get(g.id) || []).filter((i) => i.closing || st.detailed);
+          if (!t && !items.length && !st.detailed) return;
+          rows.push({ c: [esc(g.name), "", "", amt(t)], cls: "g", ind: d, go: () => push(stockSummary(g.id, godown)) });
+          walk(g.id, d + 1);
+          items.sort((a, b) => a.name.localeCompare(b.name)).forEach((i) => itemRow(i, d + 1));
+        });
+      };
+      if (groupId) {
+        walk(groupId, 0);
+        (byGroup.get(groupId) || []).filter((i) => i.closing || st.detailed).sort((a, b) => a.name.localeCompare(b.name)).forEach((i) => itemRow(i, 0));
+        rows.push({ c: ["Grand Total", "", "", amt0(totalOf(groupId))], cls: "tot2" });
+      } else {
+        walk(0, 0);
+        (byGroup.get(0) || []).filter((i) => i.closing || st.detailed).sort((a, b) => a.name.localeCompare(b.name)).forEach((i) => itemRow(i, 0));
+        if (r.items.length) rows.push({ c: ["Grand Total", "", "", amt0(r.total)], cls: "tot2" });
+      }
+      return rows;
+    },
+    buttons: () => [{ k: "Alt+I", t: "Stock Item", fn: async () => { const it = await chooseFrom("Select Stock Item", itemItems()); if (it) push(itemVouchers(it.value.id)); } }],
+  });
+}
+
+function itemVouchers(itemId) {
+  const it0 = S.inv.items.find((i) => i.id === itemId);
+  return reportScreen({
+    title: "Stock Item Vouchers", crumb: it0 ? it0.name : "Stock Item", range: { ...S.period },
+    sub: () => `Stock Item: <b>${esc(it0 ? it0.name : "")}</b>`,
+    cols: [{ h: "Date", w: "100px" }, { h: "Particulars" }, { h: "Vch Type", w: "110px" }, { h: "Vch No.", w: "70px" },
+      { h: "Inwards", num: true, w: "140px" }, { h: "Outwards", num: true, w: "140px" }, { h: "Closing", num: true, w: "150px" }],
+    async load(st) {
+      const r = await api("/api/reports/item-vouchers?" + qs({ id: itemId, from: st.range.from, to: st.range.to }));
+      const rows = [{ c: ["", "Opening Balance", "", "", "", "", esc(r.opening_text)], cls: "sub", sel: false }];
+      r.rows.forEach((x) => rows.push({ c: [fmtDate(x.date), esc(x.particulars) + (multiGodown() && x.godown ? ` <span class="muted">(${esc(x.godown)})</span>` : ""), esc(x.vtype), esc(x.number),
+        x.qty > 0 ? esc(x.qty_text) : "", x.qty < 0 ? esc(x.qty_text) : "", esc(x.balance_text)], go: () => openVoucher(x.voucher_id, x.vtype) }));
+      rows.push({ c: ["", "Totals", "", "", esc(r.in_text), esc(r.out_text), ""], cls: "tot" });
+      rows.push({ c: ["", "Closing Balance", "", "", "", "", esc(r.closing_text)], cls: "tot2" });
+      return rows;
+    },
+  });
+}
+
+function dayBookOf(vtype) {
+  return reportScreen({
+    title: `${vtype} Register`, range: { ...S.period }, detail: false,
+    cols: [{ h: "Date", w: "100px" }, { h: "Particulars" }, { h: "Vch Type", w: "110px" }, { h: "Vch No.", w: "80px" }, { h: "Value", num: true, w: "150px" }],
+    async load(st) {
+      const r = await api("/api/reports/daybook?" + qs({ from: st.range.from, to: st.range.to, vtype }));
+      return r.rows.map((v) => ({ c: [fmtDate(v.date), esc(v.particulars), esc(v.vtype), esc(v.number), amt(v.amount)], go: () => openVoucher(v.id, v.vtype) }));
+    },
+  });
+}
+
+// ---------------- stock masters
+function simpleForm({ title, fields, onAccept, onDelete, readOnly }) {
+  let root = null;
+  const s = {
+    title, ownFocus: true,
+    async render(el) {
+      await refreshInventory();
+      el.innerHTML = `<div class="frm"><div class="fhead"><b>${esc(title)}</b><span class="muted">${readOnly ? "" : "Ctrl+A to accept" + (onDelete ? " · Alt+D to delete" : "")}</span></div>
+        ${fields.map((f) => f.html ? f.html : `<div class="row"><label>${esc(f.label)}</label><input data-nav data-k="${f.k}" class="${f.num ? "num" : ""}" style="width:${f.w || "300px"}" value="${esc(f.value ?? "")}"><span class="cb" data-hint="${f.k}">${esc(f.hint || "")}</span></div>`).join("")}</div>`;
+      root = el;
+      if (readOnly) { el.querySelectorAll("input").forEach((x) => (x.readOnly = true)); return; }
+      for (const f of fields) {
+        const inp = el.querySelector(`[data-k="${f.k}"]`);
+        if (!inp) continue;
+        if (f.list) attachList(inp, { title: f.list.title, items: f.list.items, onPick: (it) => { f.list.onPick && f.list.onPick(it, s); nextOrAccept(inp); } });
+        inp.addEventListener("input", () => f.onInput && f.onInput(inp.value, s));
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !f.list) { e.preventDefault(); if (f.onEnter && f.onEnter(inp.value, s) === false) return; nextOrAccept(inp); }
+          else if (e.key === "Backspace" && !inp.value) { e.preventDefault(); prevField(inp, el); }
+        });
+      }
+      focusEl(el.querySelector("[data-nav]"));
+    },
+    val: (k) => root.querySelector(`[data-k="${k}"]`)?.value ?? "",
+    set: (k, v) => { const x = root.querySelector(`[data-k="${k}"]`); if (x) x.value = v; },
+    hint: (k, v) => { const x = root.querySelector(`[data-hint="${k}"]`); if (x) x.textContent = v; },
+    buttons: () => readOnly ? [] : [{ k: "Ctrl+A", t: "Accept", fn: () => accept(false) }, onDelete ? { k: "Alt+D", t: "Delete", fn: async () => { if (await ask("Delete?", { title: "Delete?" })) { try { await onDelete(); toast("Deleted"); await refreshInventory(); back(); } catch (e) { toast(e.message, true); } } } } : null].filter(Boolean),
+  };
+  function nextOrAccept(inp) {
+    const l = navList(root);
+    if (l.indexOf(inp) === l.length - 1) accept(true); else nextField(inp, root);
+  }
+  async function accept(confirm) {
+    if (confirm && !(await ask("Accept?"))) return;
+    try { await onAccept(s); await refreshInventory(); } catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+function stockGroupForm(g) {
+  let parentId = g ? g.parent_id : null;
+  return simpleForm({
+    title: g ? "Stock Group Alteration" : "Stock Group Creation",
+    fields: [{ k: "name", label: "Name", value: g ? g.name : "" },
+      { k: "under", label: "Under", value: g && g.parent_id ? S.SG.get(g.parent_id)?.name : "Primary", list: { title: "List of Stock Groups", items: stockGroupItems, onPick: (it) => (parentId = it.value.id) } }],
+    async onAccept(s) {
+      await api(g ? "/api/stock-groups/" + g.id : "/api/stock-groups", { method: g ? "PUT" : "POST", json: { name: s.val("name").trim(), parent_id: parentId } });
+      toast("Stock group saved");
+      if (g) back(); else show();
+    },
+  });
+}
+
+function godownForm(g) {
+  return simpleForm({
+    title: g ? "Godown Alteration" : "Godown Creation",
+    fields: [{ k: "name", label: "Name", value: g ? g.name : "" }],
+    async onAccept(s) {
+      await api(g ? "/api/godowns/" + g.id : "/api/godowns", { method: g ? "PUT" : "POST", json: { name: s.val("name").trim() } });
+      toast("Godown saved");
+      if (g) back(); else show();
+    },
+  });
+}
+
+function stockItemForm(itemId, readOnly = false) {
+  const it = itemId ? S.inv.items.find((i) => i.id === itemId) : null;
+  let groupId = it ? it.group_id : null;
+  const unitsNow = (s) => ({ unit: s.val("unit").trim() || "Nos", alt_unit: s.val("alt").trim(), factor: rateNum(s.val("factor")) });
+  const recalc = (s) => {
+    const u = unitsNow(s), q = parseQty(s.val("oq"), u), r = rateNum(s.val("or"));
+    if (!Number.isNaN(q) && q && r) s.set("ov", amt0(Math.round(qtyIn(q, u, u.unit) * r * 100)));
+    s.hint("oq", !Number.isNaN(q) && q ? fmtQty(q, u) : "");
+  };
+  return simpleForm({
+    title: itemId ? (readOnly ? "Stock Item Display" : "Stock Item Alteration") : "Stock Item Creation", readOnly,
+    fields: [
+      { k: "name", label: "Name", value: it ? it.name : "", w: "380px" },
+      { k: "under", label: "Under", value: it && it.group_id ? S.SG.get(it.group_id)?.name : "Primary", list: { title: "List of Stock Groups", items: stockGroupItems, onPick: (x) => (groupId = x.value.id) } },
+      { k: "unit", label: "Units", value: it ? it.unit : "KT", w: "90px", hint: "main unit, e.g. KT, Bag, Nos" },
+      { k: "alt", label: "Compound unit: of", value: it ? it.alt_unit : "Kg", w: "90px", hint: "smaller unit, e.g. Kg (leave empty for a simple unit)" },
+      { k: "factor", label: "How many in one", value: it ? (it.factor || "") : "50", w: "90px", num: true, hint: "e.g. 50 Kg in one KT" },
+      { k: "oq", label: "Opening Quantity", value: it && it.op_qty ? fmtQty(it.op_qty, it) : "", w: "180px", onInput: (v, s) => recalc(s) },
+      { k: "or", label: "Rate (per main unit)", value: it && it.op_qty ? amt0(Math.round(it.op_value / qtyIn(it.op_qty, it, it.unit))) : "", w: "140px", num: true, onInput: (v, s) => recalc(s) },
+      { k: "ov", label: "Opening Value", value: it ? plain(it.op_value) : "", w: "160px", num: true },
+      ...(it ? [{ html: `<div class="row"><label>Closing Balance</label><b>${esc(it.closing_text || "nil")}</b>&nbsp; <span class="muted">${amt(it.value)}</span></div>` }] : []),
+    ],
+    async onAccept(s) {
+      const u = unitsNow(s);
+      if (u.alt_unit && !u.factor) throw new Error(`Enter how many ${u.alt_unit} make one ${u.unit}`);
+      if (!u.alt_unit) u.factor = 0;
+      const q = parseQty(s.val("oq"), u);
+      if (Number.isNaN(q)) throw new Error("Can't read the opening quantity");
+      const body = { name: s.val("name").trim(), group_id: groupId, ...u, op_qty: q, op_value: toPaisa(s.val("ov")) || 0 };
+      await api(itemId ? "/api/items/" + itemId : "/api/items", { method: itemId ? "PUT" : "POST", json: body });
+      toast(`Stock item "${body.name}" saved`);
+      if (itemId) back(); else show();
+    },
+    onDelete: itemId ? () => api("/api/items/" + itemId, { method: "DELETE" }) : null,
+  });
+}
+
+// ---------------- Stock Journal (transfers, milling: stock out of one item, into another)
+function stockJournal(opt = {}) {
+  let V = null, root = null, dirty = false, busy = false;
+  const isAlter = !!opt.id;
+  const newLine = () => ({ item: "", godown: "", qty: "", rate: "", amount: "" });
+  const s = {
+    title: isAlter ? "Stock Journal Alteration" : "Stock Journal Creation", crumb: "Stock Journal", ownFocus: true,
+    async render(el) {
+      root = el;
+      await refreshInventory();
+      if (!V) {
+        if (isAlter) {
+          const v = await api("/api/vouchers/" + opt.id);
+          const toL = (x) => ({ item: x.item, godown: x.godown || "", qty: x.qty_text, rate: (x.rate_text || "").split("/")[0], amount: plain(x.amount) });
+          V = { id: opt.id, number: v.number, date: v.date, narration: v.narration || "", src: v.stock.filter((x) => x.qty < 0).map(toL), dst: v.stock.filter((x) => x.qty > 0).map(toL) };
+        } else {
+          const { number } = await api("/api/next-number?" + qs({ vtype: "Stock Journal" }));
+          V = { id: null, number, date: S.date, narration: "", src: [newLine()], dst: [newLine()] };
+        }
+      }
+      build();
+    },
+    buttons: () => [{ k: "Ctrl+A", t: "Accept", fn: () => accept(false) }, isAlter ? { k: "Alt+D", t: "Delete", fn: del } : null].filter(Boolean),
+    async esc() { if (dirty && !(await ask("Quit without saving?", { title: "Quit?" }))) return; back(); },
+    changePeriod: () => focusEl(root.querySelector('[data-k="date"]')), f2Label: "Date",
+  };
+  const itemOf = (n) => S.IN.get((n || "").trim().toLowerCase());
+  const lineVal = (l) => toPaisa(l.amount) || 0;
+  const sum = (a) => a.reduce((t, l) => t + lineVal(l), 0);
+  function build() {
+    root.innerHTML = `<div class="frm"><div class="fhead"><div><span class="vt">Stock Journal</span>No. <input data-nav data-k="number" style="width:80px" value="${esc(V.number)}"></div>
+      <div>Date <input data-nav data-k="date" style="width:110px" value="${esc(fmtDate(V.date))}"> <span class="muted" data-k="day">${dayName(V.date)}</span></div></div>
+      <div class="tform" style="gap:14px;display:grid">
+        ${["src", "dst"].map((side) => `<div><b>${side === "src" ? "Source (Consumption)" : "Destination (Production)"}</b>
+          <table class="vl"><thead><tr><th>Name of Item</th>${multiGodown() ? "<th>Godown</th>" : ""}<th class="num" style="width:130px">Quantity</th><th class="num" style="width:100px">Rate</th><th class="num" style="width:130px">Amount</th></tr></thead>
+          <tbody data-side="${side}"></tbody><tfoot><tr class="tot"><td${multiGodown() ? ' colspan="2"' : ""}></td><td></td><td></td><td class="num" data-tot="${side}"></td></tr></tfoot></table></div>`).join("")}
+      </div>
+      <div class="row" style="margin-top:10px"><label>Narration</label><textarea data-nav data-k="narr" rows="2" style="max-width:640px">${esc(V.narration)}</textarea></div>
+      <p class="muted" style="font-size:12px">Enter on an empty item in Source moves to Destination; on an empty item in Destination, to Narration. The rate defaults to the item's average cost.</p></div>`;
+    const frm = root.querySelector(".frm");
+    frm.addEventListener("keydown", (e) => { if (e.key === "Backspace" && e.target.matches("input[data-nav]") && !e.target.value) { e.preventDefault(); prevField(e.target, root); } });
+    for (const side of ["src", "dst"]) V[side].forEach((l) => root.querySelector(`[data-side="${side}"]`).append(lineEl(side, l)));
+    const f = (k) => root.querySelector(`[data-k="${k}"]`);
+    f("date").addEventListener("input", () => { const d = parseDate(f("date").value, V.date); f("day").textContent = d ? dayName(d) : ""; });
+    for (const k of ["number", "date"]) f(k).addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (k === "date") { const d = parseDate(f("date").value, V.date); if (!d) return toast("Enter a date like 8-12-2026", true); V.date = d; f("date").value = fmtDate(d); }
+      else V.number = f(k).value.trim();
+      nextField(f(k), root);
+    });
+    f("narr").addEventListener("input", () => { V.narration = f("narr").value; dirty = true; });
+    f("narr").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); accept(true); } });
+    totals();
+    focusEl(isAlter ? f("narr") : root.querySelector('[data-side="src"] [data-f="item"]'));
+  }
+  function totals() { for (const side of ["src", "dst"]) root.querySelector(`[data-tot="${side}"]`).textContent = amt0(sum(V[side])); }
+  function lineEl(side, l) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><input data-nav data-f="item" value="${esc(l.item)}"><div class="cb" data-f="bal"></div></td>${multiGodown() ? `<td><input data-nav data-f="godown" value="${esc(l.godown)}"></td>` : ""}
+      <td><input data-nav data-f="qty" class="num" value="${esc(l.qty)}"></td><td><input data-nav data-f="rate" class="num" value="${esc(l.rate)}"></td><td><input data-nav data-f="amount" class="num" value="${esc(l.amount)}"></td>`;
+    const q = (k) => tr.querySelector(`[data-f="${k}"]`);
+    const lines = V[side];
+    const showBal = () => { const it = itemOf(l.item); q("bal").textContent = it ? `Stock: ${it.closing_text || "nil"}` : ""; };
+    showBal();
+    attachList(q("item"), { title: "List of Stock Items", items: itemItems,
+      onPick: (x) => { l.item = x.label; dirty = true; showBal(); if (!l.rate && side === "src" && x.value.rate_main) { l.rate = plain(x.value.rate_main); q("rate").value = l.rate; } focusEl(multiGodown() ? q("godown") : q("qty")); },
+      onEmpty: () => {
+        if (lines.length > 1 && !l.item) { lines.splice(lines.indexOf(l), 1); tr.remove(); }
+        if (side === "src") focusEl(root.querySelector('[data-side="dst"] [data-f="item"]'));
+        else focusEl(root.querySelector('[data-k="narr"]'));
+      } });
+    if (multiGodown()) attachList(q("godown"), { title: "List of Godowns", items: godownItems, onPick: (x) => { l.godown = x.label; focusEl(q("qty")); } });
+    const recompute = () => {
+      const it = itemOf(l.item);
+      const qq = it ? parseQty(l.qty, it) : NaN;
+      if (it && qq && !Number.isNaN(qq) && rateNum(l.rate)) { l.amount = plain(Math.round(qtyIn(Math.abs(qq), it, it.unit) * rateNum(l.rate) * 100)); q("amount").value = l.amount; }
+      totals();
+    };
+    q("qty").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const it = itemOf(l.item);
+      if (!it) return toast("Select a stock item first", true);
+      const qq = parseQty(q("qty").value, it);
+      if (Number.isNaN(qq) || qq <= 0) return toast("Enter the quantity, e.g. 120 or 120 KT 25 Kg", true);
+      l.qty = fmtQty(qq, it); q("qty").value = l.qty; dirty = true;
+      if (side === "dst" && !rateNum(l.rate)) {  // production takes the cost of what was consumed
+        const left = sum(V.src) - sum(V.dst.filter((x) => x !== l));
+        if (left > 0) { l.rate = plain(Math.round(left / qtyIn(qq, it, it.unit))); q("rate").value = l.rate; }
+      }
+      recompute(); focusEl(q("rate"));
+    });
+    q("rate").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); l.rate = q("rate").value; recompute(); focusEl(q("amount")); });
+    q("amount").addEventListener("input", () => { l.amount = q("amount").value; totals(); });
+    q("amount").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const p = toPaisa(q("amount").value);
+      if (Number.isNaN(p)) return toast("Amount is not a number", true);
+      l.amount = plain(p); q("amount").value = l.amount; totals();
+      let n = lines[lines.indexOf(l) + 1];
+      if (!n) { n = newLine(); lines.push(n); root.querySelector(`[data-side="${side}"]`).append(lineEl(side, n)); }
+      focusEl(root.querySelectorAll(`[data-side="${side}"] tr`)[lines.indexOf(n)].querySelector('[data-f="item"]'));
+    });
+    return tr;
+  }
+  async function accept(confirm) {
+    if (busy) return;
+    busy = true;
+    try {
+      const f = (k) => root.querySelector(`[data-k="${k}"]`);
+      V.number = f("number").value.trim(); V.narration = f("narr").value;
+      const d = parseDate(f("date").value, V.date);
+      if (!d) return toast("Check the date", true);
+      V.date = d;
+      const items = [];
+      for (const side of ["src", "dst"]) for (const l of V[side]) {
+        if (!l.item && !l.qty) continue;
+        const it = itemOf(l.item);
+        if (!it) return toast(`Stock item "${l.item}" not found`, true);
+        const qq = parseQty(l.qty, it);
+        if (!qq || Number.isNaN(qq)) return toast(`Enter the quantity for ${it.name}`, true);
+        const g = S.GD.get((l.godown || "").toLowerCase());
+        items.push({ item_id: it.id, godown_id: g ? g.id : null, qty: side === "src" ? -Math.abs(qq) : Math.abs(qq), amount: toPaisa(l.amount) || 0, rate_text: l.rate ? `${l.rate}/${it.unit}` : "" });
+      }
+      if (!items.some((x) => x.qty < 0) && !items.some((x) => x.qty > 0)) return toast("Enter at least one item", true);
+      if (confirm && !(await ask("Accept?"))) return;
+      await api(isAlter ? "/api/vouchers/" + V.id : "/api/vouchers", { method: isAlter ? "PUT" : "POST", json: { vtype: "Stock Journal", number: V.number, date: V.date, narration: V.narration, entries: [], items } });
+      toast(`Stock Journal No. ${V.number} ${isAlter ? "altered" : "saved"}`);
+      dirty = false; S.date = V.date;
+      await refreshInventory();
+      if (isAlter) back(); else { V = null; await s.render(root); }
+    } catch (e) { toast(e.message, true); }
+    finally { busy = false; }
+  }
+  async function del() {
+    if (!(await ask(`Delete Stock Journal No. ${V.number}?`, { title: "Delete?" }))) return;
+    try { await api("/api/vouchers/" + V.id, { method: "DELETE" }); toast("Deleted"); await refreshInventory(); dirty = false; back(); } catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+// ------------------------------------------------------------------ company, import, about
+function companyScreen() {
+  let root = null;
+  const s = {
+    title: "Company Info.", ownFocus: true,
+    async render(el) {
+      S.settings = await api("/api/settings");
+      el.innerHTML = `<div class="frm"><div class="fhead"><b>Company Alteration</b><span class="muted">Ctrl+A to accept</span></div>
+        <div class="row"><label>Name</label><input data-nav data-k="company_name" style="width:420px" value="${esc(S.settings.company_name)}"></div>
+        <div class="row"><label>Address</label><textarea data-nav data-k="address" rows="2" style="max-width:420px">${esc(S.settings.address || "")}</textarea></div>
+        <div class="row"><label>Books beginning from</label><input data-nav data-k="books_from" style="width:120px" value="${esc(fmtDate(S.settings.books_from))}"></div>
+        <div class="row"><label>Closing stock value</label><input data-nav data-k="closing_stock" class="num" style="width:160px" value="${esc(S.settings.closing_stock || "")}"><span class="cb">until stock is tracked here</span></div>
+        ${EMBED ? `<p class="muted">${S.settings.storage === "shared" ? "Changes are saved in this page's database and shared with everyone you give access." : "Changes are not being saved here (no database), so they are lost when you close the page."}</p>`
+          : `<p><a href="/api/backup">Download a backup</a> of all data (keep one every day).</p>`}</div>`;
+      root = el;
+      el.querySelectorAll("[data-nav]").forEach((inp) => inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (inp.dataset.k === "closing_stock") accept(true); else nextField(inp, el); }
+      }));
+      focusEl(el.querySelector("[data-nav]"));
+    },
+    buttons: () => [{ k: "Ctrl+A", t: "Accept", fn: () => accept(false) }],
+  };
+  async function accept(confirm) {
+    const f = (k) => root.querySelector(`[data-k="${k}"]`).value;
+    const bf = parseDate(f("books_from"));
+    if (!bf) return toast("Check the 'books beginning from' date", true);
+    if (confirm && !(await ask("Accept?"))) return;
+    try {
+      await api("/api/settings", { method: "POST", json: { company_name: f("company_name"), address: f("address"), books_from: bf, closing_stock: f("closing_stock") } });
+      S.settings = await api("/api/settings");
+      $("#t-company").textContent = S.settings.company_name;
+      toast("Saved"); back();
+    } catch (e) { toast(e.message, true); }
+  }
+  return s;
+}
+
+function aboutScreen() {
+  return {
+    title: "About this Data",
+    render(el) {
+      const st = S.settings;
+      el.innerHTML = `<div class="imp"><h3>Your Tally data in this test copy</h3>
+        <ul><li>${S.ledgers.length.toLocaleString()} ledgers in ${S.groups.length} groups, with Tally's Trial Balance figures as on ${fmtDate(st.balances_as_of)} as opening balances</li>
+        <li>Unpaid bills from Tally's Receivables and Payables, ready to adjust against in Receipts and Payments</li>
+        <li>Closing stock from Tally's Stock Summary</li></ul>
+        <p>Books here start on <b>${fmtDate(st.books_from)}</b>. ${st.storage === "shared" ? "Everything you enter is saved in this page's database and shared with everyone you give access." : "<b>Changes are not being saved right now</b>, so anything you enter is lost when you close the page."}</p>
+        <p class="muted">Importing Tally files, checking against Tally, printing and backups are in the desktop version.</p></div>`;
+    },
+  };
+}
+
+function importScreen() {
+  return {
+    title: "Import of Data",
+    render(el) {
+      el.innerHTML = `<div class="imp">
+        <p>Export from Tally.ERP 9 with <b>Alt+E → Format: XML (Data Interchange)</b>, then drop the files here. Importing a file again updates instead of duplicating.</p>
+        <ol><li><b>Start fresh from a date:</b> List of Accounts, Trial Balance (Alt+F1), Group Summary of Sundry Debtors/Creditors (Alt+F1), Outstandings Receivables & Payables, Stock Summary.</li>
+        <li><b>Full history:</b> List of Accounts, then Day Book (Alt+F2 for the full period).</li></ol>
+        <label>Tally reports are as on <input type="date" id="asof" value="${esc(S.settings.balances_as_of || S.date)}"></label>
+        <label>Group Summary parties go under <select id="grp">${S.groups.map((g) => `<option ${g.name === "Sundry Debtors" ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
+        <div class="drop" id="drop">Drop Tally XML files here, or <input type="file" id="file" accept=".xml" multiple></div>
+        <div id="results"></div>
+        <h3>Verify against Tally</h3>
+        <p class="muted">Upload a Trial Balance or Group Summary exported from Tally; every name is compared with the balance here.</p>
+        <label>As on <input type="date" id="vdate" value="${esc(S.settings.balances_as_of || S.date)}"></label> <input type="file" id="vfile" accept=".xml">
+        <div id="vresult"></div></div>`;
+      const drop = $("#drop");
+      const handle = async (files) => {
+        for (const f of files) {
+          const box = document.createElement("div");
+          box.className = "res";
+          box.innerHTML = `<b>${esc(f.name)}</b> — importing…`;
+          $("#results").prepend(box);
+          try {
+            const r = await api("/api/import?" + qs({ group: $("#grp").value, as_of: $("#asof").value }), { method: "POST", body: await f.arrayBuffer() });
+            box.innerHTML = `<b>${esc(f.name)}</b> — done${importSummary(r)}`;
+          } catch (e) { box.innerHTML = `<b>${esc(f.name)}</b> — <span class="cr">${esc(e.message)}</span>`; }
+        }
+        await refreshMasters();
+        S.settings = await api("/api/settings");
+      };
+      $("#file").addEventListener("change", (e) => handle(e.target.files));
+      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); handle(e.dataTransfer.files); });
+      $("#vfile").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          const r = await api("/api/verify?" + qs({ to: $("#vdate").value }), { method: "POST", body: await f.arrayBuffer() });
+          const bad = r.rows.filter((x) => !x.ok);
+          $("#vresult").innerHTML = `<p><b>${r.matched}</b> match · ${bad.length ? `<b class="cr">${bad.length} differ</b>` : "<b class='dr'>Everything matches Tally ✓</b>"}</p>
+            ${bad.length ? `<table class="r"><tr><th>Name</th><th>Found as</th><th class="num">Tally</th><th class="num">Here</th></tr>${bad.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.kind}</td><td class="num">${drcr(x.tally)}</td><td class="num">${x.ours === null ? "missing" : drcr(x.ours)}</td></tr>`).join("")}</table>` : ""}`;
+        } catch (err) { $("#vresult").innerHTML = `<p class="cr">${esc(err.message)}</p>`; }
+        e.target.value = "";
+      });
+    },
+  };
+}
+
+function importSummary(r) {
+  const L = [];
+  if (r.kind === "trial_balance") L.push(`Trial Balance: ${r.ledgers_set} ledger balances set as opening balances, ${r.groups_seen} group totals kept for checking` + (r.opening_stock ? ` · opening stock ${amt0(r.opening_stock)}` : ""),
+    r.not_found.length ? `Not found: ${r.not_found.map(esc).join(", ")}` : "All names matched your ledgers");
+  if (r.kind === "report") L.push(`${r.ledgers_set} ledger balances updated · ${r.created} new ledgers · ${r.groups_seen} group lines skipped`);
+  if (r.kind === "bills") L.push(`${r.bills} bills for ${r.parties} parties · Dr ${amt0(r.total_debit)} · Cr ${amt0(r.total_credit)}`, r.created.length ? `New parties: ${r.created.map(esc).join(", ")}` : "All parties matched");
+  if (r.kind === "stock") L.push(`${r.items_in_stock} items in stock of ${r.items} · closing stock ${amt0(r.closing_stock)}`);
+  if (r.kind === "masters") L.push(`${r.groups_created} groups created · ${r.ledgers_created} ledgers created · ${r.ledgers_updated} updated`);
+  const v = r.kind === "vouchers" ? r : r.vouchers;
+  if (v) {
+    L.push(`${v.imported} vouchers imported · ${v.updated} updated` + (v.stock_only ? ` · ${v.stock_only} stock journals` : "") + (v.zero_effect ? ` · ${v.zero_effect} with no net effect` : ""));
+    if (v.first_date) L.push(`Vouchers dated ${fmtDate(v.first_date)} to ${fmtDate(v.last_date)}`);
+    if (v.file_cut_off) L.push(`<b class="cr">File incomplete:</b> it ends part-way through a voucher, so everything after ${fmtDate(v.last_date)} is missing.`);
+    if (v.new_ledgers.length) L.push(`Put under Suspense A/c (not in masters): ${v.new_ledgers.map(esc).join(", ")}`);
+    if (v.unbalanced.length) L.push(`Skipped (unbalanced): ${v.unbalanced.map(esc).join("; ")}`);
+    if (v.errors.length) L.push(`Errors: ${v.errors.map(esc).join("; ")}`);
+  }
+  if (r.differences && Object.keys(r.differences).length) L.push(`Still to reconcile: ` + Object.entries(r.differences).map(([g, x]) => `${esc(g)} ${drcr(x)}`).join(" · "));
+  return `<ul>${L.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+// ------------------------------------------------------------------ boot
+function setStatus() {
+  const el = $("#status");
+  const t = window.HISAAB_STATUS ? window.HISAAB_STATUS() : "";
+  el.textContent = t;
+  el.className = /not saving/i.test(t) ? "off" : "";
+  $("#t-date").textContent = `${dayName(S.date).slice(0, 3)}, ${fmtDate(S.date)}`;
+}
+
+async function refreshAll() {
+  S.settings = await api("/api/settings");
+  $("#t-company").textContent = S.settings.company_name;
+  await refreshMasters();
+  setStatus();
+  const t = cur();
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) || OV.length;
+  if (t && !t.ownFocus && !typing) show();
+}
+
+(async function start() {
+  $("#screen").innerHTML = '<div class="empty">Loading company data…</div>';
+  try { if (window.HISAAB_BEFORE) await window.HISAAB_BEFORE(); } catch (e) { $("#screen").innerHTML = `<div class="empty cr">${esc(e.message)}</div>`; return; }
+  S.settings = await api("/api/settings");
+  S.date = S.settings.today || localToday();
+  S.period = { from: S.settings.books_from || S.date, to: S.date < (S.settings.books_from || S.date) ? S.settings.books_from : S.date };
+  $("#t-company").textContent = S.settings.company_name;
+  await refreshMasters();
+  await refreshInventory();
+  stack.push(gateway());
+  show();
+  setStatus();
+  if (window.HISAAB_AFTER) window.HISAAB_AFTER(refreshAll);
+})();
+
+</script>
+</body>
+</html>

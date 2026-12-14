@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agar-global-calc-v89';
+const CACHE_NAME = 'agar-global-calc-v90';
 const ASSETS = ['./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -11,9 +11,9 @@ self.addEventListener('fetch', e => {
   if (page) {
     // the app page: always try the network first so a new version shows straight away; use the saved copy only when offline
     e.respondWith(fetch(e.request, {cache: 'no-store'}).then(r => {
-      if (r && r.status === 200) { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put('./index.html', copy)); }
+      if (r && r.status === 200) { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, copy)); }
       return r;
-    }).catch(() => caches.match('./index.html').then(c => c || caches.match(e.request))));
+    }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(c => c || caches.match('./index.html'))));
     return;
   }
   e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(r => {

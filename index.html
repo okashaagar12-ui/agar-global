@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0E3B29">
 <script>
 // "Agar Cost" mode (?app=cost): just the cost calculator, installable as its own home-screen icon
-(function(){ try{ if(/[?&]app=cost\b/.test(location.search)){ document.documentElement.classList.add('only-cost'); window.__onlyCost = true;
+(function(){ try{ if(/[?&]quick=1\b/.test(location.search)) document.documentElement.classList.add('quick-cost'); if(/[?&]app=cost\b/.test(location.search)){ document.documentElement.classList.add('only-cost'); window.__onlyCost = true;
   document.addEventListener('DOMContentLoaded', function(){ var m = document.querySelector('link[rel=manifest]'); if(m) m.setAttribute('href', 'manifest-cost.json'); var t = document.querySelector('link[rel=apple-touch-icon]'); if(t) t.setAttribute('href', 'icons/cost-192.png'); document.title = 'Agar Cost'; }); } }catch(e){} })();
 </script>
 <meta name="color-scheme" content="light dark">
@@ -90,6 +90,10 @@ html.only-cost #tabNav,html.only-cost #homeBtn,html.only-cost #homeScreen,html.o
 html.only-cost body{padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important}
 .full-btn{display:none;flex:none;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;align-items:center}
 html.only-cost .full-btn{display:inline-flex}
+/* quick pop-up used by the Android widget: just the result and the three main inputs */
+html.quick-cost .topbar,html.quick-cost #costWorking,html.quick-cost #calculatorView .field-group:not(#rawMaterialGroup):not(.bp-group),html.quick-cost #saveCostBtn,html.quick-cost #byProductMulti{display:none !important}
+html.quick-cost body{padding:0 0 12px !important}
+html.quick-cost .view{padding-top:8px !important}
 .home-btn{flex:none;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 #homeScreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
 #homeScreen[hidden]{display:none}
@@ -763,7 +767,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -840,7 +844,7 @@ body.role-saved .sync-pill{pointer-events:none}
         <div class="unit-input" data-unit="PKR/kg"><input type="number" inputmode="decimal" id="finishedTarget" value="126.67" step="0.01"></div>
       </div>
 
-      <div class="field-group">
+      <div class="field-group bp-group">
         <h3 class="field-label">By-products</h3>
 
         <div id="byProductSingle" class="row">
@@ -2210,6 +2214,20 @@ updateByProductVisibility();
 renderShipFields();
 recalc();
 
+// ============== ANDROID WIDGET BRIDGE ==============
+// Inside the Agar Global Android app, every new cost result is handed to the home-screen widget.
+(function(){
+  if(!window.AgarAndroid || typeof window.AgarAndroid.updateCost !== 'function') return;
+  let t = 0;
+  const send = ()=>{ clearTimeout(t); t = setTimeout(()=>{ try{
+    const g = id=>{ const e = document.getElementById(id); return e ? (e.value !== undefined && e.tagName === 'INPUT' ? e.value : e.textContent) : ''; };
+    window.AgarAndroid.updateCost(JSON.stringify({cost: g('finalCostAmount'), unit: g('costUnit'), label: g('costTotalLabel'), recovery: g('recoveryPct'),
+      raw: g('rawPrice'), byPrice: g('byProductPrice'), volume: g('volumePct'), at: Date.now()}));
+  }catch(e){} }, 300); };
+  const el = document.getElementById('finalCostAmount'); if(el) new MutationObserver(send).observe(el, {childList:true, characterData:true, subtree:true});
+  ['rawPrice','byProductPrice','volumePct'].forEach(id=>{ const e = document.getElementById(id); if(e) e.addEventListener('input', send); });
+  send();
+})();
 // ============== HOME SCREEN (Agar Calculator / Agar ERP) ==============
 (function(){
   const hs = $('homeScreen'); if(!hs) return;

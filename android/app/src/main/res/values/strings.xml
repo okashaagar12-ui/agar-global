@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Agar Global</string>
+    <string name="widget_name">Agar Cost</string>
+    <string name="widget_desc">Final cost per kg, with quick editing</string>
+</resources>

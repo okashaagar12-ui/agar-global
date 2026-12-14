@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0E3B29">
+<script>
+// "Agar Cost" mode (?app=cost): just the cost calculator, installable as its own home-screen icon
+(function(){ try{ if(/[?&]app=cost\b/.test(location.search)){ document.documentElement.classList.add('only-cost'); window.__onlyCost = true;
+  document.addEventListener('DOMContentLoaded', function(){ var m = document.querySelector('link[rel=manifest]'); if(m) m.setAttribute('href', 'manifest-cost.json'); var t = document.querySelector('link[rel=apple-touch-icon]'); if(t) t.setAttribute('href', 'icons/cost-192.png'); document.title = 'Agar Cost'; }); } }catch(e){} })();
+</script>
 <meta name="color-scheme" content="light dark">
 <title>Agar Global — Cost &amp; Selling Calculator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -81,6 +86,10 @@ button{font-family:inherit}
 }
 .brand-sub{display:block;font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.2}
 .status-wrap{flex:none;display:inline-flex;align-items:center;gap:8px}
+html.only-cost #tabNav,html.only-cost #homeBtn,html.only-cost #homeScreen,html.only-cost #presBtn{display:none !important}
+html.only-cost body{padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important}
+.full-btn{display:none;flex:none;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;align-items:center}
+html.only-cost .full-btn{display:inline-flex}
 .home-btn{flex:none;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 #homeScreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
 #homeScreen[hidden]{display:none}
@@ -754,7 +763,7 @@ body.role-saved .sync-pill{pointer-events:none}
     </div>
   </div>
 
-  <div class="status-wrap"><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v13.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -2207,7 +2216,7 @@ recalc();
   const show = on=>{ hs.hidden = !on; };
   let force = false; try{ const u = new URL(location.href); if(u.searchParams.get('home')){ force = true; u.searchParams.delete('home'); history.replaceState(null, '', u.pathname + u.search + u.hash); } }catch(e){}
   let seen = false; try{ seen = sessionStorage.getItem('agarGlobal.homeSeen') === '1'; }catch(e){}
-  if(window.__role === 'saved') seen = true;
+  if(window.__role === 'saved' || window.__onlyCost) seen = true;
   show(force || !seen);
   $('hsCalc').onclick = ()=>{ try{ sessionStorage.setItem('agarGlobal.homeSeen', '1'); }catch(e){} show(false); };
   $('hsErp').onclick = ()=>{ try{ sessionStorage.setItem('agarGlobal.homeSeen', '1'); }catch(e){} location.href = 'erp/'; };
@@ -5915,6 +5924,7 @@ function subscribeReports(db){
 initReportsUI();
 // ---- open the tab (and sheet) that was open last time
 (function restoreView(){
+  if(window.__onlyCost) return;
   try{
     const ls = JSON.parse(localStorage.getItem('agarGlobal.lastSheet') || 'null');
     if(ls && SH_GROUPS[ls.g]){ shGroup = ls.g; if(ls.id && SHEETS[ls.id] && !SHEETS[ls.id].del && SHEETS[ls.id].group === ls.g) shCur = ls.id; }

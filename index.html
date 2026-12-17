@@ -556,6 +556,13 @@ body.sh-full .sh-wrap{top:var(--shtop,190px) !important}
 .sh-fbar #shFx{flex:1}
 .sh-sum{flex:none;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
 .sh-sum:empty{display:none}
+.var-rec{border:1px solid var(--line);background:var(--field);border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:13px;line-height:1.5}
+.var-rec b.t{display:block;font-size:14px;color:var(--accent);margin-bottom:4px}
+.var-rec .g{display:grid;grid-template-columns:auto auto;gap:2px 14px;justify-content:start;margin:6px 0}
+.var-rec .g span:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.var-rec label{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:6px;cursor:pointer}
+.var-rec label input{margin-top:3px}
+.var-rec button{margin-top:8px;font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
 #shFullGrp{display:none;flex:none;width:auto !important;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:0 6px}
 body.sh-ro #shFullGrp{display:block}
 body.sh-ro .sh-ribbon .rbg:not(:first-child),body.sh-ro #shStat,body.sh-ro .sh-fbar,body.sh-ro #shImport,body.sh-ro #shNew,body.sh-ro #shRename,body.sh-ro #shFullImp,body.sh-ro #shFullRow,body.sh-ro #shFullCol,body.sh-ro #shAddRow,body.sh-ro #shAddCol,body.sh-ro #shSyncUp,body.sh-ro #shDedupe,body.sh-ro #shBar{display:none !important}
@@ -828,7 +835,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.3</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.4</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -927,7 +934,8 @@ html.no-splash #splash{display:none}
             </div>
             <button class="btn btn-primary btn-load" id="loadFromRecordBtn" type="button">Load</button>
           </div>
-          <div class="hint" style="margin-bottom:16px;">Brings in each by-product's name and volume %, and sets milling from the invoice rate. You add the prices.</div>
+          <div class="hint" style="margin-bottom:12px;">Brings in the report exactly as it is: head rice %, each by-product's volume % and the shortage. You only enter the prices.</div>
+          <div id="varRecCard" class="var-rec" hidden></div>
 
           <div class="field" style="margin-bottom:14px;">
             <label class="small" for="savedByProductSelect">Add a saved by-product</label>
@@ -1795,6 +1803,7 @@ function updateByProductVisibility(){
   const rows = usesByProductRows();
   $('byProductSingle').style.display = rows ? 'none' : '';
   $('byProductMulti').style.display = rows ? 'block' : 'none';
+  try{ renderVarRec(); }catch(e){}
   // Indirect mode: finished price is the input, raw price is the result
   const indirect = state.direction === 'indirect';
   $('rawMaterialGroup').style.display = indirect ? 'none' : '';
@@ -1845,6 +1854,25 @@ function persistSavedByProducts(){ persistSavedByProductsLocal(); queueNamesUp()
 let savedByProducts = loadSavedByProducts();
 persistSavedByProducts(); // rewrite in the names-only format (drops old saved prices/percentages)
 
+function bpPrices(){ try{ return JSON.parse(localStorage.getItem('agarGlobal.bpPrices') || '{}') || {}; }catch(e){ return {}; } }
+function rememberBpPrice(name, price){ if(!name) return; try{ const m = bpPrices(); m[String(name).trim().toLowerCase()] = price; localStorage.setItem('agarGlobal.bpPrices', JSON.stringify(m)); }catch(e){} }
+function saveVarRec(){ try{ if(state.varRec) localStorage.setItem('agarGlobal.varRec', JSON.stringify(state.varRec)); else localStorage.removeItem('agarGlobal.varRec'); }catch(e){} }
+function renderVarRec(){
+  const el = $('varRecCard'); if(!el) return; const v = state.varRec;
+  if(!v || !usesByProductRows()){ el.hidden = true; el.innerHTML = ''; return; }
+  const pct = x=> v.rawKg ? fmt(x / v.rawKg * 100) + '%' : '—', kg = x=> Math.round(x).toLocaleString('en-US') + ' kg';
+  const loss = v.rawKg - v.headKg - v.byKg;
+  el.hidden = false;
+  el.innerHTML = `<b class="t">Report #${esc(v.no)} · ${esc(v.item)}</b><span class="muted">${esc(v.party)}${v.date ? ' · ' + esc(v.date) : ''}</span>
+    <div class="g"><span>Raw rice</span><span>${kg(v.rawKg)}</span>
+    <span>${esc(v.fin)}</span><span>${kg(v.headKg)} · ${pct(v.headKg)}</span>
+    <span>By-products</span><span>${kg(v.byKg)} · ${pct(v.byKg)}</span>
+    <span>${loss >= 0 ? 'Shortage' : 'Gain'}</span><span>${kg(Math.abs(loss))} · ${pct(Math.abs(loss))}</span></div>
+    <label><input type="checkbox" id="varRecUse" ${v.use !== false ? 'checked' : ''}> <span>Use the report's head rice ${pct(v.headKg)} as recovery, so the shortage is costed too (otherwise recovery = 100 − by-products)</span></label>
+    <button type="button" id="varRecClear">Clear report</button>`;
+  $('varRecUse').onchange = e=>{ v.use = e.target.checked; saveVarRec(); recalc(); };
+  $('varRecClear').onclick = ()=>{ state.varRec = null; saveVarRec(); renderVarRec(); recalc(); };
+}
 function renderByProductRows(){
   const c = $('byProductRows');
   c.innerHTML = '';
@@ -1868,6 +1896,7 @@ function renderByProductRows(){
       const field = e.target.dataset.field;
       const row = state.byProductRows.find(r=>r.id===id);
       row[field] = field==='name' ? e.target.value : (parseFloat(e.target.value)||0);
+      if(field === 'price') rememberBpPrice(row.name, row[field]);
       recalc();
     };
   });
@@ -1949,20 +1978,17 @@ document.getElementById('loadFromRecordBtn').onclick = ()=>{
     });
   }
 
-  const newRows = (rec.by||[]).map(r=>{
-    const w = r.manualMode ? (r.manualWeight||0) : (r.qty||0)*(r.bagWeight||0);
-    const netWt = w-(r.less||0);
-    const ratio = rawNetTotal ? (netWt/rawNetTotal*100) : 0;
-    return {id: rowId++, name: r.product||'', price:0, volumePct: Math.round(ratio*100)/100};
-  });
+  const wOf = r=> (r.manualMode ? (r.manualWeight||0) : (r.qty||0)*(r.bagWeight||0)) - (r.less||0);
+  const prices = bpPrices(), groups = new Map();
+  (rec.by||[]).forEach(r=>{ const n = String(r.product||'').trim() || 'By-product'; groups.set(n, (groups.get(n)||0) + wOf(r)); });
+  const newRows = [...groups.entries()].map(([name, w])=>({id: rowId++, name, price: prices[name.toLowerCase()] || 0, volumePct: rawNetTotal ? Math.round(w / rawNetTotal * 10000) / 100 : 0}));
   if(newRows.length){ state.byProductRows = newRows; }
-
-  if(rec.inv && rec.inv.length && rec.inv[0].rate){
-    state.milling = rec.inv[0].rate;
-    const millingInput = $('milling');
-    if(millingInput) millingInput.value = state.milling;
-  }
-
+  const headKg = (rec.fin||[]).reduce((t, r)=> t + wOf(r), 0), byKg = [...groups.values()].reduce((t, w)=> t + w, 0);
+  const finNames = [...new Set((rec.fin||[]).map(r=> String(r.product||'').trim()).filter(Boolean))];
+  const items = [...new Set((rec.raw||[]).map(r=> String(r.product||'').replace(/\s*\(lot[^)]*\)\s*$/i,'').trim()).filter(Boolean))];
+  state.varRec = {id: rec.id, no: rec.processNo || '', party: rec.party || '', date: rec.date || '', item: items.join(' + '), fin: finNames.join(' + ') || 'Head rice',
+    rawKg: rawNetTotal, headKg, byKg, headPct: rawNetTotal ? Math.round(headKg / rawNetTotal * 1e6) / 1e4 : 0, use: true};
+  saveVarRec(); renderVarRec();
   renderByProductRows();
   recalc();
 
@@ -2120,7 +2146,10 @@ function renderShipFields(){
 }
 function freightPerTon(){ return state.freightTons > 0 ? state.freightUsd / state.freightTons : 0; }
 
+// Variable mode with a loaded processing report: recovery is the report's own head rice %, so the shortage is costed too.
+function recRecovery(){ return usesByProductRows() && state.varRec && state.varRec.use !== false && state.varRec.headPct > 0 ? state.varRec : null; }
 function computeCost(){
+  const RR = recRecovery();
   if(state.direction === 'indirect'){
     let byProductAmt, divisorSourcePct;
     if(usesByProductRows()){
@@ -2130,7 +2159,7 @@ function computeCost(){
       byProductAmt = state.byProductPrice * state.volumePct;
       divisorSourcePct = state.volumePct;
     }
-    const divisor = 100 - divisorSourcePct;
+    const divisor = RR ? RR.headPct : 100 - divisorSourcePct;
     const finalCost = state.finishedTarget;            // the known finished rice price
     const step1 = finalCost * divisor;
     const step2 = step1 + byProductAmt;
@@ -2155,7 +2184,7 @@ function computeCost(){
   }
 
   const step2 = step1 - byProductAmt;
-  const divisor = 100 - divisorSourcePct;
+  const divisor = RR ? RR.headPct : 100 - divisorSourcePct;
   const finalCost = divisor !== 0 ? step2/divisor : 0;
   return {rawCost, step1, byProductAmt, step2, divisor, finalCost, divisorSourcePct};
 }
@@ -2182,7 +2211,7 @@ function indirectLedgerHtml(cost){
   const maunds = state.mode === 'maunds';
   let h = '';
   h += line('Finished rice price', ' ', fmt(cost.finalCost));
-  h += line(`Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '×', fmt(cost.divisor));
+  h += line(recRecovery() ? `Head rice in report #${esc(state.varRec.no || '')}` : `Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '×', fmt(cost.divisor));
   h += sub('Subtotal', cost.step1);
   if(usesByProductRows()){
     state.byProductRows.forEach(row=>{
@@ -2231,7 +2260,7 @@ function recalc(){
     html += line(`By-product (${fmt(state.byProductPrice)} × ${fmt(state.volumePct)}%)`, '−', fmt(cost.byProductAmt));
   }
   html += `<div class="ledger-line" style="border-top:1px dashed var(--line);margin-top:2px;padding-top:6px;"><span>Subtotal</span><span class="val">${fmt(cost.step2)}</span></div>`;
-  html += line(`Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '÷', fmt(cost.divisor));
+  html += line(recRecovery() ? `Head rice in report #${esc(state.varRec.no || '')}` : `Recovery (100 − ${fmt(cost.divisorSourcePct)})`, '÷', fmt(cost.divisor));
   }
   $('costLedgerLines').innerHTML = html;
   if(state.direction === 'indirect'){
@@ -2276,10 +2305,12 @@ function recalc(){
   updateRateNote();
 }
 
+try{ const vr = JSON.parse(localStorage.getItem('agarGlobal.varRec') || 'null'); if(vr && vr.headPct) state.varRec = vr; }catch(e){}
 updateModeHint();
 updateFreightVisibility();
 updateByProductVisibility();
 renderShipFields();
+renderVarRec();
 recalc();
 
 // ============== ANDROID WIDGET BRIDGE ==============

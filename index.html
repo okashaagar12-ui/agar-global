@@ -835,7 +835,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.7</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -944,6 +944,11 @@ html.no-splash #splash{display:none}
           </div>
 
           <div id="byProductRows"></div>
+          <div style="margin:4px 0 10px;">
+            <label class="small" for="lossPct">Weight loss</label>
+            <div class="unit-input" data-unit="%"><input type="number" inputmode="decimal" id="lossPct" value="0" min="0" step="0.01"></div>
+            <div class="hint" id="lossHint" style="margin-top:4px;"></div>
+          </div>
           <div class="subtotal" id="byAvgBox" style="margin:4px 0 12px;"><span>Average by-product price<br><small id="byAvgNote" class="muted" style="font-weight:400;font-size:12px"></small></span><b id="byAvg">0.00</b></div>
           <button class="add-row-btn" id="addByProductRow" type="button">+ Add blank by-product</button>
           <div class="hint">Tap the bookmark on a row to remember that by-product's name for next time. Prices and percentages are not saved.</div>
@@ -1724,6 +1729,7 @@ let state = {
   byProductPrice: 40,
   volumePct: 25,
   byProductRows: [{id:1, name:'', price:40, volumePct:25}],
+  lossPct: 0,
   milling: 5,
   freight: 0,
   finishedTarget: 126.67, // Indirect mode: the known finished rice price
@@ -1840,6 +1846,7 @@ function updateModeHint(){
 
 $('rawPrice').oninput = e=>{ state.rawPrice = parseFloat(e.target.value)||0; recalc(); };
 $('finishedTarget').oninput = e=>{ state.finishedTarget = parseFloat(e.target.value)||0; recalc(); };
+$('lossPct').oninput = e=>{ state.lossPct = Math.max(0, parseFloat(e.target.value) || 0); recalc(); };
 $('byProductPrice').oninput = e=>{ state.byProductPrice = parseFloat(e.target.value)||0; recalc(); };
 $('volumePct').oninput = e=>{ state.volumePct = parseFloat(e.target.value)||0; recalc(); };
 
@@ -1878,7 +1885,7 @@ function renderVarRec(){
     <span>${esc(v.fin)}</span><span>${kg(v.headKg)} · ${pct(v.headKg)}</span>
     <span>By-products</span><span>${kg(v.byKg)} · ${pct(v.byKg)}</span>
     <span>${loss >= 0 ? 'Shortage' : 'Gain'}</span><span>${kg(Math.abs(loss))} · ${pct(Math.abs(loss))}</span></div>
-    <label><input type="checkbox" id="varRecUse" ${v.use !== false ? 'checked' : ''}> <span>Use the report's head rice ${pct(v.headKg)} as recovery, so the shortage is costed too (otherwise recovery = 100 − by-products)</span></label>
+    <label><input type="checkbox" id="varRecUse" ${v.use !== false ? 'checked' : ''}> <span>Use the report's head rice ${pct(v.headKg)} as recovery, so the shortage is costed too (otherwise recovery = 100 − by-products − the weight loss you enter)</span></label>
     <button type="button" id="varRecClear">Clear report</button>`;
   $('varRecUse').onchange = e=>{ v.use = e.target.checked; saveVarRec(); recalc(); };
   $('varRecClear').onclick = ()=>{ state.varRec = null; saveVarRec(); renderVarRec(); recalc(); };
@@ -2164,7 +2171,7 @@ function computeCost(){
     let byProductAmt, divisorSourcePct;
     if(usesByProductRows()){
       byProductAmt = state.byProductRows.reduce((s,r)=> s + (r.price||0)*(r.volumePct||0), 0);
-      divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0);
+      divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0) + (RR ? 0 : lossOf(state));
     } else {
       byProductAmt = state.byProductPrice * state.volumePct;
       divisorSourcePct = state.volumePct;
@@ -2187,7 +2194,7 @@ function computeCost(){
   let byProductAmt, divisorSourcePct;
   if(usesByProductRows()){
     byProductAmt = state.byProductRows.reduce((s,r)=> s + (r.price||0)*(r.volumePct||0), 0);
-    divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0);
+    divisorSourcePct = state.byProductRows.reduce((s,r)=> s + (r.volumePct||0), 0) + (RR ? 0 : lossOf(state));
   } else {
     byProductAmt = state.byProductPrice * state.volumePct;
     divisorSourcePct = state.volumePct;
@@ -2244,19 +2251,29 @@ function indirectLedgerHtml(cost){
   return h;
 }
 
-/* Average by-product price, weighted by each one's volume: total value ÷ total volume, the same value the cost uses. */
-function byProductAverage(rows){
-  const used = (rows || []).filter(r=> (r.volumePct || 0) > 0), pct = used.reduce((s,r)=> s + r.volumePct, 0);
-  return {pct, avg: pct > 0 ? used.reduce((s,r)=> s + (r.price || 0) * r.volumePct, 0) / pct : 0, blank: used.filter(r=> !(r.price > 0)).length};
+/* Weight loss %. With a report in use it is what the report leaves over: 100 − head rice − by-products. */
+function lossOf(st){
+  const rows = (st.byProductRows || []).reduce((s,r)=> s + (r.volumePct || 0), 0), v = st.varRec;
+  if(v && v.use !== false && v.headPct > 0) return Math.max(0, 100 - v.headPct - rows);
+  return Math.max(0, Number(st.lossPct) || 0);
+}
+/* Average by-product price: total by-product value ÷ (by-products + weight loss). The lost weight earns nothing, so it lowers the average. */
+function byProductAverage(st){
+  const used = (st.byProductRows || []).filter(r=> (r.volumePct || 0) > 0), pct = used.reduce((s,r)=> s + r.volumePct, 0), val = used.reduce((s,r)=> s + (r.price || 0) * r.volumePct, 0);
+  let loss = lossOf(st); if(loss < 0.005) loss = 0;
+  return {pct, loss, avg: pct > 0 ? val / (pct + loss) : 0, sold: pct > 0 ? val / pct : 0, blank: used.filter(r=> !(r.price > 0)).length};
 }
 function byProductAvgLine(){
-  const a = byProductAverage(state.byProductRows);
-  return a.pct > 0 ? `<div class="ledger-line"><span>Average by-product price (${fmt(a.pct)}%)</span><span class="val">${fmt(a.avg)}</span></div>` : '';
+  const a = byProductAverage(state);
+  return a.pct > 0 ? `<div class="ledger-line"><span>Average by-product price${a.loss ? ' with weight loss' : ''} (${fmt(a.pct + a.loss)}%)</span><span class="val">${fmt(a.avg)}</span></div>` : '';
 }
 function renderByAvg(){
-  const a = byProductAverage(state.byProductRows);
+  const a = byProductAverage(state), rec = recRecovery(), box = $('lossPct');
+  if(rec) box.value = a.loss.toFixed(2); else if((parseFloat(box.value) || 0) !== (state.lossPct || 0)) box.value = state.lossPct || 0;
+  box.disabled = !!rec;
+  $('lossHint').textContent = rec ? 'Taken from report #' + (state.varRec.no || '') + ': 100 − head rice − by-products.' : 'Weight lost in milling. It earns nothing, so it raises the cost.';
   $('byAvg').textContent = fmt(a.avg);
-  $('byAvgNote').textContent = a.pct > 0 ? 'PKR per kg on ' + fmt(a.pct) + '% volume' + (a.blank ? ' · ' + a.blank + ' without a price, counted as 0' : '') : 'Enter prices and volumes above';
+  $('byAvgNote').textContent = a.pct > 0 ? 'PKR per kg on ' + fmt(a.pct) + '% by-products' + (a.loss ? ' + ' + fmt(a.loss) + '% weight loss · without loss ' + fmt(a.sold) : '') + (a.blank ? ' · ' + a.blank + ' without a price, counted as 0' : '') : 'Enter prices and volumes above';
 }
 function recalc(){
   renderByAvg();
@@ -3947,6 +3964,7 @@ function applyCalcSnapshot(item){
   clickBtn('#dirSeg button[data-dir="' + sn.direction + '"]');
   clickBtn('#modeSeg button[data-mode="' + sn.mode + '"]');
   if(sn.mode === 'variable'){
+    state.lossPct = Math.max(0, Number(sn.lossPct) || 0);
     clickBtn('#varUnitSeg button[data-vu="' + (sn.varUnit === 'maund' ? 'maund' : 'kg') + '"]');
     state.varRec = sn.varRec ? JSON.parse(JSON.stringify(sn.varRec)) : null; saveVarRec(); renderVarRec();
   }
@@ -4013,7 +4031,7 @@ function renderSavedCalcs(){
       meta = 'Direct · ' + sm.mode + ' · raw ' + fmt(sm.rawPrice);
     }
     const sst = x.snap && x.snap.state;
-    if(x.kind !== 'offer' && sst){ const a = sm.mode === 'variable' ? byProductAverage(sst.byProductRows) : null; if(a ? a.pct > 0 : sst.byProductPrice > 0) meta += ' · ' + (a ? 'average by-product ' + fmt(a.avg) + ' (' + fmt(a.pct) + '%)' : 'by-product ' + fmt(sst.byProductPrice)); }
+    if(x.kind !== 'offer' && sst){ const a = sm.mode === 'variable' ? byProductAverage(sst) : null; if(a ? a.pct > 0 : sst.byProductPrice > 0) meta += ' · ' + (a ? 'average by-product ' + fmt(a.avg) + (a.loss ? ' with ' + fmt(a.loss) + '% weight loss' : '') + ' (' + fmt(a.pct + a.loss) + '%)' : 'by-product ' + fmt(sst.byProductPrice)); }
     card.innerHTML = '<div class="q-top"><span class="q-name">' + (esc(x.name) || (x.kind === 'offer' ? '(no buyer)' : 'Cost calculation')) + '</span><span class="q-date">' + esc(x.date) + '</span></div>' +
       '<div class="q-big">' + big + '</div><div class="q-meta">' + esc(meta) + '</div>' +
       (x.note ? '<div class="q-note">' + esc(x.note) + '</div>' : '') +

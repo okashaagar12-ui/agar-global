@@ -83,6 +83,8 @@ table.r { width: 100%; border-collapse: collapse; background: var(--panel); }
 table.r th { position: sticky; top: 44px; background: var(--soft); border-bottom: 1px solid var(--line); padding: 4px 10px; font-weight: 600; font-size: 12px; text-align: left; z-index: 1; }
 table.r th.num { text-align: right; }
 table.r td { padding: 2px 10px; border: 0; vertical-align: top; }
+table.r.wide { font-size: 12px; }
+table.r.wide th, table.r.wide td { padding-left: 5px; padding-right: 5px; }
 table.r tr.g td:first-child { font-weight: 700; }
 table.r tr.sub td { color: var(--muted); font-style: italic; font-size: 12px; }
 table.r tr.tot td { border-top: 1px solid var(--ink); font-weight: 700; padding-top: 4px; }
@@ -1775,7 +1777,7 @@ function reportScreen(cfg) {
         <div class="s" style="text-align:right">${esc(cfg.title)}<br>${periodText(cfg, st)}</div></div>`;
       if (cfg.tform) { el.innerHTML = `<div class="rep">${head}${renderTForm(st.rows, cfg)}</div>`; }
       else {
-        el.innerHTML = `<div class="rep">${head}<table class="r"><thead><tr>${cfg.cols.map((c) => `<th class="${c.num ? "num" : ""}"${c.w ? ` style="width:${c.w}"` : cfg.cols.length > 6 && /^Particulars/.test(c.h) ? ' style="min-width:190px"' : ""}>${c.h}</th>`).join("")}</tr></thead><tbody>
+        el.innerHTML = `<div class="rep">${head}<table class="r${cfg.cols.length > 9 ? " wide" : ""}"><thead><tr>${cfg.cols.map((c) => `<th class="${c.num ? "num" : ""}"${c.w ? ` style="width:${c.w}"` : cfg.cols.length > 6 && /^Particulars/.test(c.h) ? ' style="min-width:190px"' : ""}>${c.h}</th>`).join("")}</tr></thead><tbody>
           ${st.rows.map((r, i) => `<tr data-i="${i}" class="${r.cls || ""} ${r.ind ? "ind" + Math.min(r.ind, 4) : ""}">${r.c.map((x, j) => `<td class="${cfg.cols[j]?.num ? "num" : ""}"${/^(Date|Due on)$/.test(cfg.cols[j]?.h) ? ' style="white-space:nowrap"' : ""}>${x ?? ""}</td>`).join("")}</tr>`).join("")}
           </tbody></table>${st.rows.length ? "" : `<div class="empty">${cfg.empty || "Nothing to show for this period. Press F2 to change it."}</div>`}</div>`;
       }

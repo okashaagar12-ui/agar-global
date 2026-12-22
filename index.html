@@ -835,7 +835,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.5</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.6</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -944,6 +944,7 @@ html.no-splash #splash{display:none}
           </div>
 
           <div id="byProductRows"></div>
+          <div class="subtotal" id="byAvgBox" style="margin:4px 0 12px;"><span>Average by-product price<br><small id="byAvgNote" class="muted" style="font-weight:400;font-size:12px"></small></span><b id="byAvg">0.00</b></div>
           <button class="add-row-btn" id="addByProductRow" type="button">+ Add blank by-product</button>
           <div class="hint">Tap the bookmark on a row to remember that by-product's name for next time. Prices and percentages are not saved.</div>
         </div>
@@ -2227,6 +2228,7 @@ function indirectLedgerHtml(cost){
       const label = row.name && row.name.trim() ? row.name.trim() : 'By-product';
       h += line(`${label} (${fmt(row.price)} × ${fmt(row.volumePct)}%)`, '+', fmt((row.price||0)*(row.volumePct||0)));
     });
+    h += byProductAvgLine();
   } else {
     h += line(`By-product (${fmt(state.byProductPrice)} × ${fmt(state.volumePct)}%)`, '+', fmt(cost.byProductAmt));
   }
@@ -2242,7 +2244,22 @@ function indirectLedgerHtml(cost){
   return h;
 }
 
+/* Average by-product price, weighted by each one's volume: total value ÷ total volume, the same value the cost uses. */
+function byProductAverage(rows){
+  const used = (rows || []).filter(r=> (r.volumePct || 0) > 0), pct = used.reduce((s,r)=> s + r.volumePct, 0);
+  return {pct, avg: pct > 0 ? used.reduce((s,r)=> s + (r.price || 0) * r.volumePct, 0) / pct : 0, blank: used.filter(r=> !(r.price > 0)).length};
+}
+function byProductAvgLine(){
+  const a = byProductAverage(state.byProductRows);
+  return a.pct > 0 ? `<div class="ledger-line"><span>Average by-product price (${fmt(a.pct)}%)</span><span class="val">${fmt(a.avg)}</span></div>` : '';
+}
+function renderByAvg(){
+  const a = byProductAverage(state.byProductRows);
+  $('byAvg').textContent = fmt(a.avg);
+  $('byAvgNote').textContent = a.pct > 0 ? 'PKR per kg on ' + fmt(a.pct) + '% volume' + (a.blank ? ' · ' + a.blank + ' without a price, counted as 0' : '') : 'Enter prices and volumes above';
+}
 function recalc(){
+  renderByAvg();
   const cost = computeCost();
   $('recoveryPct').textContent = fmt(cost.divisor) + '%';
 
@@ -2265,6 +2282,7 @@ function recalc(){
       const label = row.name && row.name.trim() ? row.name.trim() : 'By-product';
       html += line(`${label} (${fmt(row.price)} × ${fmt(row.volumePct)}%)`, '−', fmt((row.price||0)*(row.volumePct||0)));
     });
+    html += byProductAvgLine();
   } else {
     html += line(`By-product (${fmt(state.byProductPrice)} × ${fmt(state.volumePct)}%)`, '−', fmt(cost.byProductAmt));
   }
@@ -3928,6 +3946,10 @@ function applyCalcSnapshot(item){
   const clickBtn = (sel)=>{ const b = document.querySelector(sel); if(b) b.click(); };
   clickBtn('#dirSeg button[data-dir="' + sn.direction + '"]');
   clickBtn('#modeSeg button[data-mode="' + sn.mode + '"]');
+  if(sn.mode === 'variable'){
+    clickBtn('#varUnitSeg button[data-vu="' + (sn.varUnit === 'maund' ? 'maund' : 'kg') + '"]');
+    state.varRec = sn.varRec ? JSON.parse(JSON.stringify(sn.varRec)) : null; saveVarRec(); renderVarRec();
+  }
   ['rawPrice','byProductPrice','volumePct','milling','freight','finishedTarget','packaging','fobExpenses','cnfExpenses','oceanFreight','usdRate','lumpTons','freightUsd','freightTons','marginPct'].forEach(k=>{
     if(sn[k] != null && isFinite(sn[k])) state[k] = Number(sn[k]);
   });
@@ -3984,12 +4006,14 @@ function renderSavedCalcs(){
       big = '$ ' + fmtBig(sm.exportPmt) + ' <small>per metric ton</small>';
       meta = (sm.shipMode === 'cnf' ? 'CNF' : 'FOB') + ' · finished ' + fmt(sm.finishedPrice) + ' PKR/kg · packaging ' + fmt(sm.packaging) + ' · expenses ' + fmt(sm.expenses) + (sm.buyerExp ? ' · buyer expenses ' + fmt(sm.buyerExp) : '') + ' · rate ' + fmt(sm.usdRate);
     } else if(sm.direction === 'indirect'){
-      big = fmt(sm.rawPrice) + ' <small>raw price ' + (sm.mode === 'maunds' ? 'per maund' : 'per kg') + '</small>';
+      big = fmt(sm.rawPrice) + ' <small>raw price ' + (sm.mode === 'maunds' || (sm.mode === 'variable' && x.snap && x.snap.state && x.snap.state.varUnit === 'maund') ? 'per maund' : 'per kg') + '</small>';
       meta = 'Indirect · ' + sm.mode + ' · finished ' + fmt(sm.finalCost) + ' PKR/kg';
     } else {
       big = fmt(sm.finalCost) + ' <small>PKR/kg final cost</small>';
       meta = 'Direct · ' + sm.mode + ' · raw ' + fmt(sm.rawPrice);
     }
+    const sst = x.snap && x.snap.state;
+    if(x.kind !== 'offer' && sst){ const a = sm.mode === 'variable' ? byProductAverage(sst.byProductRows) : null; if(a ? a.pct > 0 : sst.byProductPrice > 0) meta += ' · ' + (a ? 'average by-product ' + fmt(a.avg) + ' (' + fmt(a.pct) + '%)' : 'by-product ' + fmt(sst.byProductPrice)); }
     card.innerHTML = '<div class="q-top"><span class="q-name">' + (esc(x.name) || (x.kind === 'offer' ? '(no buyer)' : 'Cost calculation')) + '</span><span class="q-date">' + esc(x.date) + '</span></div>' +
       '<div class="q-big">' + big + '</div><div class="q-meta">' + esc(meta) + '</div>' +
       (x.note ? '<div class="q-note">' + esc(x.note) + '</div>' : '') +

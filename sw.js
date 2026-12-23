@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agar-global-calc-v117';
+const CACHE_NAME = 'agar-global-calc-v118';
 const ASSETS = ['./index.html','./manifest.json','./manifest-cost.json','./icons/cost-192.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

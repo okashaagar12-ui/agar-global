@@ -1,0 +1,26 @@
+{
+  "id": "./erp/",
+  "name": "Agar ERP",
+  "short_name": "Agar ERP",
+  "description": "Accounts and stock of Agar Global.",
+  "start_url": "./erp/",
+  "scope": "./erp/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1F2F8",
+  "theme_color": "#26246E",
+  "icons": [
+    {
+      "src": "icons/erp-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/erp-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

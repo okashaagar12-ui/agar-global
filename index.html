@@ -2394,7 +2394,10 @@ recalc();
     hh.innerHTML = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (nm ? ', <b>' + esc(nm) + '</b>' : '') + ' · ' + new Date().toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}); }
   const leave = fn=>{ hs.classList.add('leaving'); setTimeout(()=>{ hs.classList.remove('leaving'); fn(); }, 300); };
   $('hsCalc').onclick = ()=>{ try{ sessionStorage.setItem('agarGlobal.homeSeen', '1'); }catch(e){} leave(()=>{ show(false); const v = document.querySelector('.view:not([style*="display: none"])'); if(v){ v.classList.remove('v-in'); void v.offsetWidth; v.classList.add('v-in'); } }); };
-  $('hsErp').onclick = ()=>{ try{ sessionStorage.setItem('agarGlobal.homeSeen', '1'); }catch(e){} leave(()=>{ location.href = 'erp/'; }); };
+  $('hsErp').onclick = ()=>{ try{ sessionStorage.setItem('agarGlobal.homeSeen', '1'); }catch(e){} leave(()=>{ try{ sessionStorage.setItem('agarGlobal.inErp', '1'); }catch(e){} location.href = 'erp/'; }); };
+  // Back from the ERP: the Home screen, not the calculator page that was open before
+  const fromErp = ()=>{ try{ if(sessionStorage.getItem('agarGlobal.inErp') !== '1') return; sessionStorage.removeItem('agarGlobal.inErp'); }catch(e){ return; } if(window.__role === 'saved' || window.__onlyCost) return; hs.classList.remove('leaving'); show(true); };
+  fromErp(); window.addEventListener('pageshow', fromErp);
   $('homeBtn').onclick = ()=> show(true);
 })();
 // ============== TAB NAVIGATION ==============

@@ -841,7 +841,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v14.9</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v15.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -1964,13 +1964,10 @@ function renderLoadFromRecordSelect(){
   if(!sel) return;
   const list = loadSavedRecords();
   if(list.length===0){ sel.innerHTML = '<option value="">No records yet</option>'; return; }
-  const items = r=>{ const n = []; (r.raw||[]).forEach(x=>{ const p = String(x.product||'').replace(/\s*\(lot[^)]*\)\s*$/i,'').trim(); if(p && n.indexOf(p) < 0) n.push(p); }); return n.join(' + ') || 'no item'; };
+  const items = r=>{ const n = []; (r.raw||[]).forEach(x=>{ const p = String(x.product||'').replace(/\s*\((?:many )?lots?\b[^)]*\)\s*$/i,'').trim(); if(p && n.indexOf(p) < 0) n.push(p); }); return n.join(' + ') || 'no item'; };
   const num = r=> Number(String(r.processNo||'').replace(/\D/g,'')) || 0;
-  // the raw rice's own lots, when they are not the lot number of the sheet
-  const from = r=>{ const n = [], own = recLots(r).map(l=> l.toLowerCase()); (r.raw||[]).forEach(x=>{ const m = /\(lot\s*([^)]*)\)/i.exec(String(x.product||'')), l = m ? m[1].trim() : String(x.lot||'').trim(); if(l && !/many/i.test(l) && own.indexOf(l.toLowerCase()) < 0 && n.indexOf(l) < 0) n.push(l); });
-    return n.length ? ((r.raw||[]).some(x=> own.indexOf(String(x.lot||'').trim().toLowerCase()) >= 0 && !/\(lot/i.test(String(x.product||''))) ? 'with ' : 'from ') + n.slice(0, 3).join(', ') + (n.length > 3 ? ' +' + (n.length - 3) + ' more' : '') : ''; };
   sel.innerHTML = list.slice().sort((a,b)=> num(b) - num(a) || String(b.date||'').localeCompare(String(a.date||''))).map(r=>
-    `<option value="${esc(r.id)}">#${esc(r.processNo||'—')}${lotsLabel(r) ? ' · ' + esc(lotsLabel(r)) : ''} · ${esc(items(r))}${from(r) ? ' · ' + esc(from(r)) : ''} · ${esc(r.party||'(no party)')} · ${esc(r.date||'')}</option>`
+    `<option value="${esc(r.id)}">#${esc(r.processNo||'—')}${lotsLabel(r) ? ' · ' + esc(lotsLabel(r)) : ''} · ${esc(items(r))} · ${esc(r.party||'(no party)')} · ${esc(r.date||'')}</option>`
   ).join('');
   if(state.varRec && state.varRec.lot === undefined) renderVarRec();   // loaded before the lot number was kept
 }
@@ -2007,7 +2004,7 @@ document.getElementById('loadFromRecordBtn').onclick = ()=>{
   if(newRows.length){ state.byProductRows = newRows; }
   const headKg = (rec.fin||[]).reduce((t, r)=> t + wOf(r), 0), byKg = [...groups.values()].reduce((t, w)=> t + w, 0);
   const finNames = [...new Set((rec.fin||[]).map(r=> String(r.product||'').trim()).filter(Boolean))];
-  const items = [...new Set((rec.raw||[]).map(r=> String(r.product||'').replace(/\s*\(lot[^)]*\)\s*$/i,'').trim()).filter(Boolean))];
+  const items = [...new Set((rec.raw||[]).map(r=> String(r.product||'').replace(/\s*\((?:many )?lots?\b[^)]*\)\s*$/i,'').trim()).filter(Boolean))];
   state.varRec = {id: rec.id, no: rec.processNo || '', lot: lotsLabel(rec), party: rec.party || '', date: rec.date || '', item: items.join(' + '), fin: finNames.join(' + ') || 'Head rice',
     rawKg: rawNetTotal, headKg, byKg, headPct: rawNetTotal ? Math.round(headKg / rawNetTotal * 1e6) / 1e4 : 0, use: true};
   saveVarRec(); renderVarRec();

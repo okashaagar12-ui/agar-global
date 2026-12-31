@@ -501,6 +501,20 @@ body.sh-full .sh-wrap{bottom:46px !important}
 .sh-tbl th.rn{left:0;z-index:3;min-width:40px;cursor:default}
 .sh-tbl tr.hd td:not(.rn){font-weight:700;background:var(--field)}
 .sh-tbl tr.sel td,.sh-tbl td.sel,.sh-tbl th.sel{background:var(--accent-soft)}
+body.rice-on #reportsView .field-group > *:not(#repSeg):not(#riceBox){display:none !important}
+#riceBox{margin-top:14px} .rice-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px} .rice-bar select{flex:1;min-width:130px}
+#riceBox input[type=text]{width:100%} .rice-msg{font-size:12.5px;color:var(--ink2);margin:10px 0}
+.rice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px} @media (max-width:420px){.rice-grid{grid-template-columns:1fr 1fr;gap:10px}}
+.rice-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sheet);color:var(--ink);padding:0;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.rice-card img,.rice-card i{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--field)} .rice-card div{padding:8px 10px 10px;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.rice-card b{display:block;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rice-prev{display:flex;gap:8px;overflow:auto;margin:10px 0} .rice-prev img{height:84px;border-radius:10px;flex:none} .rice-two{display:grid;grid-template-columns:1fr 1fr;gap:10px} .rice-two input{width:100%;min-width:0;box-sizing:border-box}
+.rice-rm{margin:14px auto 0;display:block;background:none;border:0;color:var(--danger);font:inherit;font-size:13.5px;padding:8px;cursor:pointer}
+#riceView{position:fixed;inset:0;z-index:90;background:#0d0d16;color:#fff;display:flex;flex-direction:column} #riceView[hidden]{display:none}
+#riceView button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer}
+.rv-top{display:flex;align-items:center;gap:8px;padding:10px} .rv-top span{flex:1;text-align:center;font-size:13px;opacity:.8}
+.rv-img{flex:1;min-height:0;position:relative;display:flex} .rv-img img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in} .rv-img.big{overflow:auto} .rv-img.big img{max-width:none;max-height:none;cursor:zoom-out} .rv-img.big button{display:none}
+#rvPrev,#rvNext{position:absolute;top:50%;transform:translateY(-50%);font-size:24px;padding:8px 14px} #rvPrev{left:8px} #rvNext{right:8px} .rv-cap{padding:12px 16px calc(14px + env(safe-area-inset-bottom));font-size:14px;line-height:1.5} .rv-cap b{font-size:16px}
 body.sh-full{overflow:hidden}
 body.sh-full #tabNav{display:none !important}
 body.sh-full .sh-wrap{position:fixed;left:0;right:0;top:52px;bottom:0;max-height:none;border-radius:0;border-width:1px 0 0;z-index:60}
@@ -826,7 +840,7 @@ html.no-splash #splash{display:none}
     <div class="hs-tiles">
       <button type="button" class="hs-tile" id="hsCalc"><span class="hs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></span><b>Agar Calculator</b><span>Cost, selling price, records and saved costs</span><i class="hs-go">→</i></button>
       <button type="button" class="hs-tile" id="hsErp"><span class="hs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v18H6.5A1.5 1.5 0 0 1 5 19.5z"/><path d="M5 18.5A1.5 1.5 0 0 1 6.5 17H18M9 7.5h6M9 11h6"/></svg></span><b>Agar ERP</b><span>Vouchers, ledgers, stock and balance sheet</span><i class="hs-go">→</i></button>
-      <button type="button" class="hs-tile" id="hsRep"><span class="hs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>Reports</b><span>Leads, export and stock sheets</span><i class="hs-go">→</i></button>
+      <button type="button" class="hs-tile" id="hsRep"><span class="hs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><b>Reports</b><span>Sheets and rice photos</span><i class="hs-go">→</i></button>
       <button type="button" class="hs-tile" id="hsOut" hidden><span class="hs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v5H19M9 12h7M9 15.5h7M9 8.5h2"/></svg></span><b>Ledger Outstandings</b><span>Pick a party and see its pending bills</span><i class="hs-go">→</i></button>
     </div>
     <div class="hs-foot">Rice · Sesame · Maize · Pink Salt</div>
@@ -841,7 +855,7 @@ html.no-splash #splash{display:none}
     </div>
   </div>
 
-  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v15.0</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
+  <div class="status-wrap"><a class="full-btn" href="./?home=1" title="Open the full Agar Global app">Full app</a><button type="button" class="home-btn" id="homeBtn" title="Home: choose Agar Calculator or Agar ERP">⌂</button><span class="ver-tag" id="verTag">v15.1</span><button type="button" class="sync-pill" id="syncPill" aria-label="Shared storage status">Checking…</button></div>
 
   <nav class="nav" id="tabNav" aria-label="Sections">
     <button class="tab-btn active" data-view="calculatorView" type="button">
@@ -1091,6 +1105,18 @@ html.no-splash #splash{display:none}
           <button data-top="leads" class="active" type="button">Leads</button>
           <button data-top="export" type="button">Export</button>
           <button data-top="stock" type="button">Stock</button>
+          <button data-rice="1" type="button">Photos</button>
+        </div>
+        <div id="riceBox" hidden>
+          <div class="rice-bar">
+            <button class="btn btn-primary btn-sm" id="riceCam" type="button" hidden>Take photo</button>
+            <button class="btn btn-primary btn-sm" id="riceAdd" type="button">Add photos</button>
+            <select id="riceName" aria-label="Rice"></select>
+          </div>
+          <input type="text" id="riceQ" placeholder="Search rice, lot, party or note" aria-label="Search photos" autocomplete="off">
+          <div id="riceMsg" class="rice-msg" role="status"></div>
+          <div id="riceGrid" class="rice-grid"></div>
+          <input type="file" id="riceFile" accept="image/*" multiple hidden><input type="file" id="riceShot" accept="image/*" capture="environment" hidden>
         </div>
         <div class="sh-top">
           <input type="text" id="repSearch" placeholder="Search in sheet" aria-label="Search" autocomplete="off">
@@ -1154,7 +1180,7 @@ html.no-splash #splash{display:none}
 
 <div class="sh-fullbar" id="shFullBar" hidden>
   <button type="button" class="btn btn-secondary btn-sm" id="shFullClose">Close</button>
-  <select id="shFullGrp" aria-label="Group"><option value="leads">Leads</option><option value="export">Export</option><option value="stock">Stock</option></select>
+  <select id="shFullGrp" aria-label="Group"><option value="leads">Leads</option><option value="export">Export</option><option value="stock">Stock</option><option value="rice">Rice Photos</option></select>
   <b id="shFullTitle"></b>
   <input type="text" id="shFullSearch" placeholder="Search" autocomplete="off">
   <button type="button" class="btn btn-primary btn-sm" id="shFullImp">Import Excel</button>
@@ -1171,6 +1197,24 @@ html.no-splash #splash{display:none}
       <button type="button" class="btn btn-primary" id="repSave">Import</button>
     </div>
   </div>
+</div>
+
+<div class="sheet-back" id="riceSheet" hidden role="dialog" aria-modal="true" aria-labelledby="riceSheetTitle">
+  <div class="sheet" style="max-height:92vh;overflow:auto">
+    <h3 id="riceSheetTitle">Add photos</h3>
+    <div id="ricePrev" class="rice-prev"></div>
+    <label class="small" for="rfName">Rice</label><input type="text" id="rfName" list="riceNames" placeholder="1509 Steam" autocomplete="off"><datalist id="riceNames"></datalist>
+    <div class="rice-two"><div><label class="small" for="rfLot">Lot no.</label><input type="text" id="rfLot" autocomplete="off"></div><div><label class="small" for="rfDate">Date</label><input type="date" id="rfDate"></div></div>
+    <label class="small" for="rfParty">Party</label><input type="text" id="rfParty" autocomplete="off">
+    <label class="small" for="rfNote">Note</label><input type="text" id="rfNote" placeholder="Shine, broken, moisture…" autocomplete="off">
+    <div class="sheet-actions"><button type="button" class="btn btn-secondary" id="riceCancel">Cancel</button><button type="button" class="btn btn-primary" id="riceSave">Save</button></div>
+    <button type="button" class="rice-rm" id="riceRemove" hidden>Remove this photo</button>
+  </div>
+</div>
+<div id="riceView" hidden role="dialog" aria-modal="true" aria-label="Rice photo">
+  <div class="rv-top"><button type="button" id="rvBack">‹ Back</button><span id="rvPos"></span><button type="button" id="rvEdit">Edit</button><button type="button" id="rvShare">Share</button></div>
+  <div class="rv-img" id="rvImg"><img alt=""><button type="button" id="rvPrev" aria-label="Previous photo">‹</button><button type="button" id="rvNext" aria-label="Next photo">›</button></div>
+  <div class="rv-cap" id="rvCap"></div>
 </div>
 
 <!-- ================= SAVED ================= -->
@@ -1602,6 +1646,7 @@ html.no-splash #splash{display:none}
         cb({docs: docs});
       }, eb); }
     }; }
+    ,rest: function(method, path, body){ return rq(method, '/' + path, body); }   // one plain read or write, for the pictures
   } : null;
   var sample = c.k ? {
     limits: async function(){ return {images: {maxCount: 1, maxInputBytes: 5e6, mediaTypes: ['image/jpeg', 'image/png']}}; },
@@ -2424,7 +2469,7 @@ document.getElementById('tabNav').addEventListener('click', e=>{
   window.scrollTo(0,0);
   { const v = document.getElementById(target); if(v){ v.classList.remove('v-in'); void v.offsetWidth; v.classList.add('v-in'); } }
   try{ localStorage.setItem('agarGlobal.lastView', target); }catch(e){}
-  if(target === 'reportsView' && SH_VIEW_ONLY && window.shFullOpen){ try{ if(!shGet()) renderReports(); }catch(e){} if(shGet()) window.shFullOpen(true); }
+  if(target === 'reportsView' && SH_VIEW_ONLY && window.shFullOpen && !riceOn){ try{ if(!shGet()) renderReports(); }catch(e){} if(shGet()) window.shFullOpen(true); }
   try{ presenceBeat(); }catch(e){}
   if(target==='calculatorView') renderLoadFromRecordSelect();
   if(target==='savedView') renderSavedCalcs();
@@ -4401,7 +4446,7 @@ function presName(){
 }
 function presWhere(){
   const v = document.body.dataset.view || 'cost'; const names = {cost:'Cost', selling:'Selling', records:'Records', reports:'Reports', saved:'Saved', settings:'Settings'};
-  let w = names[v] || v; if(v === 'reports'){ const s = shGet(); w += ' › ' + (SH_GROUPS[shGroup] || shGroup) + (s ? ' › ' + s.name : ''); } return w;
+  let w = names[v] || v; if(v === 'reports' && riceOn) w += ' › Rice Photos'; else if(v === 'reports'){ const s = shGet(); w += ' › ' + (SH_GROUPS[shGroup] || shGroup) + (s ? ' › ' + s.name : ''); } return w;
 }
 function presenceBeat(){
   if(!SYNC.db || !SYNC.first || !PRES.id) return;
@@ -4441,7 +4486,7 @@ async function initSharedStorage(){
   let db = null;
   try{ db = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('db') : null; }catch(e){}
   if(!db){ setSyncStatus('off'); return; }
-  SYNC.db = db;
+  SYNC.db = db; if(riceOn) setTimeout(riceSync, 1500);
   let canWrite = null;
   try{
     const u = await window.claude.use('user');
@@ -4483,6 +4528,7 @@ const SH_VIEW_ONLY = (()=>{ try{   // phones and foldables (touch only, no mouse
   return touchOnly || /Android|iPhone|iPod/.test(ua) || (/Mobile/.test(ua) && !/Windows NT|Macintosh/.test(ua));
 }catch(e){ return false; } })();
 if(SH_VIEW_ONLY) document.body.classList.add('sh-ro');
+let riceOn = false; try{ riceOn = localStorage.getItem('agarGlobal.riceOn') === '1'; }catch(e){}
 let shGroup = 'leads', shCur = '', sel = null, selX = [], shRange = false, shRangeStep = 0, shLimit = 400, shEditing = false, shClip = null;
 const UND = {};
 function shFix(s){
@@ -4873,7 +4919,8 @@ function selRect(){
 }
 function renderReports(){
   if(!$('reportsView')) return;
-  document.querySelectorAll('#repSeg button').forEach(b=> b.classList.toggle('active', b.dataset.top === shGroup));
+  document.querySelectorAll('#repSeg button').forEach(b=> b.classList.toggle('active', riceOn ? !!b.dataset.rice : b.dataset.top === shGroup));
+  if(riceOn){ riceShow(); return; }
   const list = shList(shGroup);
   if(!shGet() || SHEETS[shCur].group !== shGroup){ shCur = list.length ? list[0].id : ''; sel = null; }
   $('shTabs').innerHTML = list.map(s=>'<button type="button" data-id="' + s.id + '" class="' + (s.id === shCur ? 'on' : '') + '">' + esc(s.name) + '</button>').join('');
@@ -5784,7 +5831,7 @@ function initReportsUI(){
   function shFull(on){ document.body.classList.toggle('sh-full', on); $('shFullBar').hidden = !on; setTimeout(shFixTop, 30); if(on){ $('shFullTitle').textContent = (shGet()||{}).name || ''; $('shFullSearch').value = $('repSearch').value; $('shFullGrp').value = shGroup; }
     if(SH_VIEW_ONLY){ try{ if(on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); else if(!on && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} } }
   window.shFullOpen = shFull;
-  $('shFullGrp').onchange = ()=>{ if(ed) endEdit(true, null); shGroup = $('shFullGrp').value; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; renderReports(); $('shFullTitle').textContent = (shGet()||{}).name || ''; };
+  $('shFullGrp').onchange = ()=>{ if(ed) endEdit(true, null); if($('shFullGrp').value === 'rice'){ shFull(false); riceMode(true); return; } shGroup = $('shFullGrp').value; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; renderReports(); $('shFullTitle').textContent = (shGet()||{}).name || ''; };
   $('shFullBtn').onclick = ()=>{ shFull(true); try{ localStorage.setItem('agarGlobal.shFull', '1'); }catch(e){} }; $('shFullClose').onclick = ()=>{ shFull(false); try{ localStorage.removeItem('agarGlobal.shFull'); }catch(e){} };
   $('shFullSearch').oninput = ()=>{ $('repSearch').value = $('shFullSearch').value; shLimit = 400; renderGrid(); };
   $('shFullRow').onclick = ()=> $('shAddRow').click(); $('shFullCol').onclick = ()=> $('shAddCol').click();
@@ -5829,7 +5876,8 @@ function initReportsUI(){
   // ---- Excel-style selection, keyboard and editing
   const wrap = $('shWrap'); let drag = null, fpArm = false, touchDragged = false, lastFh = 0, pointDrag = null, rsz = null, fillDrag = null, lastPt = 'mouse', wasActive = false;
   const fb = $('shFx'), addr = $('shAddr');
-  document.querySelectorAll('#repSeg button').forEach(b=> b.onclick = ()=>{ if(ed) endEdit(true, null); shGroup = b.dataset.top; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; renderReports(); });
+  document.querySelector('#repSeg [data-rice]').onclick = ()=> riceMode(true);
+  document.querySelectorAll('#repSeg [data-top]').forEach(b=> b.onclick = ()=>{ riceMode(false); if(ed) endEdit(true, null); shGroup = b.dataset.top; shCur = ''; sel = null; shLimit = 400; $('repSearch').value = ''; renderReports(); });
   $('shTabs').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; if(ed) endEdit(true, null); shCur = b.dataset.id; sel = null; shLimit = 400; $('repSearch').value = ''; $('shFullSearch').value = ''; if(document.body.classList.contains('sh-full')) $('shFullTitle').textContent = SHEETS[shCur].name; renderReports(); };
   const isCellSel = (r, c)=> sel && sel.kind === 'cell' && sel.r1 === r && sel.r2 === r && sel.c1 === c && sel.c2 === c;
   wrap.addEventListener('pointerdown', e=>{
@@ -6117,6 +6165,102 @@ function subscribeReports(db){
 }
 
 initReportsUI();
+
+// ============== RICE PHOTOS (Reports) ==============
+/* Kept on this device (IndexedDB) and in the shared database: meta/rice/<id> the details, meta/ricethumb/<id> a small copy, meta/riceimg/<id> the photo.
+   A photo taken without internet waits here and is sent when the connection is back. */
+const RICE = {recs: {}, urls: {}, list: [], at: -1, busy: false, files: [], edit: '', timer: 0, loaded: null, ok: false};
+function riceDb(){ return RICE.dbp || (RICE.dbp = new Promise((res, rej)=>{ const r = indexedDB.open('agarRice', 1); r.onupgradeneeded = ()=> r.result.createObjectStore('kv'); r.onsuccess = ()=> res(r.result); r.onerror = ()=> rej(r.error); })); }
+async function riceKv(k, v){ const d = await riceDb(); return new Promise((res, rej)=>{ const t = d.transaction('kv', v === undefined ? 'readonly' : 'readwrite'), o = t.objectStore('kv'), q = v === undefined ? o.get(k) : o.put(v, k); t.oncomplete = ()=> res(q.result); t.onerror = t.onabort = ()=> rej(t.error); }); }
+const riceKeep = ()=> riceKv('recs', RICE.recs);
+const riceDate = d=>{ const x = d ? new Date(d + 'T12:00:00') : null; return x && !isNaN(x) ? x.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) : ''; };
+async function riceShrink(file, max, q){
+  let src; try{ src = await createImageBitmap(file, {imageOrientation: 'from-image'}); }catch(e){ throw new Error('This picture could not be opened. Use a JPG or PNG photo.'); }
+  const k = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q);
+}
+async function riceGet(kind, id){   // from this device, else from the shared database (then kept here)
+  let d = null; try{ d = await riceKv(kind + ':' + id); }catch(e){} if(d) return d;
+  if(!SYNC.db || !SYNC.db.rest) throw new Error('offline'); const r = await SYNC.db.rest('GET', 'meta/rice' + kind + '/' + id); if(!r || !r.d) throw new Error('missing');
+  try{ await riceKv(kind + ':' + id, r.d); }catch(e){} return r.d;
+}
+function riceMode(on){
+  riceOn = on; document.body.classList.toggle('rice-on', on); $('riceBox').hidden = !on; try{ localStorage.setItem('agarGlobal.riceOn', on ? '1' : ''); }catch(e){}
+  clearInterval(RICE.timer); if(on){ renderReports(); RICE.timer = setInterval(()=>{ if(!document.hidden && document.body.dataset.view === 'reports') riceSync(); }, 30000); }
+}
+async function riceShow(){
+  document.body.classList.add('rice-on'); $('riceBox').hidden = false; $('riceCam').hidden = !SH_VIEW_ONLY || !!window.AgarAndroid; $('riceAdd').textContent = SH_VIEW_ONLY && !window.AgarAndroid ? 'From gallery' : 'Add photos';
+  if(!RICE.loaded) RICE.loaded = riceKv('recs').then(r=>{ RICE.recs = Object.assign({}, r || {}, RICE.recs); }).catch(()=>{});
+  await RICE.loaded; riceDraw(); riceSync();
+}
+function riceDraw(){
+  if(!riceOn) return; const all = Object.values(RICE.recs).filter(r=> r && !r.del).sort((a, b)=> String(b.date || '').localeCompare(String(a.date || '')) || (b.made || 0) - (a.made || 0));
+  const n = {}; all.forEach(r=>{ const k = r.name || 'No name'; n[k] = (n[k] || 0) + 1; });
+  const sel = $('riceName'), was = sel.value; sel.innerHTML = '<option value="">All rice (' + all.length + ')</option>' + Object.keys(n).sort().map(k=> '<option value="' + esc(k) + '">' + esc(k) + ' (' + n[k] + ')</option>').join(''); sel.value = n[was] ? was : '';
+  const w = $('riceQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  RICE.list = all.filter(r=> (!sel.value || (r.name || 'No name') === sel.value) && w.every(x=> [r.name, r.lot, r.party, r.note, r.date, riceDate(r.date)].join(' ').toLowerCase().includes(x)));
+  $('repHeroLabel').textContent = 'Rice Photos'; $('repHeroCount').textContent = all.length.toLocaleString('en-US'); $('repHeroUnit').textContent = all.length === 1 ? 'photo' : 'photos'; $('repHeroChips').innerHTML = '';
+  const wait = all.filter(r=> r.p).length;
+  $('riceMsg').textContent = !SYNC.db ? 'Not connected. Photos are kept on this device only.' : wait ? wait + (wait === 1 ? ' photo is' : ' photos are') + ' waiting to be sent. Keep the app open.' : RICE.err ? RICE.err : all.length ? 'Shared with your other devices.' : '';
+  $('riceGrid').innerHTML = RICE.list.map(r=> '<button type="button" class="rice-card" data-id="' + esc(r.id) + '"><i></i><div><b>' + esc(r.name || 'No name') + '</b>' + (r.lot ? 'Lot ' + esc(r.lot) + '<br>' : '') + [r.party, riceDate(r.date)].filter(Boolean).map(esc).join(' · ') + (r.p ? '<br>Waiting to be sent' : '') + '</div></button>').join('') || '<p class="rice-msg" style="grid-column:1/-1">' + (all.length ? 'No photo matches.' : 'No photos yet. Add the first one above.') + '</p>';
+  const io = RICE.io || (RICE.io = new IntersectionObserver(L=> L.forEach(async e=>{ if(!e.isIntersecting) return; RICE.io.unobserve(e.target); const id = e.target.dataset.id; try{ const u = await riceGet('thumb', id), i = e.target.querySelector('i'); if(i){ const m = new Image(); m.alt = ''; m.src = u; i.replaceWith(m); } }catch(x){} }), {rootMargin: '300px'}));
+  io.disconnect(); $('riceGrid').querySelectorAll('.rice-card').forEach(b=> io.observe(b));
+}
+async function riceSync(){
+  if(RICE.busy || !SYNC.db || !SYNC.db.rest || window.__role === 'saved') return; RICE.busy = true; const rest = SYNC.db.rest; let ch = false;
+  try{
+    for(const r of Object.values(RICE.recs)) if(r.p){
+      const at = r.at; if(r.p === 2) for(const k of ['img', 'thumb']){ const d = await riceKv(k + ':' + r.id); if(d) await rest('PUT', 'meta/rice' + k + '/' + r.id, {d}); }
+      const o = Object.assign({}, r); delete o.p; await rest('PUT', 'meta/rice/' + r.id, o); const now = RICE.recs[r.id]; if(now.at === at) delete now.p; else now.p = 1; ch = true; await riceKeep(); riceDraw();
+    }
+    const L = await rest('GET', 'meta/rice') || {};
+    Object.values(L).forEach(o=>{ if(!o || !o.id) return; const l = RICE.recs[o.id]; if(!l || (!l.p && (o.at || 0) > (l.at || 0))){ RICE.recs[o.id] = o; ch = true; } });
+    if(RICE.err){ RICE.err = ''; ch = true; } if(ch) await riceKeep();
+  }catch(e){ RICE.err = e && e.code === 'invalid_argument' ? 'The shared database refused the photos. Check its rules in Firebase.' : 'No internet. Showing the photos kept on this device.'; ch = true; }
+  RICE.busy = false; if(ch) riceDraw();
+}
+function riceForm(r){   // r: a photo to edit, or null for new ones
+  RICE.edit = r ? r.id : ''; const names = new Set(Object.values(RICE.recs).filter(x=> !x.del && x.name).map(x=> x.name)); try{ loadSavedRecords().forEach(x=> (x.raw || []).concat(x.fin || []).forEach(y=>{ const n = itemBase(y.product); if(n) names.add(n); })); }catch(e){}
+  $('riceNames').innerHTML = [...names].sort().map(n=> '<option value="' + esc(n) + '">').join('');
+  $('riceSheetTitle').textContent = r ? 'Edit details' : RICE.files.length > 1 ? 'Add ' + RICE.files.length + ' photos' : 'Add photo'; $('riceSave').textContent = 'Save'; $('riceSave').disabled = false; $('riceRemove').hidden = !r;
+  $('rfName').value = r ? r.name || '' : ''; $('rfLot').value = r ? r.lot || '' : ''; $('rfParty').value = r ? r.party || '' : ''; $('rfNote').value = r ? r.note || '' : ''; $('rfDate').value = r ? r.date || '' : todayLocal();
+  $('ricePrev').innerHTML = ''; if(!r) RICE.files.forEach(f=>{ const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(f); i.onload = ()=> URL.revokeObjectURL(i.src); $('ricePrev').append(i); }); $('riceSheet').hidden = false;
+}
+async function riceSave(){
+  const v = {name: $('rfName').value.trim(), lot: $('rfLot').value.trim(), party: $('rfParty').value.trim(), note: $('rfNote').value.trim(), date: $('rfDate').value}, now = Date.now(), b = $('riceSave'); if(b.disabled) return; b.disabled = true;
+  try{
+    if(RICE.edit){ const r = RICE.recs[RICE.edit]; Object.assign(r, v, {at: now, p: r.p || 1}); }
+    else { let n = 0; const all = RICE.files.slice();
+      for(const f of all){ b.textContent = 'Saving ' + (++n) + ' of ' + all.length; const id = 'p' + now.toString(36) + n + Math.random().toString(36).slice(2, 7), img = await riceShrink(f, 1800, .85), th = await riceShrink(f, 360, .72);
+        await riceKv('img:' + id, img); await riceKv('thumb:' + id, th); RICE.recs[id] = Object.assign({id, made: now + n, at: now, p: 2}, v); await riceKeep(); RICE.files.shift(); } }
+    await riceKeep(); $('riceSheet').hidden = true; riceDraw(); if(!$('riceView').hidden) riceOpen(RICE.at); riceSync();
+  }catch(e){ b.disabled = false; b.textContent = 'Save'; toast(e && /quota/i.test(e.name || '') ? 'This device has no space left for photos.' : (e && e.message) || 'The photo could not be saved.'); riceDraw(); }
+}
+async function riceOpen(i){
+  const r = RICE.list[i]; if(!r) return riceClose(); RICE.at = i; const v = $('riceView'), m = v.querySelector('img');
+  if(v.hidden){ v.hidden = false; try{ history.pushState(Object.assign({}, history.state, {riceV: 1}), ''); }catch(e){} }
+  $('rvImg').classList.remove('big'); $('rvPos').textContent = (i + 1) + ' of ' + RICE.list.length; $('rvPrev').hidden = i < 1; $('rvNext').hidden = i >= RICE.list.length - 1;
+  $('rvCap').innerHTML = '<b>' + esc(r.name || 'No name') + '</b>' + (r.lot ? ' · Lot ' + esc(r.lot) : '') + '<br>' + [r.party, riceDate(r.date)].filter(Boolean).map(esc).join(' · ') + (r.note ? '<br>' + esc(r.note) : '');
+  m.removeAttribute('src'); try{ m.src = await riceGet('thumb', r.id); }catch(e){}
+  try{ const u = await riceGet('img', r.id); if(RICE.at === i && RICE.list[i] === r) m.src = u; }catch(e){ if(RICE.at === i) toast('The full photo needs the internet the first time.'); }
+}
+function riceClose(){ if($('riceView').hidden) return; let h = false; try{ h = !!(history.state && history.state.riceV); }catch(e){} if(h) history.back(); else $('riceView').hidden = true; }
+(function(){
+  if(!$('riceBox')) return; const pick = e=>{ RICE.files = [...(e.target.files || [])]; e.target.value = ''; if(RICE.files.length) riceForm(null); };
+  $('riceAdd').onclick = ()=> $('riceFile').click(); $('riceCam').onclick = ()=> $('riceShot').click(); $('riceFile').onchange = pick; $('riceShot').onchange = pick;
+  $('riceQ').oninput = riceDraw; $('riceName').onchange = riceDraw; $('riceSave').onclick = riceSave; $('riceCancel').onclick = ()=>{ $('riceSheet').hidden = true; RICE.files = []; riceDraw(); };
+  $('riceGrid').onclick = e=>{ const b = e.target.closest('.rice-card'); if(b) riceOpen(RICE.list.findIndex(r=> r.id === b.dataset.id)); };
+  $('riceRemove').onclick = async ()=>{ const r = RICE.recs[RICE.edit]; if(!r || !confirm('Remove this photo from all devices?')) return; Object.assign(r, {del: true, at: Date.now(), p: r.p || 1}); $('riceSheet').hidden = true; await riceKeep(); riceClose(); riceDraw(); riceSync(); };
+  $('rvBack').onclick = riceClose; $('rvPrev').onclick = ()=> riceOpen(RICE.at - 1); $('rvNext').onclick = ()=> riceOpen(RICE.at + 1); $('rvEdit').onclick = ()=>{ const r = RICE.list[RICE.at]; if(r) riceForm(r); };
+  const box = $('rvImg'), im = box.querySelector('img'); im.onclick = e=>{ const x = e.offsetX / im.clientWidth, y = e.offsetY / im.clientHeight; box.classList.toggle('big'); if(box.classList.contains('big')){ box.scrollLeft = im.clientWidth * x - box.clientWidth / 2; box.scrollTop = im.clientHeight * y - box.clientHeight / 2; } };
+  let sx = null; box.addEventListener('touchstart', e=>{ sx = e.touches.length === 1 && !box.classList.contains('big') ? e.touches[0].clientX : null; }, {passive: true});
+  box.addEventListener('touchend', e=>{ if(sx === null) return; const d = e.changedTouches[0].clientX - sx; sx = null; if(Math.abs(d) > 60){ const n = RICE.at + (d < 0 ? 1 : -1); if(RICE.list[n]) riceOpen(n); } }, {passive: true});
+  const canShare = !!(navigator.canShare && navigator.share); $('rvShare').textContent = canShare && SH_VIEW_ONLY ? 'Share' : 'Save'; if(window.AgarAndroid && !canShare) $('rvShare').hidden = true;
+  $('rvShare').onclick = async ()=>{ const r = RICE.list[RICE.at]; if(!r) return; try{ const b = await (await fetch(await riceGet('img', r.id))).blob(), nm = ([r.name || 'Rice', r.lot && 'Lot ' + r.lot, r.date].filter(Boolean).join(' ').replace(/[^\w .-]+/g, ' ').trim()) + '.jpg', f = new File([b], nm, {type: 'image/jpeg'}); if(canShare && SH_VIEW_ONLY && navigator.canShare({files: [f]})) await navigator.share({files: [f], title: nm.replace('.jpg', '')}); else shDownload(b, nm); }catch(e){ if(!e || e.name !== 'AbortError') toast('The photo could not be shared.'); } };
+  window.addEventListener('popstate', e=>{ if($('riceView').hidden) return; e.stopImmediatePropagation(); $('riceSheet').hidden = true; $('riceView').hidden = true; }, true);
+  document.addEventListener('keydown', e=>{ if($('riceView').hidden || !$('riceSheet').hidden) return; if(e.key === 'Escape') riceClose(); else if(e.key === 'ArrowLeft' && RICE.at > 0) riceOpen(RICE.at - 1); else if(e.key === 'ArrowRight' && RICE.list[RICE.at + 1]) riceOpen(RICE.at + 1); });
+  window.addEventListener('online', ()=>{ if(riceOn) riceSync(); }); if(riceOn) riceMode(true);
+})();
 // ---- open the tab (and sheet) that was open last time
 (function restoreView(){
   if(window.__onlyCost) return;
@@ -6126,7 +6270,7 @@ initReportsUI();
     const v = localStorage.getItem('agarGlobal.lastView'); if(!v || v === 'calculatorView') return;
     const b = document.querySelector('.tab-btn[data-view="' + v + '"]'); if(!b || (v === 'reportsView' ? !$('homeScreen').hidden || window.__role === 'saved' : getComputedStyle(b).display === 'none')) return;
     b.click();
-    if(v === 'reportsView' && (SH_VIEW_ONLY || localStorage.getItem('agarGlobal.shFull') === '1') && shGet()) setTimeout(()=>{ const f = $('shFullBtn'); if(f && !f.disabled) f.click(); }, 50);
+    if(v === 'reportsView' && !riceOn && (SH_VIEW_ONLY || localStorage.getItem('agarGlobal.shFull') === '1') && shGet()) setTimeout(()=>{ const f = $('shFullBtn'); if(f && !f.disabled) f.click(); }, 50);
   }catch(e){}
 })();
 initBuyersUI();
